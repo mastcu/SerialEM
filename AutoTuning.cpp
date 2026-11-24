@@ -1089,9 +1089,6 @@ int CAutoTuning::CtfBasedAstigmatismComa(int comaFree, bool calibrate, int actio
   mCtfCal.comaType = comaFree > 0;
   mCtfCal.amplitude = mAstigToApply;
   mDoingCTFfallover = false;
-  mSideBySideFFTRestore = mWinApp->mProcessImage->GetSideBySideFFT();
-  mWinApp->mProcessImage->SetSideBySideFFT(true);
-  mFFTWindowRestore = mWinApp->mFFTView != NULL;
 
   if (comaFree)
     mLastXTiltNeeded = mLastYTiltNeeded = 0.;
@@ -1162,6 +1159,9 @@ int CAutoTuning::CtfBasedAstigmatismComa(int comaFree, bool calibrate, int actio
     mShiftManager->SetGeneralTimeOut(GetTickCount(), mPostBeamTiltDelay);
     mLastBeamX = mBaseBeamTiltX;
     mLastBeamY = mBaseBeamTiltY;
+    mSideBySideFFTRestore = mWinApp->mProcessImage->GetSideBySideFFT();
+    mFFTWindowRestore = mWinApp->mFFTView != NULL;
+    mWinApp->mProcessImage->SetSideBySideFFT(true);
   } else {
 
     // Operations for astigmatism
@@ -1822,8 +1822,10 @@ void CAutoTuning::StopCtfBased(bool restore, bool failed)
   if (!mDoingCtfBased)
     return;
   mScope->SetDefocus(mSavedDefocus);
-  if (mCtfComaFree && restore) {
-    mScope->SetBeamTilt(mBaseBeamTiltX, mBaseBeamTiltY);
+  if (mCtfComaFree) {
+    if (restore) {
+      mScope->SetBeamTilt(mBaseBeamTiltX, mBaseBeamTiltY);
+    }
     mWinApp->mProcessImage->SetSideBySideFFT(mSideBySideFFTRestore);
     if (!mFFTWindowRestore && mWinApp->mFFTView)
       mWinApp->mFFTView->CloseFrame();
