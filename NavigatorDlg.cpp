@@ -10480,7 +10480,7 @@ void CNavigatorDlg::AcquireAreas(int source, bool dlgClosing, bool useTempParams
   BOOL rangeErr = false;
   BOOL runPremacro, runPostmacro, runExtramacro;
   bool takingMap, takingImage, doingMultishot, countShots;
-  bool fromMenu = source == 1;
+  bool fromMenu = source == NAVACQ_SRC_MENU;
   bool fromMultigrid = source > 1;
   int mgParamSet = B3DMIN(1, source - 2);
   CString *macros = mWinApp->GetMacros();

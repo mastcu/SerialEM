@@ -3,6 +3,12 @@ This is a record of changes to SerialEM since it was first publicly released.
 * marks changes or enhancements noticeable to the user, or items of particular
 significance, for the stable release version
 ============================================================================
+11/30/26: Added Acquire at Items dialog to the list of dialogs that can be
+opened with the OpenDialog script command.
+
+11/30/26: Added an optional argument to the ManyChoiceBox script command to
+disable a subset of buttons.
+
 11/24/26: Side-by-side FFT window automatically opens during CTF-based coma
 free alignment. 
 

@@ -9244,7 +9244,7 @@ int CMacCmd::ManyChoiceBox(void)
   int index, ix0, ix1;
   double repval1;
   INT_PTR dlgstate;
-  Variable *headervar, *labelsvar, *valuesvar;
+  Variable *headervar, *labelsvar, *valuesvar, *disablevar;
   CString* valPtr;
 
   dlg.mIsRadio = mItemInt[1] != 0;
@@ -9274,8 +9274,7 @@ int CMacCmd::ManyChoiceBox(void)
     if (dlg.mRadioVal >= dlg.mNumChoices)
       ABORT_LINE("The given radio selection exceeds the number of options"
        " for line:\n\n");
-  }
-  else if (valuesvar && !dlg.mIsRadio) {
+  } else if (valuesvar && !dlg.mIsRadio) {
     if (valuesvar->rowsFor2d)
       ABORT_LINE("The variable " + mStrItems[4] + " should not be a 2D array for "
        "line:\n\n");
@@ -9286,6 +9285,42 @@ int CMacCmd::ManyChoiceBox(void)
     for (int i = 0; i < dlg.mNumChoices; i++) {
       FindValueAtIndex(*valPtr, i + 1, ix0, ix1);
       dlg.mCheckboxVals[i] = atoi(valPtr->Mid(ix0, ix1 - ix0)) != 0;
+    }
+  }
+
+  dlg.mDisableInds.clear();
+  bool changeRadioVal = false;
+  if (!mItemEmpty[5]) {
+    disablevar = LookupVariable(mStrItems[5], index);
+    if (disablevar && disablevar->numElements > 0) {
+      if (disablevar->rowsFor2d)
+        ABORT_LINE("The variable " + mStrItems[5] + " should not be a 2D array for "
+          "line:\n\n");
+      valPtr = &disablevar->value;
+      for (int i = 0; i < disablevar->numElements; i++) {
+        FindValueAtIndex(*valPtr, i + 1, ix0, ix1);
+        index = atoi(valPtr->Mid(ix0, ix1 - ix0));
+        if (dlg.mIsRadio && dlg.mRadioVal == index) {
+          changeRadioVal = true;
+        }
+        if (index >= 0 && index < dlg.mNumChoices &&
+          VEC_FIND(dlg.mDisableInds, index) == dlg.mDisableInds.end()) {
+          dlg.mDisableInds.push_back(index);
+        }
+      }
+
+      if (dlg.mDisableInds.size() >= dlg.mNumChoices)
+        ABORT_LINE("All choices are disabled for line:\n\n");
+
+      // If the current radio value is disabled, change it to the first enabled option
+      if (changeRadioVal) {
+        for (int i = 0; i < dlg.mNumChoices; i++) {
+          if (VEC_FIND(dlg.mDisableInds, i) == dlg.mDisableInds.end()) {
+            dlg.mRadioVal = i;
+            break;
+          }
+        }
+      }
     }
   }
 
@@ -13020,6 +13055,15 @@ int CMacCmd::OpenDialog()
     mNavHelper->OpenParallelTS();
   } else if (mItem1upper.Find("STATE") == 0) {
     mNavHelper->OpenStateDialog();
+  } else if (mItem1upper.Find("ACQU") == 0) {
+    int navState = mWinApp->mCameraMacroTools.GetNavigatorState();
+    if (!(mNavigator && mNavigator->NoDrawing() && (mNavigator->AcquireOK(false)
+      || mNavigator->AcquireOK(true)) && (!mNavigator->GetAcquiring() ||
+        navState == NAV_PAUSED) && !mNavigator->StartedMacro() &&
+      !mWinApp->StartedTiltSeries() && !mCamera->CameraBusy()))
+      ABORT_LINE("The Acquire at Items dialog cannot be opened because the Navigator is "
+        "not in a state to acquire for line:\n\n");
+    mWinApp->mNavigator->AcquireAreas(NAVACQ_SRC_MENU, false, false);
   } else
     ABORT_LINE("\"" + mStrItems[1] + "\" does not match any of the names for dialogs that "
       "can be opened for line:\n\n");

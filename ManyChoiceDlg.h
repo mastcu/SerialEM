@@ -32,6 +32,7 @@ public:
   CString mChoiceLabels[MAX_CHOICES];
   BOOL mCheckboxVals[MAX_CHOICES];
   int mRadioVal;
+  IntVec mDisableInds;
 
   afx_msg void OnRadio(UINT nID);
   afx_msg void OnCheck(UINT nID);

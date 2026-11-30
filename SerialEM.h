@@ -355,6 +355,7 @@ typedef bool (*PlugDoingFunc)(void);
 #define VECTOR_MIN(vec) *std::min_element(vec.begin(), vec.end())
 #define VECTOR_MAX(vec) *std::max_element(vec.begin(), vec.end())
 #define VEC_REMOVE_AT(vec, ind) vec.erase(vec.begin() + ind);
+#define VEC_FIND(vec, val) std::find(vec.begin(), vec.end(), val)
 
 #define IS_SET_VIEW_OR_SEARCH(a) (a == VIEW_CONSET || a == SEARCH_CONSET)
 #define IS_AREA_VIEW_OR_SEARCH(a) (a == VIEW_CONSET || a == SEARCH_AREA)
