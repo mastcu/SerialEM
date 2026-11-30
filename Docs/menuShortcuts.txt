@@ -334,6 +334,8 @@ C
 L
 M
 S
+I
+P
 
   Options
 A
@@ -363,6 +365,16 @@ S
 C
 E
 F
+R
+S
+T
+U
+
+Realign
+C
+E
+F
+P
 R
 S
 T

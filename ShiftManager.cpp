@@ -945,7 +945,8 @@ int CShiftManager::AutoAlign(int bufIndex, int inSmallPad, BOOL doImShift, int c
       // Do the periodic correlation only up to point of erasing.  If it did erase,
       // it returns fillBrray and fillArray erased, otherwise it will just return and
       // we will use original images
-      SEMTrace('1', "Erasing peaks if sufficient # found");
+      if (!mWinApp->mNavHelper->GetSuppressRotScaleMsg())
+        SEMTrace('1', "Erasing peaks if sufficient # found");
       if (XCorrPeriodicCorr(fillBrray, fillArray, fillCrray, nxPad, nyPad, 0., mCTFa,
         tiltAngles, axisAngle, 1, boostNumSpots)) {
 
@@ -1402,7 +1403,7 @@ int CShiftManager::AutoAlign(int bufIndex, int inSmallPad, BOOL doImShift, int c
       *xShiftOut += (1. - 1. / scaling) * expectedXshift;
       *yShiftOut += (1. - 1. / scaling) * expectedYshift;
     }
-   AutoalignCleanup();
+    AutoalignCleanup();
     return 0;
   }
 
@@ -3677,6 +3678,21 @@ void CShiftManager::ApplyScaleMatrix(ScaleMat &mat, double xFrom, double yFrom,
   ::ApplyScaleMatrix(mat, xFrom, yFrom, xTo, yTo, incremental, testXpx);
 }
 
+// Convenience functions to assign an array or individual values to a matrix
+void CShiftManager::AssignToScaleMat(ScaleMat &mat, float *fvals)
+{
+  AssignToScaleMat(mat, fvals[0], fvals[1], fvals[2], fvals[3]);
+}
+
+void CShiftManager::AssignToScaleMat(ScaleMat &mat, float val0, float val1, float val2,
+  float val3)
+{
+  mat.xpx = val0;
+  mat.xpy = val1;
+  mat.ypx = val2;
+  mat.ypy = val3;
+}
+
 // Scales and rotates a matrix
 ScaleMat CShiftManager::MatScaleRotate(ScaleMat aMat, float scale, float rotation)
 {
@@ -4026,12 +4042,7 @@ UINT CShiftManager::AddIntervalToTickTime(UINT ticks, int interval)
 // has been entered with properties
 ScaleMat CShiftManager::StretchCorrectedRotation(int camera, int magInd, float rotation)
 {
-  ScaleMat mat, raMat, bb;
-  float smagMean, str;
-  double thetad, alpha;
-  int dist, minDist = 1000;
-  int lowestM = mScope->GetLowestNonLMmag(&mCamParams[camera]);
-  RotStretchXform rotXform;
+  ScaleMat mat, bb;
 
   // Get rotation matrix to start with
   mat.xpx = mat.ypy = cos(DTOR * rotation);
@@ -4040,7 +4051,23 @@ ScaleMat CShiftManager::StretchCorrectedRotation(int camera, int magInd, float r
   if (camera < 0 || magInd <= 0)
     return mat;
 
-  // Find nearest transform in the same mag range and camera
+  bb = NearestImageStretchXform(camera, magInd);
+
+  // Modify rotation matrix by destretching, rotating, and restretching
+  mat = MatMul(MatMul(MatInv(bb), mat), bb);
+  return mat;
+}
+
+// Find nearest stretch transform in the same mag range and camera and return underlying
+// stretch xform.  Returns unit transform if none found
+ScaleMat CShiftManager::NearestImageStretchXform(int camera, int magInd)
+{
+  ScaleMat raMat = {1., 0., 0., 1.};
+  float smagMean, str;
+  double thetad, alpha;
+  int dist, minDist = 1000;
+  int lowestM = mScope->GetLowestNonLMmag(&mCamParams[camera]);
+  RotStretchXform rotXform;
   for (int i = 0; i < mRotXforms.GetSize(); i++) {
     rotXform = mRotXforms[i];
     if (camera == rotXform.camera && ((magInd < lowestM && rotXform.magInd < lowestM) ||
@@ -4056,13 +4083,9 @@ ScaleMat CShiftManager::StretchCorrectedRotation(int camera, int magInd, float r
     }
   }
   if (minDist == 1000)
-    return mat;
+    return raMat;
 
-  bb = UnderlyingStretch(raMat, smagMean, thetad, str, alpha);
-
-  // Modify rotation matrix by destretching, rotating, and restretching
-  mat = MatMul(MatMul(MatInv(bb), mat), bb);
-  return mat;
+  return UnderlyingStretch(raMat, smagMean, thetad, str, alpha);
 }
 
 // Return a matrix for rotating stage coordinates that is corrected for underlying

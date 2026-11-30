@@ -37,19 +37,27 @@
         </TR>
         <TR VALIGN="top">
           <TD class="auto-style1"><A HREF="#hid_load_nav_file">Load...</A></TD>
-          <TD>Read a Navigator file and open Navigator window if it is not open.</TD>
+          <TD>Read a Navigator file.</TD>
         </TR>
         <TR VALIGN="top">
           <TD class="auto-style1"><a href="#hid_navigator_mergefile">Merge File</a></TD>
           <TD>Merge items from other Navigator file into current items, eliminating
             duplicates.</TD>
         </TR>
-        <TR VALIGN="top">
+          <TR VALIGN="top">
+          <TD class="auto-style1"><A HREF="#hid_file_importfile">Import File...</A> </TD>
+          <TD>Read in a Navigator file from another microscope and mark items as imported.</TD>
+        </TR>
+         <TR VALIGN="top">
+          <TD class="auto-style1"><A HREF="#hid_file_importmerge">Import &amp; Merge...</A> &nbsp;</TD>
+          <TD>Merge a Navigator file from another microscope in with existing items.</TD>
+        </TR>
+       <TR VALIGN="top">
           <TD class="auto-style1"><A HREF="#hid_navigator_close">Close</A></TD>
           <TD>Close the Navigator window.</TD>
         </TR>
          <TR VALIGN="top">
-          <TD class="auto-style1"> </TD>
+          <TD class="auto-style1"> &nbsp;</TD>
         </TR>
       <TR VALIGN="top">
           <TD class="auto-style1"><b>Options Menu</b></TD>
@@ -235,6 +243,11 @@
           <TD>When finding scaling during  Realign to Item, try scalings above and below 0.</TD>
         </TR>
         <TR VALIGN="top">
+          <TD class="auto-style1"><A HREF="#hid_realign_searchforeachpieceofimport">
+            Search with Each Piece of Import</A> &nbsp;</TD>
+          <TD>Search for scaling and rotation when trying adjacent pieces from an imported montage.</TD>
+        </TR>
+        <TR VALIGN="top">
           <TD class="auto-style1">&nbsp;</TD>
           <TD>&nbsp;</TD>
         </TR>
@@ -275,12 +288,108 @@
       in the previous command, except that files not at their defined paths will be
       sought at locations relative to the file being merged in, not the current
       Navigator file.</P>
-      <P><A NAME="hid_navigator_close"></A><B>Close command (Navigator window
+           <P><A NAME="hid_file_importfile"></A><B>Import File command (Navigator window
+        - File menu)</B></P>
+      <p>Use this command to read in a Navigator file from another electron microscope 
+        and mark items as imported from such a file.&nbsp; After the imported items are 
+        transformed into their new coordinate system, it should be possible to use 
+        Realign to Item to reposition accurately to positions on the imported maps.&nbsp; 
+        However, a variety of conditions should be satisfied to be successful with this 
+        approach, and some understanding of the process will help with that.&nbsp; </p>
+    <p>Realign to Item works by rotating the map by the sum of two angles: 1) the 
+      change in tilt axis rotation angle between images at the original magnification 
+      and new images in the current microscope and with the current camera; 2) the 
+      rotation of the grid implied by the stage coordinate transformation.&nbsp; The 
+      map is also scaled so that its pixel size matches that of an image at an 
+      appropriate magnification (typically, the magnification that will give the 
+      nearest pixel size when taken with the existing binning of the chosen camera 
+      parameter set).&nbsp; Outside of Low Dose mode, the Trial camera 
+      parameters will be used, and intensity will be changed to account for the 
+      difference between the current magnification and the one chosen for images to 
+      realign with.&nbsp; In Low Dose mode, if the map was taken with View or Search, 
+      the program will pick between the current View and Search areas depending on 
+      which one already gives a&nbsp;closer pixel size, then it will modify the 
+      magnification to give the closest pixel size, and adjust intensity upward to 
+      compensate for a higher magnification.&nbsp; The spot size and the probe mode or 
+      alpha of the existing area are used.&nbsp; If a Low Dose map is taken with 
+      Record or Preview, new images will be taken with the Preview parameters, again 
+      with magnification and intensity adjusted if needed.&nbsp; A new image is 
+      aligned with a rotated, scaled map using a restricted search for the best 
+      rotation and scaling, allowing a maximum rotation of 4 degrees and a maximum 
+      scale change of 4% (or 8% if the <A HREF="#hid_navigator_realign_scaling">Try Scaling in Realign</A> 
+      option is selected).&nbsp; The current View or Search shift offset is applied 
+      when going between these areas and the Record area for aligning to a 
+      high-magnification map in a final round.&nbsp; The current View or Search 
+      defocus offset is used, and the program will adjust the scaling and rotation of 
+      the map to account for the defocus used originally and in realigning, if 
+      possible. All of 
+      this motivates the following points:</p>
+    <ul>
+      <li>All imported map files should have associated '.mdoc' files so that pixel size 
+        and axis rotation information is available.</li>
+      <li>Pixel sizes and axis rotation angles (typically from 'RotationAndPixel' 
+        camera property lines) should be fairly accurate on both microscopes.</li>
+      <li>Intensity calibrations should exist on both microscopes and be accurate enough 
+        so that intensity changes do not overly spread or constrict the beam.</li>
+      <li>If the View or Search maps, or the current View or Search parameters, have 
+        significant defocus offset, there should be reasonably accurate high-focus 
+        magnification calibrations on both microscopes.</li>
+      <li>Low Dose maps can only be realigned to in Low Dose mode and you must be out of 
+        Low Dose mode to realign to maps taken out of Low Dose.</li>
+      <li>If the maps need to be rotated by a substantial amount (more than ~15 
+        degrees), the alignment will be more reliable with imaging stretch taken into 
+        account, using imaging stretch transformations provided by RotationStretchXform 
+        camera properties on both microscopes.  (See <A href="setting_up_serialem.htm#setup_stretches">Stage and Imaging Stretch</A>.)&nbsp; 
+        Such transformations would not be needed if the rotation angle is similar on 
+        both microscopes and there is minimal grid rotation involved in transferring the 
+        grid.</li>
+      <li>If realignment to high-magnification maps is involved, the relevant shift 
+        offsets should be accurate on both microscopes.&nbsp; In Low Dose mode, View 
+        offsets should be accurate, plus Search offsets if Search is used.&nbsp; Outside 
+        Low Dose mode, Anchor maps work on a single microscope because there is a 
+        reproducible offset when going between the Anchor map and higher magnification 
+        map, regardless of how poorly they line up.&nbsp; This logic breaks down when 
+        going to a new microscope where the offset would be different.&nbsp; Thus, to 
+        realign at high magnification outside of Low Dose, the <A href="menu_calibration.htm#hid_calibration_magisoffsets">Mag IS Offsets</A> 
+        calibration should probably exist and be accurate on both microscopes.</li>
+    </ul>
+    <p>
+      The 
+      transformation to a new registration after importing a file needs to be done 
+      with at least 5-6 registration points.&nbsp; The <A HREF="hidd_navrotalign.htm">Align with Rotation</A> procedure 
+      can be used but is unlikely to be accurate enough, especially if movements by 
+      the same number of microns do not give exactly the same amount of shift on the 
+      two stages.&nbsp; Using registration points will account for such differences in 
+      scaling.&nbsp; The main use for <A HREF="hidd_navrotalign.htm">Align with Rotation</A> 
+      would be to make it easier to find and mark corresponding registration points to 
+      refine the initial alignment.&nbsp; Unless there is no significant grid rotation 
+      when moving between the microscopes, it will be helpful to have a calibration of 
+      the stage stretch on both microscopes.&nbsp; The registration points for the 
+      imported items need to be in the same coordinate system as the medium and 
+      high-magnification maps.&nbsp; For example, if you take a grid map and use <A HREF="#hid_navigator_shifttomarker">Shift to Marker</A> 
+      to align it to the medium magnification before taking further maps, registration 
+      points marked on either the grid map or medium-magnification images will be in 
+      the same coordinate system.&nbsp; If all the registration points are marked on 
+      the respective grid maps, a transformation will bring the imported points to 
+      either the grid map's coordinate system if <A HREF="#hid_navigator_shifttomarker">Shift to Marker</A> 
+      has not been run on the new grid map (after which they can be corrected with <A HREF="#hid_navigator_shifttomarker">Shift to Marker</A>), 
+      or to the medium-magnification coordinate system if <A HREF="#hid_navigator_shifttomarker">Shift to Marker</A> 
+      has been run on it.&nbsp; Points marked on imported medium-magnification maps 
+      and on medium-magnification images in the second microscope will also work.&nbsp; 
+      In fact, only points marked on such images can be used if <A HREF="#hid_navigator_shifttomarker">Shift to Marker</A> 
+      was not run on the original grid map before taking higher-magnification maps.</p>
+    <P>
+      <A NAME="hid_file_importmerge"></A><B>Import &amp; Merge command (Navigator window
+        - File menu)</B></P>
+      <p>Use this command to import a Navigator file from another microscope and merge 
+        it with existing items in the Navigator.&nbsp; The existing items should already 
+        be at a different registration from the imported ones.</p>
+      <P><B>Close command (Navigator window
         - File menu)</B></P>
       <P>Use this command to close the Navigator window. If the contents of the window
         have changed since it was last saved, you will be asked if you want to save
         them to a file.</P>
-      <P><A NAME="hid_options_setpointlabelthreshold"></A><B>Set Point Label Threshold command (Navigator
+           <P><B>Set Point Label Threshold command (Navigator
        window - Options menu)</B></P>
     <P>Use this command to set a threshold for skipping the drawing of most labels on
       points when they belong to groups bigger than the threshold.&nbsp; Enter the
@@ -427,16 +536,19 @@
       occur, all the registration points must be picked on just the two maps, one
       imported one and one native one being aligned to.</P>
       <P><A NAME="hid_navigator_rotatemap"></A><B>Rotate Map command (Navigator window - Map/Polygon menu)</B></P>
-      <P>Use this command to rotate the map in the active buffer into the correct
-        orientation for the current magnification and registration, or to rotate an
-        imported map by a desired angle and optionally flip it. Specifically, the rotation may include two
+      <P>Use this command to rotate the map in the active buffer into the correct 
+        orientation for the current magnification and registration, including maps from 
+        an imported Navigator file after items from there have been transformed into 
+        alignment, or to rotate other kinds of
+        imported maps by a desired angle and optionally flip it. Specifically, the rotation may include two
         components: the relative rotation between the magnification at which the map
         was acquired and the current magnification; and whatever rotation and mirroring
         around the X axis resulted from any transformations that have been applied to
         the map item. Points will still display correctly on the rotated map, and new
         positions can be marked on it. A map can be rotated more than once, or it can
         be reloaded and rotated to a new orientation.</P>
-      <P>If a map is imported and has not yet been transformed into registration with
+      <P>If a map is imported, but not by importing a Navigator file from another 
+        electron microscope, and has not yet been transformed into registration with
         native EM maps, then the program will ask you the angle by which to rotate the
         map (counterclockwise is positive), then ask whether to flip the image around 
         the X axis after rotation.</P>
@@ -762,6 +874,15 @@
         searching for the best scaling in Realign to Item.&nbsp; This might be useful
         when aligning to a synthesized map or one made on a different microscope with
         somewhat lower magnification.</p>
+    <p><A NAME="hid_realign_searchforeachpieceofimport"></A><B>Search with Each Piece of Import command
+      (Navigator window - Realign menu)</B></p> 
+      <p>This command toggles an option to search for both scaling and rotation in the 
+        initial phase of realigning to an imported montage, in which the program 
+        assesses the alignment to each piece adjacent to the piece where the 
+        target position is expected to be located.&nbsp; Each such search involves many 
+        correlations, so some time could be saved if the best target piece can be picked 
+        reliably without improving the match between imported and current images with 
+        these searches.</p>     
     </basefont>
   </BODY>
 </HTML>

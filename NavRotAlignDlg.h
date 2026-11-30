@@ -40,6 +40,7 @@ private:
   static int mRefMapID;
   static float mRefStageX;
   static float mRefStageY;
+  static bool mImportedRef;
   static EMimageBuffer *mImBufs;
   static CNavHelper *mHelper;
   static CSerialEMApp *mWinApp;
@@ -49,14 +50,17 @@ private:
   int mCurrentReg;
   static int mStartingReg;
   static bool mAppliedIS;
+  static float mImportRot;
+  static float mImportDeltaZ;
 
 public:
   void UnloadData(void);
   CButton m_butTransform;
-  static void PrepareToUseImage(void);
+  static int PrepareToUseImage(void);
   static int CheckAndSetupReference(void);
+  static int TransformImportedMap();
   static int AlignToMap(float centerAngle, float range, float &bestRot);
-  static int TransformItemsFromAlignment(void);
+  static int TransformItemsFromAlignment(int useDeltaZ);
 
   CButton m_butApplyIS;
   afx_msg void OnButApplyIs();

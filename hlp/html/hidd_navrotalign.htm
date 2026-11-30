@@ -10,7 +10,8 @@
     <basefont size="2">
     <P><A NAME="hidd_navrotalign"></A><B><FONT size="3">Align with Rotation Dialog</FONT></B></P>
     <P>This dialog allows you to align two images taken before and after rotating the 
-      specimen. The microscope image shift can then be changed so that a new image 
+      specimen, and can also be used for preliminary transformation of coordinates in 
+      a Navigator file imported from another electron microscope. The microscope image shift can then be changed so that a new image 
       will be centered on the reference image, just as when doing an ordinary 
       autoalignment. You can also use this alignment to transform Navigator items 
       into the new registration, although this transformation will be of limited 
@@ -36,7 +37,9 @@
       plus a corresponding montage center in buffer A, 
       taken at the current registration. When the dialog opens, a single image is 
       copied to buffer B, so that buffer B contains the original image regardless of 
-      its source. At this point, you should place the approximate rotation in the 
+      its source. A map imported from another microscope will be rotated and scaled in 
+      the read buffer to account for pixel size and axis rotation differences from the 
+      image in buffer A.&nbsp; At this point, you should place the approximate rotation in the 
       'Starting angle to rotate by' text box. This is the angle by which the image 
       needs to be rotated to align with the map, which is the opposite of the amount 
       by which the grid was rotated. Enter a positive angle if the image needs to be 

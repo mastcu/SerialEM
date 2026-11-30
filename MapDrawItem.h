@@ -91,13 +91,15 @@ public:
   float mMapSettling;     // Drift settling
   int mShutterMode;       // Shutter mode
   int mK2ReadMode;        // Read mode for K2 camera
-  float mDefocusOffset;   // Defocus offset for map based on View images
-  float mNetViewShiftX;   //   And net IS offset for a View image map
+  float mDefocusOffset;   // Defocus offset for map based on View/Search images
+  float mNetViewShiftX;   //   And net IS offset for a View/Search image map
   float mNetViewShiftY;
   float mViewBeamShiftX;  // Incremental beam shift and tilt to apply for a View image map
-  float mViewBeamShiftY;
+  float mViewBeamShiftY;  
   float mViewBeamTiltX;
   float mViewBeamTiltY;
+  float mHighFocusScale;  // Scaling from defocus offset
+  float mHighFocusRotation;   // Rotation from defocus offset
   int mMapAlpha;          // Alpha value on JEOL
   int mMapID;             // Unique ID number
   int mGroupID;           // Unique ID for supermontage or other grouping
@@ -134,6 +136,8 @@ public:
   int mRealignReg;        // Original registration of that realign
   int mImported;          // Indicator of an imported map or point drawn on one
   int mOldImported;       // Value of import flag before transform
+  ScaleMat mAppliedImportXform;  // Cumulative transform that has been applied since importing
+  ScaleMat mImageStretchXform;   // Underlying image stretch transform
   int mRegisteredToID;    // ID of map that an imported map was registered to
   int mOldDrawnOnID;      // Value of mDrawnOnMapID before transform for point on import
   int mOldRegToID;        // Value of mRegisteredToID before transform

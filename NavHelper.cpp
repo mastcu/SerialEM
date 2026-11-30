@@ -407,6 +407,8 @@ CNavHelper::CNavHelper(void)
   mSkipLDBlankInAcquire = false;
   mIllumAreaScaleValues[0] = 1.f;
   mIllumAreaScaleValues[1] = 0.f;
+  mRIScaleRotImportPieces = true;
+  mSuppressRotScaleMsg = false;
 }
 
 CNavHelper::~CNavHelper(void)
@@ -577,7 +579,7 @@ int CNavHelper::FindMapForRealigning(CMapDrawItem * inItem, BOOL restoreState)
   for (mapInd = 0; mapInd < mItemArray->GetSize(); mapInd++) {
     item = mItemArray->GetAt(mapInd);
     if (item->IsNotMap() || item->mRegistration != inItem->mRegistration ||
-      item->mImported || item->mColor == NO_REALIGN_COLOR)
+      (item->mImported && item->mImported > -3) || item->mColor == NO_REALIGN_COLOR)
       continue;
 
     // Allow low mag mode if the camera field of view is smaller than the limit, which is
@@ -965,7 +967,6 @@ int CNavHelper::RealignToItem(CMapDrawItem *inItem, BOOL restoreState,
   float useWidth, useHeight, montErrX, montErrY, itemBackX, itemBackY, field;
   MontParam *montP;
   ParallelTSParam *parTSp;
-  ScaleMat aMat;
   NavAcqParams *navParams = mWinApp->GetNavAcqParams(GetAcqParamIndexToUse());
   CenterSkipData cenSkip;
   LowDoseParams *ldParams = mWinApp->GetLowDoseParams();
@@ -1049,6 +1050,15 @@ int CNavHelper::RealignToItem(CMapDrawItem *inItem, BOOL restoreState,
   }
   SEMTrace('1', "(Initial) alignment to map %d (%s)", mRIitemInd, (LPCTSTR)item->mLabel);
 
+  // Check validity of imported map
+  if (B3DABS(item->mImported) >= 3) {
+    if (!BOOL_EQUIV(mWinApp->LowDoseMode(), item->mMapLowDoseConSet >= 0))
+      return 11;
+    if (mThirdRoundID && inItem->mImported && !BOOL_EQUIV(mWinApp->LowDoseMode(), 
+      inItem->mMapLowDoseConSet >= 0))
+      return 12;
+  }
+
   // Use the passed-in values for resetting IS and leaving IS at 0 if no thirs round
   mRIresetISCritForAlign = (mThirdRoundID && !mRIresetISAfter3rdRound) ?
     0.f : resetISalignCrit;
@@ -1066,9 +1076,9 @@ int CNavHelper::RealignToItem(CMapDrawItem *inItem, BOOL restoreState,
   mMapStore = imageStore;
 
   // Get rotation matrix of map images due to transformations only
-  aMat = ItemStageToCamera(item);
-  mRIrotAngle = mNav->RotationFromStageMatrices(aMat, mRImat, mRIinverted);
-  mRIrMat = GetRotationMatrix(mRIrotAngle, mRIinverted);
+  i = SetRealignXFormAndImportImaging(item, mRImat);
+  if (i)
+    return 12 + i;
 
   // Set up to get target montage error in adjustment coming next
   montErrX = montErrY = 0.;
@@ -1299,7 +1309,8 @@ void CNavHelper::RealignNextTask(int param)
   float stageDelX, stageDelY, peakMax, peakVal, shiftX, shiftY, stageX, stageY, scaling;
   float cenMontErrX, cenMontErrY, itemCenX, itemCenY, imagePixelSize;
   float CCC = 0.;
-  float bestDelX, bestDelY, pcDelX, pcDelY, pcShiftX, pcShiftY, pcErrX, pcErrY, overlapMax;
+  float bestDelX, bestDelY, pcDelX, pcDelY, pcShiftX, pcShiftY, pcErrX, pcErrY;
+  float rotation, overlapMax;
   float pcStageX, pcStageY, pcMontErrX, pcMontErrY, wgtPeakMax, wgtPeakVal, overlap;
   double delISX, delISY;
   float samePosCrit = 0.35f;
@@ -1362,9 +1373,25 @@ void CNavHelper::RealignNextTask(int param)
                 }
 
                 // Align without shifting image
+                scaling = 0.;
+                rotation = 0.;
+                if (item->mImported == -3 && mRIScaleRotImportPieces) {
+                  mSuppressRotScaleMsg = true;
+                  if (AlignWithScaleAndRotation(1, false, mRItryScaling ? 0.08f : 0.04f, 4.,
+                    scaling, rotation, 0, mRIautoAlignFlags)) {
+                    scaling = 0.;
+                  } else {
+                    CCC = mAWSclRotCCC;
+                    overlap = mAWSclRotFracPix;
+                    peakVal = mAWSclRotMaxPeak;
+                    pcShiftX = mAWSclRotXshift;
+                    pcShiftY = mAWSclRotYshift;
+                  }
+                  mSuppressRotScaleMsg = false;
+                }
                 mShiftManager->AutoAlign(1, -1, false, mRIautoAlignFlags, &peakVal, 0.,
-                  0., 0., 0., 0., &CCC, &overlap, GetDebugOutput('1'), &pcShiftX,
-                  &pcShiftY);
+                    0., 0., scaling, rotation, &CCC, &overlap, 
+                    GetDebugOutput('1') && item->mImported != -3, &pcShiftX, &pcShiftY);
                 pieceDone[ind] = true;
 
                 // Compute the change in position that this correlation implies and
@@ -1426,11 +1453,15 @@ void CNavHelper::RealignNextTask(int param)
 
         // Restore best shift to A and image in B
         setShiftInImage = true;
-        if (ind != indBest || mRItryScaling) {
+        if (ind != indBest || mRItryScaling || item->mImported == -3) {
           mBufferManager->ReadFromFile(mMapStore, mPieceSavedAt[indBest], 1, true);
           mImBufs[1].mBinning = item->mMontBinning;
           RotateForAligning(1);
-          if (mRItryScaling)
+          if (item->mImported == -3) {
+            if (AlignWithScaleAndRotation(1, false, mRItryScaling ? 0.08f : 0.04f, 4.,
+              scaling, rotation, 0, mRIautoAlignFlags))
+              scaling = 0.;
+          } else if (mRItryScaling)
             AlignWithScaling(shiftX, shiftY, scaling);
 
           // Scaling will be 0 if it failed or wasn't done; either way, restore shifts
@@ -1451,7 +1482,15 @@ void CNavHelper::RealignNextTask(int param)
           RealignCleanup(1);
           return;
         }
-        if (mRItryScaling)
+        if (item->mImported == -3) {
+          if (AlignWithScaleAndRotation(1, false, mRItryScaling ? 0.08f : 0.04f, 4.,
+            scaling, rotation, 0, mRIautoAlignFlags)) {
+            scaling = 0.;
+          } else {
+            shiftX = mAWSclRotXshift;
+            shiftY = mAWSclRotYshift;
+          }
+        } else if (mRItryScaling)
           AlignWithScaling(shiftX, shiftY, scaling);
         if (!scaling) {
           mShiftManager->AutoAlign(1, -1, false, mRIautoAlignFlags, &peakVal,  0., 0., 0.,
@@ -1622,8 +1661,15 @@ void CNavHelper::RealignNextTask(int param)
           return;
         }
       } else {
-        mShiftManager->AutoAlign(1, 0, true, mRIautoAlignFlags, NULL, 0., 0., 0., 0., 0.,
-          NULL, NULL, GetDebugOutput('1'));
+        scaling = 0.;
+        if (item->mImported == -3) {
+          if (AlignWithScaleAndRotation(1, true, 0.04f, 4., scaling, rotation, 0, 
+            mRIautoAlignFlags))
+            scaling = 0.;
+        } 
+        if (!scaling)
+          mShiftManager->AutoAlign(1, 0, true, mRIautoAlignFlags, NULL, 0., 0., 0., 0., 
+            0., NULL, NULL, GetDebugOutput('1'));
       }
       mImBufs->mImage->getShifts(shiftX, shiftY);
       SEMTrace('1', "Realigned to %s with image shift of %.1f %.1f pixels",
@@ -1851,7 +1897,6 @@ void CNavHelper::StartThirdRound(void)
   float useWidth, useHeight;
 
   CString report;
-  ScaleMat aMat;
   KImageStore *imageStore;
   CMapDrawItem *item;
   int buf, readBuf, nonRoll, copyFromBuf = -1;
@@ -1934,9 +1979,7 @@ void CNavHelper::StartThirdRound(void)
   mRealigning = 2;
 
   // Get a new rotation matrix for this item
-  aMat = ItemStageToCamera(item);
-  mRIrotAngle = mNav->RotationFromStageMatrices(aMat, item->mMapScaleMat, mRIinverted);
-  mRIrMat = GetRotationMatrix(mRIrotAngle, mRIinverted);
+  SetRealignXFormAndImportImaging(item, item->mMapScaleMat);
 
   ControlSet *conSet = mWinApp->GetConSets() + TRACK_CONSET;
   RestoreLowDoseConset();
@@ -2253,6 +2296,179 @@ bool CNavHelper::CanStayInLowDose(CMapDrawItem *item, int xFrame, int yFrame, in
   retShiftX += mRIcalShiftX;
   retShiftY += mRIcalShiftY;
   return false;
+}
+
+// Recover the transform from the change in mapScaleMat and derive rotation angle and
+// inversion; but for an imported item, use the stored transform, set up imaging 
+// conditions and determine rotation from rotation angle in image as well
+int CNavHelper::SetRealignXFormAndImportImaging(CMapDrawItem *item, ScaleMat mapMat)
+{
+  char *typeStr[3] = {ADOC_ZVALUE, ADOC_SERIES, ADOC_MONT_SECT};
+  int typeInd = 0, error, binning, ind, mag, bestMag, curMag, curSpot, curProbe;
+  int curAlpha = -999, setNum, lowestM = mScope->GetLowestMModeMagInd();
+  int ldArea, camera = mWinApp->GetCurrentCamera();
+  float mapPixel, mapRotation, pixel, diff, minDiff = 1.e10, rotation, tempPix;
+  float curSlitWidth, curExposure, delBeam, mapExposure, xformRotation;
+  float defocusScale = 1., defocusRot = 0.;
+  float safetyFactor = 0.75f;
+  double curIntensity, newIntensity, newDelta;
+  ScaleMat xform;
+  BOOL curSlitIn;
+  bool viewInLM, searchInLM;
+  FilterParams *filtParams = mWinApp->GetFilterParams();
+  ControlSet *conSets = mWinApp->GetConSets();
+  LowDoseParams *ldp = mWinApp->GetLowDoseParams();
+
+  // Here is the operation for regular items
+  ScaleMat aMat = ItemStageToCamera(item);
+  mRIrotAngle = mNav->RotationFromStageMatrices(aMat, mapMat, mRIinverted);
+  mRIrMat = GetRotationMatrix(mRIrotAngle, mRIinverted);
+
+  // If not from an imported nav file, or can't get proper information, return
+  if (B3DABS(item->mImported) < 3)
+    return 0;
+  if (mMapStore->GetAdocIndex() < 0)
+    return 1;
+  if (AdocGetMutexSetCurrent(mMapStore->GetAdocIndex()) < 0)
+    return 2;
+  if (item->mMapMontage)
+    typeInd = 2;
+  else if (mMapStore->getStoreType() == STORE_TYPE_ADOC)
+    typeInd = 1;
+  error = AdocGetFloat(typeStr[typeInd], item->mMapSection, ADOC_AXIS, &mapRotation) +
+    2 * AdocGetFloat(typeStr[typeInd], item->mMapSection, ADOC_PIXEL, &mapPixel);
+  AdocReleaseMutex();
+  if (error)
+    return 3;
+   
+  mapPixel /= 10000.f;
+  if (item->mMapLowDoseConSet < 0) {
+
+    // Out of low dose, look at Trial parameters and find nearest pixel size
+    setNum = TRIAL_CONSET;
+    binning = conSets[TRIAL_CONSET].binning;
+    curMag = mScope->GetMagIndex();
+    curIntensity = mScope->GetIntensity();
+    curSpot = mScope->GetSpotSize();
+    if (JEOLscope)
+      curAlpha = mScope->GetAlpha();
+    else if (FEIscope)
+      curProbe = mScope->GetProbeMode();
+    if (mWinApp->GetFilterMode()) {
+      curSlitWidth = filtParams->slitWidth;
+      curSlitIn = filtParams->slitIn;
+    }
+  } else {
+    if (item->mMapLowDoseConSet == VIEW_CONSET ||
+      item->mMapLowDoseConSet == SEARCH_CONSET) {
+
+      // For view or search, pick the one above LM that is closest to the map pixel
+      binning = conSets[VIEW_CONSET].binning;
+      curMag = ldp[VIEW_CONSET].magIndex;
+      pixel = mShiftManager->GetPixelSize(camera, curMag) * binning;
+      viewInLM = curMag < lowestM;
+      ind = conSets[SEARCH_CONSET].binning;
+      searchInLM = ldp[SEARCH_AREA].magIndex < lowestM;
+      tempPix = mShiftManager->GetPixelSize(camera, ldp[SEARCH_AREA].magIndex) * ind;
+      setNum = VIEW_CONSET;
+      if ((fabsf(tempPix - mapPixel) < fabsf(pixel - mapPixel) ||
+        (viewInLM && !searchInLM)) && !(searchInLM && !viewInLM)) {
+        binning = ind;
+        setNum = SEARCH_CONSET;
+      }
+    } else {
+
+      // Otherwise it is going to be Preview in Record area
+      setNum = PREVIEW_CONSET;
+      binning = conSets[PREVIEW_CONSET].binning;
+      curMag = ldp[RECORD_CONSET].magIndex;
+    }
+    ldArea = mCamera->ConSetToLDArea(setNum);
+    curMag = ldp[ldArea].magIndex;
+    curIntensity = ldp[ldArea].intensity;
+    curAlpha = (int)ldp[ldArea].beamAlpha;
+    curProbe = ldp[ldArea].probeMode;
+    curSpot = ldp[ldArea].spotSize;
+    if (mWinApp->GetFilterMode()) {
+      curSlitIn = ldp[ldArea].slitIn;
+      curSlitWidth = ldp[ldArea].slitWidth;
+    }
+  }
+
+  // Now find the closest mag given the binning
+  for (mag = lowestM; mag < MAX_MAGS; mag++) {
+    tempPix = mShiftManager->GetPixelSize(camera, mag) * binning;
+    diff = fabsf(tempPix - mapPixel);
+    if (diff < minDiff) {
+      minDiff = diff;
+      bestMag = mag;
+      pixel = tempPix;
+    }
+  }
+  rotation = (float)mShiftManager->GetImageRotation(camera, bestMag);
+  mapExposure = curExposure = conSets[setNum].exposure;
+  tempPix = mShiftManager->GetPixelSize(camera, curMag) * binning;
+  
+  // Determine the intensity change needed to get to the best mag from current mag
+  delBeam = powf(tempPix / pixel, 2.f) * safetyFactor;
+  error = mWinApp->mBeamAssessor->AssessBeamChange(curIntensity, curSpot, curProbe,
+    delBeam, newIntensity, newDelta);
+
+  // Make an exposure change in addition if out of low dose, or if increasing intensity in 
+  // low dose
+  if ((!error || error == BEAM_ENDING_OUT_OF_RANGE) && 
+    (item->mMapLowDoseConSet < 0 || delBeam > 0))  {
+    mWinApp->mComplexTasks->ScaleExposureTime(newDelta, mapExposure, &conSets[setNum]);
+  } else
+    newIntensity = curIntensity;
+
+  // Modify the map entries
+  item->mMapExposure = mapExposure;
+  item->mMapMagInd = bestMag;
+  item->mMapIntensity = newIntensity;
+  item->mMapSpotSize = curSpot;
+  item->mMapAlpha = curAlpha;
+  item->mMapProbeMode = curProbe;
+  if (mWinApp->GetFilterMode()) {
+    item->mMapSlitIn = curSlitIn;
+    item->mMapSlitWidth = curSlitWidth;
+  }
+  if (item->mMapLowDoseConSet >= 0) {
+    item->mMapLowDoseConSet = setNum;
+
+    // Get the current offsets for the area; get the defocus scale & rotation if present
+    if (IS_AREA_VIEW_OR_SEARCH(ldArea)) {
+      GetViewOffsets(item, item->mNetViewShiftX,
+        item->mNetViewShiftY, item->mViewBeamShiftX, item->mViewBeamShiftY,
+        item->mViewBeamTiltX, item->mViewBeamTiltY, ldArea);
+      if (item->mHighFocusScale > 0.) {
+        mShiftManager->GetDefocusMagAndRot(ldp[ldArea].spotSize, ldp[ldArea].probeMode,
+          ldp[ldArea].intensity, mScope->GetLDViewDefocus(ldArea), defocusScale,
+          defocusRot);
+        defocusScale /= item->mHighFocusScale;
+        defocusRot -= item->mHighFocusRotation;
+        item->mDefocusOffset = mScope->GetLDViewDefocus(ldArea);
+      }
+    }
+  }
+  xformRotation = mNav->AngleAndInversionFromTransform(item->mAppliedImportXform, 
+    mRIinverted);
+  mRIrotAngle = xformRotation + rotation - mapRotation + defocusRot;
+  mRIrMat = GetRotationMatrix(mRIrotAngle, mRIinverted);
+  if (item->mImageStretchXform.xpx)
+    mRIrMat = MatMul(MatInv(item->mImageStretchXform), mRIrMat);
+  xform = mShiftManager->NearestImageStretchXform(camera, bestMag);
+  if (xform.xpx)
+    mRIrMat = MatMul(mRIrMat, xform);
+  diff = defocusScale * mapPixel / pixel;
+  SEMTrace('1', "rot: xf %.1f mag-map %.1f  def %.1f  scale map %.4f  mag %.4f def %.3f "
+    "total %.3f", xformRotation, rotation - mapRotation, defocusRot, mapPixel, pixel,
+    defocusScale, diff);
+  mRIrMat.xpx *= diff;
+  mRIrMat.xpy *= diff;
+  mRIrMat.ypx *= diff;
+  mRIrMat.ypy *= diff;
+  return 0;
 }
 
 // Set some special items if appropriate for the given item: defocus offset, alpha change,
@@ -6748,6 +6964,8 @@ int CNavHelper::AlignWithRotation(int buffer, float centerAngle, float angleRang
   if (!scaling) {
     CCCp = NULL;
     fracPixP = NULL;
+    mAWSclRotCCC = 0.;
+    mAWSclRotFracPix = 0.;
   }
 
   step = 0.;
@@ -6790,6 +7008,10 @@ int CNavHelper::AlignWithRotation(int buffer, float centerAngle, float angleRang
       istMax = ist;
       shiftXbest = shiftX;
       shiftYbest = shiftY;
+      if (CCCp) {
+        mAWSclRotCCC = CCC;
+        mAWSclRotFracPix = fracPix;
+      }
     }
     SEMTrace('p', "Rotation %.2f  peak  %g  frac %.3f  shift %.1f %.1f", rotation, peak,
       fracPix, shiftX, shiftY);
@@ -6839,6 +7061,10 @@ int CNavHelper::AlignWithRotation(int buffer, float centerAngle, float angleRang
           rotBest = rotation;
           shiftXbest = shiftX;
           shiftYbest = shiftY;
+          if (CCCp) {
+            mAWSclRotCCC = CCC;
+            mAWSclRotFracPix = fracPix;
+          }
         }
         SEMTrace('p', "Rotation %.2f  peak  %g  frac %.3f  shift %.1f %.1f", rotation,
           peak, fracPix, shiftX, shiftY);
@@ -6848,11 +7074,15 @@ int CNavHelper::AlignWithRotation(int buffer, float centerAngle, float angleRang
 
   // Get interpolated value
   UtilInterpolatePeak(vecRot, vecPeak, step, peakmax, rotBest);
+  mAWSclRotMaxPeak = peakmax;
+  mAWSclRotXshift = shiftXbest;
+  mAWSclRotYshift = shiftYbest;
 
   mWinApp->SetCurrentBuffer(0);
   report.Format("The two images correlate most strongly with a rotation of %.2f",
     rotBest);
-  mWinApp->AppendToLog(report, LOG_OPEN_IF_CLOSED);
+  if (!mSuppressRotScaleMsg)
+    mWinApp->AppendToLog(report, LOG_OPEN_IF_CLOSED);
   return 0;
 }
 
@@ -6890,7 +7120,8 @@ int CNavHelper::AlignWithScaleAndRotation(int buffer, bool doImShift, float scal
 int CNavHelper::OKtoAlignWithRotation(void)
 {
   ScaleMat aMat;
-  float delX, delY;
+  CMapDrawItem *item;
+  float delX, delY, angle;
   int readBuf = mWinApp->mBufferManager->GetBufToReadInto();
   int registration, topBuf;
   topBuf = BufferForRotAlign(registration);
@@ -6899,10 +7130,19 @@ int CNavHelper::OKtoAlignWithRotation(void)
     mImBufs[topBuf].mCaptured == BUFFER_FFT)
     return 0;
   if (!mImBufs[readBuf].mImage || !mImBufs[readBuf].mMapID ||
-    mImBufs[readBuf].mRegistration == registration ||
-    !mNav->FindItemWithMapID(mImBufs[readBuf].mMapID))
+    mImBufs[readBuf].mRegistration == registration)
+    return 0;
+  item = mNav->FindItemWithMapID(mImBufs[readBuf].mMapID);
+  if (!item)
+    return 0;
+  if (item->mImported != 3) 
+    return 1;
+  if (!mShiftManager->GetPixelSize(&mImBufs[topBuf]) || 
+    !mShiftManager->GetPixelSize(&mImBufs[readBuf]) || 
+    !mImBufs[topBuf].GetAxisAngle(angle) || !mImBufs[readBuf].GetAxisAngle(angle))
     return 0;
   return 1;
+
 }
 
 void CNavHelper::OpenRotAlignDlg(void)

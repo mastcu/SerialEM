@@ -813,6 +813,10 @@ BEGIN
         MENUITEM "Save &As...",                 ID_SAVEAS_NAV_FILE
         MENUITEM "&Load...",                    ID_LOAD_NAV_FILE
         MENUITEM "&Merge File...",              ID_NAVIGATOR_MERGEFILE
+        MENUITEM SEPARATOR
+        MENUITEM "&Import File..",              ID_FILE_IMPORTFILE
+        MENUITEM "Im&port && Merge...",         ID_FILE_IMPORTMERGE
+        MENUITEM SEPARATOR
         MENUITEM "&Close",                      ID_NAVIGATOR_CLOSE
     END
     POPUP "Options"
@@ -868,6 +872,7 @@ BEGIN
         MENUITEM "Use &Current LD Params in Realign", ID_NAVOPTIONS_USECURRENTLDPARAMSINRI
         MENUITEM "&Try Scaling in Realign",     ID_NAVIGATOR_REALIGN_SCALING
         MENUITEM "&Search + and - Scaling in Realign", ID_OPTIONS_SEARCH
+        MENUITEM "Search with Each &Piece of Import", ID_REALIGN_SEARCHFOREACHPIECEOFIMPORT
     END
     MENUITEM "        Close Up",            ID_NAV_SHRINK
 END
@@ -1347,7 +1352,7 @@ BEGIN
     LTEXT           "Max FPS: 1200.23",IDC_STAT_MAX_FPS,5,543,60,8
 END
 
-IDD_ALIGNFOCUS DIALOGEX 0, 0, 119, 136
+IDD_ALIGNFOCUS DIALOGEX 0, 0, 120, 130
 STYLE DS_SETFONT | DS_MODALFRAME | WS_POPUP
 EXSTYLE WS_EX_TOOLWINDOW | WS_EX_LEFTSCROLLBAR
 FONT 8, "Microsoft Sans Serif", 0, 0, 0x1
@@ -1360,22 +1365,22 @@ BEGIN
     PUSHBUTTON      "Autofocus",IDC_BUTFOCUS,80,25,36,12
     PUSHBUTTON      "Clear",IDC_BUTCLEARALIGN,90,10,26,12
     PUSHBUTTON      "Reset IS",IDC_BUTRESETSHIFT,4,25,34,12
-    PUSHBUTTON      "-",IDC_BUTMORE,4,40,9,7
-    LTEXT           "Options",IDC_STATMORE,14,40,24,8
-    CONTROL         "Move stage for big mouse shifts",IDC_MOUSESTAGE,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,4,49,110,10
-    PUSHBUTTON      "Set Threshold Shift",IDC_BUTSTAGETHRESH,25,60,69,10
+    PUSHBUTTON      "-",IDC_BUTMORE,4,38,9,7
+    LTEXT           "Options",IDC_STATMORE,14,38,24,8
+    CONTROL         "Move stage for big mouse shifts",IDC_MOUSESTAGE,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,4,45,110,10
+    PUSHBUTTON      "Set Threshold Shift",IDC_BUTSTAGETHRESH,25,55,69,10
     CONTROL         "Center image shift on tilt axis",IDC_CENTERONAXIS,
-                    "Button",BS_AUTOCHECKBOX | WS_TABSTOP,4,82,99,10
-    CONTROL         "Trim dark borders in Autoalign",IDC_TRIMBORDERS,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,4,102,106,10
-    PUSHBUTTON      "Set Autoalign Trim Fraction",IDC_SET_TRIM_FRAC,14,113,91,10
-    LTEXT           "Def. target = -8.12 um",IDC_STATDEFTARGET,50,38,67,8
+                    "Button",BS_AUTOCHECKBOX | WS_TABSTOP,4,76,99,10
+    CONTROL         "Trim dark borders in Autoalign",IDC_TRIMBORDERS,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,4,96,106,10
+    PUSHBUTTON      "Set Autoalign Trim Fraction",IDC_SET_TRIM_FRAC,14,107,91,10
+    LTEXT           "Def. target = -8.12 um",IDC_STATDEFTARGET,50,37,67,8
     CONTROL         "Adjust image shift between mags",IDC_APPLYISOFFSET,
-                    "Button",BS_AUTOCHECKBOX | WS_TABSTOP,4,92,111,10
+                    "Button",BS_AUTOCHECKBOX | WS_TABSTOP,4,86,111,10
     CONTROL         "Correct backlash in stage moves",IDC_CORRECT_BACKLASH,
-                    "Button",BS_AUTOCHECKBOX | WS_TABSTOP,4,72,111,10
+                    "Button",BS_AUTOCHECKBOX | WS_TABSTOP,4,66,111,10
     PUSHBUTTON      "To Marker",IDC_BUT_TO_MARKER,47,10,40,12
     CONTROL         "Erase periodic peaks- Align&&Focus",IDC_ERASE_PERIODIC_PEAKS,
-                    "Button",BS_AUTOCHECKBOX | WS_TABSTOP,4,124,113,10
+                    "Button",BS_AUTOCHECKBOX | WS_TABSTOP,4,118,113,10
     PUSHBUTTON      "Euc. Focus",IDC_BUT_EUCEN_FOCUS,41,25,36,12
 END
 
@@ -2885,24 +2890,25 @@ BEGIN
                     "Button",BS_AUTOCHECKBOX | WS_TABSTOP,9,41,151,10
 END
 
-IDD_NAVROTALIGN DIALOGEX 0, 0, 166, 65
+IDD_NAVROTALIGN DIALOGEX 0, 0, 166, 72
 STYLE DS_SETFONT | DS_MODALFRAME | WS_POPUP | WS_CAPTION | WS_SYSMENU
 EXSTYLE WS_EX_TOOLWINDOW
 CAPTION "Align with Rotation"
 FONT 8, "Microsoft Sans Serif", 400, 0, 0x0
 BEGIN
-    DEFPUSHBUTTON   "Transform",IDC_BUT_TRANSFORM,23,48,45,12
-    PUSHBUTTON      "Cancel",IDCANCEL,84,48,45,12
-    PUSHBUTTON      "?",IDC_BUTHELP,151,50,10,10
+    DEFPUSHBUTTON   "Transform",IDC_BUT_TRANSFORM,23,57,45,12
+    PUSHBUTTON      "Cancel",IDCANCEL,84,57,45,12
+    PUSHBUTTON      "?",IDC_BUTHELP,151,59,10,10
     CONTROL         "Search angles over range of ",IDC_CHECK_SEARCH_RANGE,
-                    "Button",BS_AUTOCHECKBOX | WS_TABSTOP,7,18,100,10
-    PUSHBUTTON      "Align to Map",IDC_BUT_ALIGN_TO_MAP,6,32,55,12
-    LTEXT           "Starting angle to rotate by",IDC_STATIC,6,3,78,8
-    EDITTEXT        IDC_EDIT_CENTER_ANGLE,86,2,29,12,ES_AUTOHSCROLL
-    LTEXT           "degrees",IDC_STATIC,117,4,25,8
-    LTEXT           "degrees",IDC_STATIC,136,19,25,8
-    EDITTEXT        IDC_EDIT_SEARCH_RANGE,104,17,29,12,ES_AUTOHSCROLL
-    PUSHBUTTON      "Apply Image Shift on Scope",IDC_BUT_APPLY_IS,70,32,88,12
+                    "Button",BS_AUTOCHECKBOX | WS_TABSTOP,7,27,96,10
+    PUSHBUTTON      "Align to Map",IDC_BUT_ALIGN_TO_MAP,6,41,55,12
+    LTEXT           "Starting angle to rotate by",IDC_STATIC,6,12,76,8
+    EDITTEXT        IDC_EDIT_CENTER_ANGLE,86,11,29,12,ES_AUTOHSCROLL
+    LTEXT           "degrees",IDC_STATIC,117,13,25,8
+    LTEXT           "degrees",IDC_STATIC,136,28,25,8
+    EDITTEXT        IDC_EDIT_SEARCH_RANGE,104,26,29,12,ES_AUTOHSCROLL
+    PUSHBUTTON      "Apply Image Shift on Scope",IDC_BUT_APPLY_IS,70,41,88,12
+    LTEXT           "Imported map has been transformed; do not reload it",IDC_STAT_IMPORT_XFORMED,6,1,155,8
 END
 
 IDD_TSVARIATIONS DIALOGEX 0, 0, 169, 287
@@ -4902,8 +4908,8 @@ BEGIN
 
     IDD_ALIGNFOCUS, DIALOG
     BEGIN
-        RIGHTMARGIN, 118
-        BOTTOMMARGIN, 134
+        RIGHTMARGIN, 119
+        BOTTOMMARGIN, 128
     END
 
     IDD_MONTAGESETUP, DIALOG
@@ -5117,7 +5123,7 @@ BEGIN
         LEFTMARGIN, 3
         RIGHTMARGIN, 161
         TOPMARGIN, 2
-        BOTTOMMARGIN, 61
+        BOTTOMMARGIN, 69
     END
 
     IDD_TSVARIATIONS, DIALOG
@@ -5790,6 +5796,11 @@ BEGIN
     0
 END
 
+IDD_NAVROTALIGN AFX_DIALOG_LAYOUT
+BEGIN
+    0
+END
+
 
 /////////////////////////////////////////////////////////////////////////////
 //
@@ -6226,6 +6237,13 @@ END
 
 STRINGTABLE
 BEGIN
+    IDC_EDIT_SAMPLE_ITEMS   "Maximum number of items to acquire from each map"
+    IDC_EDIT_SAMPLE_MAPS    "Maximum number of maps to sample from"
+    IDC_BUTMORE2            "Open or close additional option section"
+END
+
+STRINGTABLE
+BEGIN
     IDC_BUTMACRO2           "Execute the given script or execute on step of tilt series"
     IDC_BUTMACRO3           "Execute the given script or tilt back up in tilt series"
 END
@@ -6302,6 +6320,7 @@ BEGIN
     IDC_CHECK_IGNORE_LIGHT  "Analyze histogram and set White level a bit above the upper or only dip"
     IDC_SPIN_COMAVSISNUMSHOTS 
                             "Take additional conditioning shots at each position where coma is measured"
+    IDC_NA_DO_SAMPLE        "Just acquire a subset of non-contiguous items from a subset of maps"
 END
 
 STRINGTABLE
@@ -8764,9 +8783,10 @@ BEGIN
     ID_STATEMENU_LOAD       "Load an imaging states file"
     ID_STATEMENU_SHOWINDEXES 
                             "Set whether a numbered index is displayed next to each imaging state"
-    IDC_NA_DO_SAMPLE        "Just acquire a subset of non-contiguous items from a subset of maps"
-    IDC_EDIT_SAMPLE_ITEMS   "Maximum number of items to acquire from each map"
-    IDC_EDIT_SAMPLE_MAPS    "Maximum number of maps to sample from"
+    ID_FILE_IMPORTFILE      "Read in a file from another scope and mark items as imported"
+    ID_FILE_IMPORTMERGE     "Merge in a file from another scope and mark items as imported"
+    ID_REALIGN_SEARCHFOREACHPIECEOFIMPORT 
+                            "Search scale and rotation for each piece in Realign to imported montage"
 END
 
 #endif    // English (United States) resources

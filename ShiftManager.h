@@ -321,6 +321,7 @@ public:
   double GoodAngle(double angle);
   void ShiftCoordinatesToOverlap(int widthA, int widthC, int extra, int & baseXshift, int & ix0A, int & ix1A, int & ix0C, int & ix1C);
   ScaleMat StretchCorrectedRotation(int camera, int magInd, float rotation);
+  ScaleMat NearestImageStretchXform(int camera, int magInd);
   ScaleMat StretchCorrectedRotation(float rotation);
   ScaleMat UnderlyingStretch(ScaleMat raMat, float &smagMean, double & thetad, float & str, double & alpha);
   ScaleMat GetTransformFromISAdjustments(std::vector<double> fromISX, 
@@ -365,6 +366,8 @@ public:
     double & delStageY, ScaleMat bInv);
   void ApplyScaleMatrix(ScaleMat & mat, double xFrom, double yFrom, float &xTo, float &yTo, bool incremental = false, bool testXpx = true);
   void ApplyScaleMatrix(ScaleMat & mat, double xFrom, double yFrom, double &xTo, double &yTo, bool incremental = false, bool testXpx = true);
+  void AssignToScaleMat(ScaleMat &mat, float *fvals);
+  void AssignToScaleMat(ScaleMat &mat, float val0, float val1, float val2, float val3);
   void ListBeamShiftCals();
 
   bool BeamShiftToSpecimenShift(ScaleMat & IStoBS, int magInd, double beamDelX, double beamDelY, float & specX, float & specY);

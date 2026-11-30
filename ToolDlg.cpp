@@ -53,6 +53,7 @@ BEGIN_MESSAGE_MAP(CToolDlg, CBaseDlg)
   //{{AFX_MSG_MAP(CToolDlg)
   ON_BN_CLICKED(IDC_BUTOPEN, OnButopen)
   ON_BN_CLICKED(IDC_BUTMORE, OnButmore)
+  ON_BN_CLICKED(IDC_BUTMORE2, OnButmore2)
   ON_BN_CLICKED(IDC_BUTFLOATDOCK, OnButfloat)
   ON_WM_MOVE()
   ON_WM_HELPINFO()
@@ -71,18 +72,12 @@ void CToolDlg::SetOpenClosed(int inState)
   CButton *openBut;
   int dockHeight, floatHeight;
   mState = inState;
-  if (mState & TOOL_OPENCLOSED) {
-    SetDlgItemText(IDC_BUTOPEN, "-");
-  } else {
-    SetDlgItemText(IDC_BUTOPEN, "+");
-  }
+  SetDlgItemText(IDC_BUTOPEN, (mState & TOOL_OPENCLOSED) ? "-" : "+");
 
-  if (GetDlgItem(IDC_BUTMORE) != NULL) {
-    if (mState & TOOL_FULLOPEN)
-      SetDlgItemText(IDC_BUTMORE, "-");
-    else
-      SetDlgItemText(IDC_BUTMORE, "+");
-  }
+  if (GetDlgItem(IDC_BUTMORE) != NULL)
+    SetDlgItemText(IDC_BUTMORE, (mState & TOOL_FULLOPEN) ? "-" : "+");
+  if (GetDlgItem(IDC_BUTMORE2) != NULL)
+    SetDlgItemText(IDC_BUTMORE2, (mState & TOOL_FULLEROPEN) ? "-" : "+");
 
   if (mState & TOOL_FLOATDOCK) {
     if (sFirstFloatDlg) {
@@ -122,9 +117,10 @@ void CToolDlg::SetOpenClosed(int inState)
 
 void CToolDlg::ManagePanels()
 {
-  BOOL states[3] = {true, false, false};
+  BOOL states[4] = {true, false, false, false};
   states[1] = mState & TOOL_OPENCLOSED;
   states[2] = states[1] && (mState & TOOL_FULLOPEN);
+  states[3] = states[2] && (mState & TOOL_FULLEROPEN);
   AdjustPanels(states, mIdTable, mLeftTable, mTopTable, mNumInPanel, mPanelStart, 0,
     mHeightTable);
 }
@@ -132,13 +128,8 @@ void CToolDlg::ManagePanels()
 // Base function to update hiding when there are panel tables - just adjust panels
 void CToolDlg::UpdateHiding(void)
 {
-  BOOL states[3] = {true, false, false};
-  if (mNumPanels) {
-    states[1] = mState & TOOL_OPENCLOSED;
-    states[2] = states[1] && (mState & TOOL_FULLOPEN);
-    AdjustPanels(states, mIdTable, mLeftTable, mTopTable, mNumInPanel, mPanelStart, 0,
-      mHeightTable);
-  }
+  if (mNumPanels)
+    CToolDlg::ManagePanels();
 }
 
 void CToolDlg::ToggleState(int inFlag)
@@ -165,6 +156,11 @@ void CToolDlg::OnButopen()
 void CToolDlg::OnButmore()
 {
   ToggleState(TOOL_FULLOPEN);
+}
+
+void CToolDlg::OnButmore2()
+{
+  ToggleState(TOOL_FULLEROPEN);
 }
 
 void CToolDlg::OnButfloat()
@@ -198,6 +194,9 @@ int CToolDlg::GetMidHeight()
     return 0;
   butMore->SetFont(&mButFont);
   mMidHeight = CurrentButHeight(butMore);
+  butMore = (CButton *)GetDlgItem(IDC_BUTMORE2);
+  if (butMore)
+    butMore->SetFont(&mButFont);
   return mMidHeight;
 }
 

@@ -25,7 +25,10 @@ EMbufferManager *CNavRotAlignDlg::mBufManager;
 bool CNavRotAlignDlg::mAppliedIS;
 int CNavRotAlignDlg::mRefMapID;
 int CNavRotAlignDlg::mStartingReg;
+bool CNavRotAlignDlg::mImportedRef;
 float CNavRotAlignDlg::mLastRotation;
+float CNavRotAlignDlg::mImportRot;
+float CNavRotAlignDlg::mImportDeltaZ;
 
 // CNavRotAlignDlg dialog
 
@@ -81,6 +84,10 @@ BOOL CNavRotAlignDlg::OnInitDialog()
   CBaseDlg::OnInitDialog();
   CheckAndSetupReference();
   PrepareToUseImage();
+  if (mImportedRef && TransformImportedMap())
+    AfxMessageBox("You cannot work with this imported map; close this dialog", 
+      MB_EXCLAME);
+  ShowDlgItem(IDC_STAT_IMPORT_XFORMED, mImportedRef);
   mCurrentReg = mNav->GetCurrentRegistration();
   m_fCenterAngle = mHelper->GetRotAlignCenter();
   m_fSearchRange = mHelper->GetRotAlignRange();
@@ -114,7 +121,7 @@ void CNavRotAlignDlg::OnOK()
       "the image in the A or B buffer.\nThe transformation cannot be applied" :
       "You cannot use this dialog after closing the Navigator", MB_EXCLAME);
   } else {
-    numDone = TransformItemsFromAlignment();
+    numDone = TransformItemsFromAlignment(-1);
 
      mess.Format("WARNING: This transformation is of limited accuracy over long distances"
       "\r\n  %d items transformed with rotation and shift", numDone);
@@ -219,11 +226,13 @@ void CNavRotAlignDlg::UnloadData(void)
 
 // Set up to use the current image to align to the reference, getting it into B if it
 // is not an overview
-void CNavRotAlignDlg::PrepareToUseImage(void)
+int CNavRotAlignDlg::PrepareToUseImage(void)
 {
   int registration;
   float shiftX, shiftY;
   int topBuf = mHelper->BufferForRotAlign(registration);
+  if (mImportedRef && !mWinApp->mShiftManager->GetPixelSize(&mImBufs[topBuf]))
+    return 1;
 
   // Clear out an image shift in the image to simplify applying image shift later
   mImBufs[topBuf].mImage->getShifts(shiftX, shiftY);
@@ -238,6 +247,7 @@ void CNavRotAlignDlg::PrepareToUseImage(void)
   }
   mOrigTimeStamp = mImBufs[1].mTimeStamp;
   mAppliedIS = false;
+  return 0;
 }
 
 // The first function to call, finds the nav item corresponding to the image in the
@@ -245,6 +255,7 @@ void CNavRotAlignDlg::PrepareToUseImage(void)
 int CNavRotAlignDlg::CheckAndSetupReference(void)
 {
   int refInd = mBufManager->GetBufToReadInto();
+  float angle;
 
   // Get the map ID and the stage position of the reference item
   mRefMapID = mImBufs[refInd].mMapID;
@@ -254,7 +265,74 @@ int CNavRotAlignDlg::CheckAndSetupReference(void)
   mRefStageX = item->mStageX;
   mRefStageY = item->mStageY;
   mStartingReg = mImBufs[refInd].mRegistration;
+  mImportedRef = item->mImported == 3;
+  if (!mImportedRef)
+    return mStartingReg;
+  if (!mImBufs[refInd].mImage ||!mImBufs[refInd].GetAxisAngle(angle) ||
+    !mImBufs[refInd].mPixelSize)
+    return -2;
+
   return mStartingReg;
+}
+
+// Get and save the transform to account for rotation and scale of an imported map
+// and apply it
+int CNavRotAlignDlg::TransformImportedMap()
+{
+  
+  CMapDrawItem *item;
+  float focusScale = 1., focusRot = 0.;
+  float refAngle, topAngle, defScale, defRot, scale;
+  double intensity, stageX, stageY, stageZ;
+  ScaleMat unit = {1., 0., 0., 1.};
+  ScaleMat stretch = unit, xform = unit;
+  int spot, refInd = mBufManager->GetBufToReadInto();
+  if (!mImportedRef)
+    return 0;
+
+  // Determine transformation
+  item = mWinApp->mNavigator->FindItemWithMapID(mRefMapID);
+  if (!item)
+    return 1;
+  mImBufs[refInd].GetAxisAngle(refAngle);
+  mImBufs[1].GetAxisAngle(topAngle);
+  mWinApp->mScope->GetStagePosition(stageX, stageY, stageZ);
+  mImportDeltaZ = (float)stageZ - item->mStageZ;
+
+  // Unstretch if xform defined for map
+  if (item->mImageStretchXform.xpx)
+    xform = MatInv(item->mImageStretchXform);
+
+  // Unscale by defocus scale and rot for map
+  if (item->mHighFocusScale > 0) {
+    focusRot = -item->mHighFocusRotation;
+    focusScale = 1.f / item->mHighFocusScale;
+  }
+
+  // Scale for defocus if View or Search
+  if (mImBufs[1].mLowDoseArea && IS_SET_VIEW_OR_SEARCH(mImBufs[1].mConSetUsed) &&
+    mImBufs[1].GetSpotSize(spot) && mImBufs[1].GetIntensity(intensity)) {
+    mWinApp->mShiftManager->GetDefocusMagAndRot(spot, mImBufs[1].mProbeMode, intensity,
+      mImBufs[1].mViewDefocus, defScale, defRot);
+    focusRot += defRot;
+    focusScale *= defScale;
+  }
+
+  // Scale for pixel size, and put it all together
+  scale = mImBufs[refInd].mPixelSize / mImBufs[1].mPixelSize;
+  mImportRot = topAngle - refAngle;
+  xform = mWinApp->mShiftManager->MatScaleRotate(xform, scale * focusScale,
+    focusScale + mImportRot);
+
+  // Apply image stretch if defined
+  if (mImBufs[1].mCamera >= 0 && mImBufs[1].mMagInd > 0) {
+    stretch = mWinApp->mShiftManager->NearestImageStretchXform(mImBufs[1].mCamera,
+      mImBufs[1].mMagInd);
+    xform = MatMul(xform, stretch);
+  }
+
+  // Try to rotate
+  return mHelper->RotateForAligning(refInd, &xform);
 }
 
 // Align the current image in B to the reference, including transforming it to line up
@@ -282,11 +360,12 @@ int CNavRotAlignDlg::AlignToMap(float centerAngle, float range, float &bestRot)
 }
 
 // Do the transformation of items into the new registration
-int CNavRotAlignDlg::TransformItemsFromAlignment(void)
+int CNavRotAlignDlg::TransformItemsFromAlignment(int useDeltaZ)
 {
   CNavigatorDlg *nav = mWinApp->mNavigator;
-  float shiftX, shiftY, backX, backY, delX, delY, dxy[2];
+  float shiftX, shiftY, backX, backY, delX, delY, dxy[2], deltaZ = 0;
   int numDone;
+  CString str;
   ScaleMat rMat, aMat, aInv;
 
   if (!nav->BufferStageToImage(&mImBufs[1], aMat, delX, delY))
@@ -310,9 +389,28 @@ int CNavRotAlignDlg::TransformItemsFromAlignment(void)
 
   // Modify the rotation matrix by an underlying stretch in stage coordinates
   rMat = mWinApp->mShiftManager->StretchCorrectedRotation(-mLastRotation);
+  if (mImportedRef) {
+    rMat = {1., 0., 0., 1.};
+    aMat = mWinApp->mNavigator->GetImportStageStretch();
+    if (aMat.xpx)
+      rMat = MatInv(aMat);
+    rMat = mWinApp->mShiftManager->MatScaleRotate(rMat, 1.,
+      mImportRot - mLastRotation);
+    aMat = mWinApp->mShiftManager->GetStageStretchXform();
+    if (aMat.xpx)
+      rMat = MatMul(rMat, aMat);
+    if (useDeltaZ > 0) {
+      deltaZ = mImportDeltaZ;
+    } else if (useDeltaZ < 0 && mImportDeltaZ > 0.5) {
+      str.Format("Do you want to adjust Z values by the change from the\n"
+        "map Z height to the current Z height, %.1f microns?");
+      if (AfxMessageBox(str, MB_QUESTION) == IDYES)
+        deltaZ = mImportDeltaZ;
+    }
+  }
   dxy[0] = shiftX - rMat.xpx * mRefStageX - rMat.xpy * mRefStageY;
   dxy[1] = shiftY - rMat.ypx * mRefStageX - rMat.ypy * mRefStageY;
-  numDone = nav->TransformFromRotAlign(mStartingReg, rMat, dxy);
+  numDone = nav->TransformFromRotAlign(mStartingReg, rMat, dxy, deltaZ);
   return numDone;
 }
 

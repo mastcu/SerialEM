@@ -9463,6 +9463,43 @@ int CMacCmd::ImposeToolbarColor()
   return 0;
 }
 
+// ImposeToolbarScriptName
+int CMacCmd::ImposeToolbarScriptName()
+{
+  std::map<short, std::string>::iterator iter;
+  int macNum = mItemInt[1] - 1;
+  if (macNum < -2 || macNum > MAX_MACROS)
+    ABORT_LINE("Script index out of range in line:\n\n");
+  if (macNum >= -1 && mItemEmpty[3])
+    ABORT_LINE("Imposed name must be entered for line:\n\n");
+  if (macNum == -1)
+    macNum = mCurrentMacro;
+  if (macNum == -2) {
+    if (mItemInt[2] >= 0)
+      ABORT_LINE("To clear all imposed names, the second entry must be negative for "
+        "line:\n\n");
+    while (mImposedNameMap.size()) {
+      iter = mImposedNameMap.begin();
+      macNum = iter->first;
+      RemoveImposedName(macNum);
+    }
+    return 0;
+
+  } else if (mItemInt[2] < 0) {
+    RemoveImposedName(macNum);
+    return 0;
+  }
+
+  SubstituteLineStripItems(mStrLine, 3, mStrCopy);
+  mImposedNameMap.insert(std::pair<short, std::string>((short)macNum, (LPCTSTR)mStrCopy));
+  if (!mItemInt[2])
+    mTempImposedNames.insert((short)macNum);
+  ScanForName(macNum);
+  if (mWinApp->mMacroToolbar)
+    mWinApp->mMacroToolbar->SetOneMacroLabel(macNum);
+  return 0;
+}
+
 // CompareNoCase, CompareStrings
 int CMacCmd::CompareNoCase(void)
 {
@@ -13734,25 +13771,31 @@ int CMacCmd::AlignAndTransformItems(void)
     ABORT_LINE(report);
   }
   ix0 = CNavRotAlignDlg::CheckAndSetupReference();
-  if (ix0 < 0)
+  if (ix0 == -1)
     ABORT_LINE("Cannot find a Navigator item corresponding to the image in the Read"
       " buffer for line:\n\n");
+  if (ix0 < -1)
+    ABORT_LINE("The pixel size or axis angle information is not available for the "
+      "imported map in the Read buffer for line:\n\n");
   if (ix0 == index)
     ABORT_LINE("The image in the Read buffer is at the current Navigator"
       " registration for line:\n\n");
   if (fabs(mItemDbl[2]) < 0.2 || fabs(mItemDbl[2]) > 50.)
     ABORT_LINE("Angular range to search must be between 0.2 and 50 degrees for "
       "line:\n\n");
-  CNavRotAlignDlg::PrepareToUseImage();
+  if (CNavRotAlignDlg::PrepareToUseImage())
+    ABORT_LINE("There is no pixel size information for the image to be aligned for "
+      "line:\n\n");
   if (CNavRotAlignDlg::AlignToMap(mItemFlt[1], mItemFlt[2], backlashX)) {
     AbortMacro();
     return 1;
   }
-  if (!mItemEmpty[3] && fabs(backlashX - mItemDbl[1]) > mItemDbl[3]) {
+  if (!mItemEmpty[3] && mItemDbl[3] > 0 && fabs(backlashX - mItemDbl[1]) > mItemDbl[3]) {
     mLogRpt.Format("The rotation found by alignment, %.1f degrees, is farther from\r\n"
       " the center angle than the specified limit, nothing was transformed", backlashX);
   } else {
-    index = CNavRotAlignDlg::TransformItemsFromAlignment();
+    index = CNavRotAlignDlg::TransformItemsFromAlignment(mItemEmpty[4] ? 
+      -1 : mItemInt[4]);
     mLogRpt.Format("%d items transformed after alignment with rotation of %.1f degrees",
       index, backlashX);
     mNavigator->SetChanged(true);
