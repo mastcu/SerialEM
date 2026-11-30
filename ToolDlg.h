@@ -12,6 +12,7 @@
 #define TOOL_OPENCLOSED 1
 #define TOOL_FULLOPEN   2
 #define TOOL_FLOATDOCK  4
+#define TOOL_FULLEROPEN 8
 
 class CSerialEMApp;
 
@@ -49,8 +50,9 @@ protected:
 	// Generated message map functions
 	//{{AFX_MSG(CToolDlg)
 	afx_msg void OnButopen();
-	afx_msg void OnButmore();
-	virtual BOOL OnInitDialog();
+  afx_msg void OnButmore();
+  afx_msg void OnButmore2();
+  virtual BOOL OnInitDialog();
 	afx_msg void OnCancel();
 	afx_msg void OnButfloat();
 	afx_msg void OnMove(int x, int y);
@@ -64,8 +66,8 @@ protected:
   UINT mIDD;      // Dialog ID
   CSetDPI mSetDPI;
 	CFont mButFont;		// Needs a member font to stay resident
-  int mPanelStart[3];
-  int mNumInPanel[3];
+  int mPanelStart[4];
+  int mNumInPanel[4];
   int *mIdTable;
   int *mLeftTable;
   int *mTopTable;
