@@ -113,7 +113,6 @@
 #define IDC_BCOPYA                      1015
 #define IDC_BUTMORE                     1016
 #define IDC_SPINCOPY                    1017
-#define IDC_BUTMORE2                    1017
 #define IDC_BCOPYB                      1018
 #define IDC_BCOPYC                      1019
 #define IDC_BCOPYD                      1020
@@ -2764,6 +2763,7 @@
 #define IDC_EDIT_SAMPLE_MAPS            3794
 #define IDC_STAT_NA_MAPS                3795
 #define IDC_STAT_IMPORT_XFORMED         3796
+#define IDC_BUTMORE2                    3797
 #define ID_NEW_IMAGE                    32771
 #define IDM_FILE_SAVEOTHER              32772
 #define IDM_FILE_READ                   32773
@@ -3430,7 +3430,7 @@
 #define _APS_3D_CONTROLS                     1
 #define _APS_NEXT_RESOURCE_VALUE        305
 #define _APS_NEXT_COMMAND_VALUE         33661
-#define _APS_NEXT_CONTROL_VALUE         3797
+#define _APS_NEXT_CONTROL_VALUE         3798
 #define _APS_NEXT_SYMED_VALUE           104
 #endif
 #endif
