@@ -117,6 +117,7 @@ class CComplexTasks : public CCmdTarget
   void RestoreMagIfNeeded();
   void LowerMagIfNeeded(int maxMagInd, float calIntSafetyFac, float intZoomSafetyFac,
     int conSetNum);
+  void ScaleExposureTime(double newDelta, float &useExposure, ControlSet *conSet);
   void MakeTrackingConSet(ControlSet *theSet, int targetSize, int baseConset = TRIAL_CONSET);
   BOOL DoingEucentricity() {return mDoingEucentricity;};
   void StopEucentricity();

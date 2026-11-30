@@ -461,7 +461,7 @@ void CComplexTasks::LowerMagIfNeeded(int maxMagInd, float calIntSafetyFac,
 {
   // If we need to drop the mag, save the current mag and set intensity zoom
   double newIntensity, delBeam, newDelta;
-  float safetyFactor, slitFactor, exposure, tryExp, frameTime;
+  float safetyFactor, slitFactor;
   int magInd = mScope->GetMagIndex();
   FilterParams *filtParams = mWinApp->GetFilterParams();
   int camera = mWinApp->GetCurrentCamera();
@@ -583,26 +583,7 @@ void CComplexTasks::LowerMagIfNeeded(int maxMagInd, float calIntSafetyFac,
 
     mCumulSafetyFactor *= safetyFactor;
 
-    // Scale down exposure, adjusting by dead time.  Also apply minima and constraints
-    // and accept the scaled value if it is not too much smaller than the minimum and the
-    // intended exposure
-    exposure = (float)newDelta * (conSet->exposure - deadTime) + deadTime;
-    exposure = B3DMAX(exposure, mMinTaskExposure);
-    tryExp = exposure;
-    mCamera->ConstrainExposureTime(camParam, false, conSet->K2ReadMode, conSet->binning,
-      mCamera->MakeAlignSaveFlags(false, conSet->alignFrames > 0, conSet->useFrameAlign),
-      1, exposure, frameTime);
-
-    // If the constrained exposure comes out too small, try again with a bigger starting
-    // value
-    if (exposure < 0.8 * tryExp) {
-      exposure = 1.3f * tryExp;
-      mCamera->ConstrainExposureTime(camParam, false, conSet->K2ReadMode, conSet->binning,
-        mCamera->MakeAlignSaveFlags(false, conSet->alignFrames > 0, conSet->useFrameAlign)
-        , 1, exposure, frameTime);
-    }
-    if (exposure >= 0.9 * mMinTaskExposure && exposure >= 0.8 * tryExp)
-      conSet->exposure = exposure;
+    ScaleExposureTime(newDelta, conSet->exposure, conSet);
     actualFac = conSet->exposure / mSavedExposure[mMagStackInd];
     if (deadTime < mSavedExposure[mMagStackInd] - 0.0001)
       actualFac = (conSet->exposure - deadTime) /
@@ -618,6 +599,34 @@ void CComplexTasks::LowerMagIfNeeded(int maxMagInd, float calIntSafetyFac,
   // Increase stack index
   if (mMagStackInd < MAX_MAG_STACK)
     mMagStackInd++;
+}
+
+// Scale exposure down or up, adjusting by dead time.  Also apply minima and constraints
+// and accept the scaled value if it is not too much smaller than the minimum and the
+// intended exposure
+void CComplexTasks::ScaleExposureTime(double newDelta, float &useExposure, ControlSet *conSet)
+{
+  int camera = mWinApp->GetCurrentCamera();
+  CameraParameters *camParam = mWinApp->GetCamParams() + camera;
+  float exposure, tryExp, frameTime;
+  float deadTime = camParam->deadTime;
+  exposure = (float)newDelta * (useExposure - deadTime) + deadTime;
+  exposure = B3DMAX(exposure, mMinTaskExposure);
+  tryExp = exposure;
+  mCamera->ConstrainExposureTime(camParam, false, conSet->K2ReadMode, conSet->binning,
+    mCamera->MakeAlignSaveFlags(false, conSet->alignFrames > 0, conSet->useFrameAlign),
+    1, exposure, frameTime);
+
+  // If the constrained exposure comes out too small, try again with a bigger starting
+  // value
+  if (exposure < 0.8 * tryExp) {
+    exposure = 1.3f * tryExp;
+    mCamera->ConstrainExposureTime(camParam, false, conSet->K2ReadMode, conSet->binning,
+      mCamera->MakeAlignSaveFlags(false, conSet->alignFrames > 0, conSet->useFrameAlign)
+      , 1, exposure, frameTime);
+  }
+  if (exposure >= 0.9 * mMinTaskExposure && exposure >= 0.8 * tryExp)
+    useExposure = exposure;
 }
 
 void CComplexTasks::RestoreMagIfNeeded()
