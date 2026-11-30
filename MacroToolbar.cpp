@@ -178,10 +178,15 @@ void CMacroToolbar::SetOneMacroLabel(int num)
   COLORREF *colors = mMacroProcessor->GetFillColors();
   std::vector<COLORREF> *imposedColors = mMacroProcessor->GetImposedFillColors();
   ShortVec *macsImposed = mMacroProcessor->GetImposedSolidMacros();
+  std::map<short, std::string> *namesImposed = mMacroProcessor->GetImposedNameMap();
+  std::map<short, std::string>::iterator iter;
   CString label;
   int ind;
   CString *names = mWinApp->GetMacroNames();
-  if (names[num].IsEmpty())
+  if (namesImposed->count(num)) {
+    iter = namesImposed->find(num);
+    label = iter->second.c_str();
+  } else if (names[num].IsEmpty())
     label.Format("Script %d", num + 1);
   else
     label = names[num];

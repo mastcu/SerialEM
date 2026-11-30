@@ -237,6 +237,7 @@ public:
   int GetReadOnlyStart(int macNum) { return mReadOnlyStart[macNum]; };
   void SetReadOnlyStart(int macNum, int start) { mReadOnlyStart[macNum] = start; };
   std::map<std::string, int> *GetCustomTimeMap() { return &mCustomTimeMap; };
+  std::map<short, std::string> *GetImposedNameMap() { return &mImposedNameMap; };
   bool GetAlignWholeTSOnly() { return DoingMacro() && mAlignWholeTSOnly; };
   bool SkipCheckingFrameAli() { return DoingMacro() && mSkipFrameAliCheck; };
   EMimageBuffer *ImBufForIndex(int ind) { return (ind >= 0 ? &mImBufs[ind] : &mFFTBufs[-1 - ind]); };
@@ -307,6 +308,8 @@ protected:
   std::set<std::string> mFunctionSet2;
   std::set<std::string> mReservedWords;
   std::map<std::string, int> mCustomTimeMap;
+  std::map<short, std::string> mImposedNameMap;
+  std::set<short> mTempImposedNames;
   int mReadOnlyStart[MAX_TOT_MACROS];
   unsigned int mNameHash[MAX_MACROS];
 
@@ -571,6 +574,7 @@ public:
   int SetStatusLine(int lineNum, CString text);
   void GetNextLine(CString * macro, int & currentIndex, CString &strLine, bool commentOK = false);
   int ScanForName(int macroNumber, CString *macro = NULL);
+  void RemoveImposedName(int macroNumber);
   COLORREF TranslateColorEntry(CString *strItems);
   bool SetVariable(CString name, CString value, int type, int index, bool mustBeNew,
     CString *errStr = NULL, CArray<ArrayRow, ArrayRow> *rowsFor2d = NULL);

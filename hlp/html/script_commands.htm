@@ -541,7 +541,8 @@
             MacroName text</TD>
           <TD>Names the script to the given <b>text</b>, which can include spaces.&nbsp; The
             variable <i>scriptName</i> is defined with either this name, or "Script #n" if no name
-            has been defined, when the script is started running.&nbsp; Not called as a
+            has been defined, when the script is started running.&nbsp; This entry has an effect when
+            the script is scanned but not while running; thus it is not callable as a
             function from Python, but can be present as a comment.</TD>
         </TR>
         <TR>
@@ -549,17 +550,21 @@
           <TD>A longer name to appear in the Run submenu of the Script menu; if this name is
             not defined, the regular name defined by ScriptName or MacroName appears there.&nbsp; The
             variable <i>longName</i> is defined with this name when a script is started running.
-            Not called as a function from Python, but can be present as a comment.</TD>
+            This entry has an effect when the script is scanned but not while running; thus it 
+            is not callable as a function from Python, but can be present as a comment.</TD>
         </TR>
         <TR>
-          <TD class="scriptcommand">ReadOnlyUnlessAdmin</TD>
-          <TD>Prevents changing the script in the script editor from this command to the end
-            of the script, unless Administrator mode is
-            turned on in the Calibration menu.&nbsp; Place the command at the beginning of
-            script to make the whole script read-only. Not called as a function from Python,
-            but can be present as a comment.</TD>
+          <TD class="scriptcommand">ImposeToolbarScriptName #S #K [text]</TD>
+          <TD>Changes the name that appears in the Script Toolbar for the script whose index 
+            is <b>#S</b>, numbered from 1, or for the current script if <b>#S</b> is 0.&nbsp; Set
+            <b>#K</b> to 0 or 1 to have the name restored or retained when the script ends, respectively,
+             or to -1 to restore the name immediately.&nbsp; If <b>#S</b> is -1, all modified names will
+            be restored (<b>#K</b> must also be -1).&nbsp; The text is required except in the latter case.
+            &nbsp; Unlike the two previous commands, this command has an 
+            effect when it is encountered running the script.&nbsp; Command added in 4.3, 30-Nov-26.
+          </TD>
         </TR>
-        <TR>
+         <TR>
           <TD class="scriptcommand">ToolbarFillColor #R [#G] [#B]</TD>
           <TD>Sets the background color of this script's button in the Script Toolbar to the color
             specified either by three integers between 0 and 255 for red, green, and blue in <b>#R</b>,
@@ -568,7 +573,8 @@
             some standard HTML names: aqua or cyan, darkorange,
             darkviolet, fuchsia or magenta, green, lime,  maroon,
             navy, olive, orange, purple, red, teal, yellow, gold, black, and white.&nbsp; Some of these
-             are too dark to be distinguishable or to be used as background colors.&nbsp; Not called 
+             are too dark to be distinguishable or to be used as background colors.&nbsp; This entry has 
+            an effect when the script is scanned but not while running; thus it is not callable
             as a function from Python, but can be present as a comment.&nbsp; Command added in 4.3, 
             14-Mar-26.</TD>
         </TR>
@@ -576,9 +582,9 @@
           <TD class="scriptcommand">ToolbarOutlineColor #R [#G] [#B]</TD>
           <TD>Sets the color drawn around this script's button in the Script Toolbar to the color
             specified either by three integers between 0 and 255 for red, green, and blue in <b>#R</b>,
-            <b>#G</b>, and <b>#B</b> or by a color name in <b>#R</b>, as listed for 'ToolbarFillColor'.&nbsp;
-            Not called as a function from Python, but can be present as a comment.&nbsp; Command added in 4.3, 
-            14-Mar-26.</TD>
+            <b>#G</b>, and <b>#B</b> or by a color name in <b>#R</b>, as listed for 'ToolbarFillColor'.&nbsp; This entry has an effect when
+            the script is scanned but not while running; thus it is not callable as a function 
+            from Python, but can be present as a comment.&nbsp; Command added in 4.3, 14-Mar-26.</TD>
         </TR>
         <TR>
           <TD class="scriptcommand">ImposeToolbarColor #S #O #R [#G] [#B]</TD>
@@ -588,10 +594,19 @@
               is set if it is non-zero. The color is specified by <b>#R</b> and optional <b>#G</b> and <b>#B</b>
             as for 'ToolbarFillColor', but also the color can be 'none' or 'NONE' to clear the imposed color of
             the particular type.&nbsp; If <b>#S</b> is 0, the color will be imposed on or removed 
-            from all buttons.&nbsp; Command added in 4.3, 14-Mar-26.
+            from all buttons.&nbsp; Unlike the two previous commands, this command has an 
+            effect when it is encountered running the script.&nbsp; Command added in 4.3, 14-Mar-26.
           </TD>
         </TR>
         <TR>
+          <TD class="scriptcommand">ReadOnlyUnlessAdmin</TD>
+          <TD>Prevents changing the script in the script editor from this command to the end
+            of the script, unless Administrator mode is
+            turned on in the Calibration menu.&nbsp; Place the command at the beginning of
+            script to make the whole script read-only. Not called as a function from Python,
+            but can be present as a comment.</TD>
+        </TR>
+       <TR>
           <TD class="scriptcommand">Delay # units</TD>
           <TD>Waits for given amount of time, where <B>units</B> can be 'msec', 'ms', 'sec', 's', or
             'min'. The units are actually optional but it is bad practice to leave them out and a 
@@ -6063,15 +6078,18 @@
             shift must be less than 100 microns.  Enter 1 for <b>#M</b> (and -1 for <b>#R</b> for the current registration) to have the shift stored in the items just like when running Shift to Marker.</TD>
         </TR>
         <TR>
-          <TD class="scriptcommand">AlignAndTransformItems #C #R [#L]</TD>
+          <TD class="scriptcommand">AlignAndTransformItems #C #R [#L] [#Z]</TD>
           <TD>Performs the image alignment and Navigator item transformation that can be done
             interactively in the <A HREF="menu_navigator.htm#hid_navigator_align_to_map">Align with Rotation</A>
             dialog.&nbsp; The same conditions apply here as in that dialog: there must be either a single-frame
             image in buffer A or a montage overview in buffer B at the current registration, and a map
              in the buffer for read-in images at a different registration.&nbsp; <b>#C</b> sets the center
             angle of the rotational search, and <b>#R</b> sets the total angular range to be
-            searched.&nbsp; Set the optional <b>#L</b> to a limit for an acceptable rotation angle;
-            above this, items will not be transformed.&nbsp; After finding the alignment, items at the
+            searched.&nbsp; Set the optional <b>#L</b> to a limit for an acceptable rotation angle or to -1 for no limit;
+            above this, items will not be transformed.&nbsp; Use the optional <b>#Z</b> if you 
+            are aligning to a map from an imported Navigator file; set it to 1 to adjust Z values by the
+            difference in height between the map and the image, 0 not to, or -1 to be asked 
+            whether to use the Z change.&nbsp; After finding the alignment, items at the
             registration of the map will be transformed to the current registration.</TD>
         </TR>
         <TR>

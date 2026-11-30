@@ -1993,6 +1993,7 @@ void CMacroProcessor::SuspendMacro(int abort)
   FileOptions *fileOpt;
   bool restoreArea = false;
   float *gridLims = mNavHelper->GetGridLimits();
+  std::set<short>::reverse_iterator iter;
   mLoopInOnIdle = false;
   if (!mDoingMacro)
     return;
@@ -2116,14 +2117,14 @@ void CMacroProcessor::SuspendMacro(int abort)
         mScope->SetBeamTilt(mBeamTiltXtoRestore[probe], mBeamTiltYtoRestore[probe]);
         if (mFocusManager->DoingFocus())
           mFocusManager->SetBaseBeamTilt(mBeamTiltXtoRestore[probe],
-          mBeamTiltYtoRestore[probe]);
+            mBeamTiltYtoRestore[probe]);
         if (mWinApp->mAutoTuning->DoingZemlin() ||
           mWinApp->mAutoTuning->GetDoingCtfBased())
           mWinApp->mAutoTuning->SetBaseBeamTilt(mBeamTiltXtoRestore[probe],
-          mBeamTiltYtoRestore[probe]);
+            mBeamTiltYtoRestore[probe]);
         if (mWinApp->mParticleTasks->DoingMultiShot())
           mWinApp->mParticleTasks->SetBaseBeamTilt(mBeamTiltXtoRestore[probe],
-          mBeamTiltYtoRestore[probe]);
+            mBeamTiltYtoRestore[probe]);
       }
       if (mAstigXtoRestore[probe] > EXTRA_VALUE_TEST) {
         mScope->SetObjectiveStigmator(mAstigXtoRestore[probe], mAstigYtoRestore[probe]);
@@ -2174,6 +2175,15 @@ void CMacroProcessor::SuspendMacro(int abort)
     if (restoreArea)
       RestoreLowDoseParams(-2);
     mCamera->SetDoseAdjustmentFactor(0.);
+
+    if (mTempImposedNames.size()) {
+      for (iter = mTempImposedNames.crbegin(); iter != mTempImposedNames.crend(); ) {
+
+        // This access increments the iterator for a set
+        ind = *iter;
+        RemoveImposedName(ind);
+      }
+    }
   }
 
   // restore camera sets, clear if non-resumable
@@ -2442,6 +2452,18 @@ int CMacroProcessor::ScanForName(int macroNumber, CString *macro)
     return 1;
   }
   return 0;
+}
+
+// Takes an imposed name out of the name map and the set of temporary ones
+void CMacroProcessor::RemoveImposedName(int macroNumber)
+{
+  if (!mImposedNameMap.count(macroNumber))
+    return;
+  mImposedNameMap.erase(macroNumber);
+  if (mTempImposedNames.count(macroNumber))
+    mTempImposedNames.erase(macroNumber);
+  if (mWinApp->mMacroToolbar)
+    mWinApp->mMacroToolbar->SetOneMacroLabel(macroNumber);
 }
 
 // Convert one or three entries to a color
