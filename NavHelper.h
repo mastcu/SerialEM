@@ -395,11 +395,15 @@ public:
   GetSetMember(int, ParTSSetupGroupID);
   GetSetMember(int, ParTSRefiningISMag);
   GetSetMember(BOOL, SkipLDBlankInAcquire);
+  GetSetMember(BOOL, RIScaleRotImportPieces);
+  GetMember(bool, SuppressRotScaleMsg);
   IntVec *GetExtraTaskList() { return &mExtraTaskList; };
   float *GetLastUsedHoleISvecs() {return &mLastUsedHoleISvecs[0] ; };
   GetMemberPtr(ParallelTSOptions, ParTSOptions);
   CArray<AdjustXformData *, AdjustXformData *> *GetAdjustXformArray() {return &mAdjustXformArray; };
-
+  void SetAlignWithSclRotResults(float peak, float CCC, float fracPix, float shiftX, float shiftY) {
+    mAWSclRotMaxPeak = peak; mAWSclRotCCC = CCC; mAWSclRotFracPix = fracPix; mAWSclRotXshift = shiftX; mAWSclRotYshift = shiftY;
+  };
   
   int *GetAcqActDefaultOrder() { return &mAcqActDefaultOrder[0]; };
   int *GetAcqActCurrentOrder(int which) { return &mAcqActCurrentOrder[which][0]; };
@@ -674,6 +678,13 @@ private:
   int mParTSRefiningISMag;       // Index of higher mag (only) when refining IS targets
   BOOL mSkipLDBlankInAcquire;    // Flag to skip the blanking between shots during Acquire
   float mIllumAreaScaleValues[2]; // Values to multiply then add to displayed IA beam size
+  float mAWSclRotMaxPeak;        // Results from Align with Scale or with Rotation
+  float mAWSclRotCCC;
+  float mAWSclRotFracPix;
+  float mAWSclRotXshift;
+  float mAWSclRotYshift;
+  BOOL mRIScaleRotImportPieces;  // Flag to do scaling/rotation align with import pieces
+  bool mSuppressRotScaleMsg;     // Flag to avoid messages in piece aligns
 
 public:
   void PrepareToReimageMap(CMapDrawItem * item, MontParam * param, ControlSet * conSet,
@@ -810,6 +821,7 @@ public:
   void MakeStateOutputLine(StateParams *state, CString &mess);
   bool FormatApertureString(StateParams *state, CString &mess, bool skipA);
   bool CanStayInLowDose(CMapDrawItem * item, int xFrame, int yFrame, int binning, int & set, float & netShiftX, float & netShiftY, bool forReal);
+  int SetRealignXFormAndImportImaging(CMapDrawItem *item, ScaleMat mapMat);
   void SimpleIStoStage(CMapDrawItem * item, double ISX, double ISY, float &stageX, float &stageY);
   ScaleMat ItemStageToCamera(CMapDrawItem * item);
   void CountAcquireItems(int startInd, int endInd, int & numAcquire, int & numTS);

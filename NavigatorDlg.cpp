@@ -208,6 +208,7 @@ CNavigatorDlg::CNavigatorDlg(CWnd* pParent /*=NULL*/)
   mNumIStargetItems = 0;
   mOpenedSepMultiFiles = false;
   mExpandedHeight = 0;
+  mImportStageStretch = {0., 0., 0., 0.};
 }
 
 
@@ -1201,6 +1202,7 @@ int CNavigatorDlg::RealignToAnItem(CMapDrawItem * item, BOOL restore,
   float resetISalignCrit, int maxNumResetAlign, int leaveZeroIS, int realiFlags,
   int setForScaled)
 {
+  CString str;
   int err = mHelper->RealignToItem(item, restore, resetISalignCrit, maxNumResetAlign,
     leaveZeroIS, realiFlags, setForScaled);
   if (err && err < 4)
@@ -1208,6 +1210,16 @@ int CNavigatorDlg::RealignToAnItem(CMapDrawItem * item, BOOL restore,
   if (err == 4 || err == 5)
     SEMMessageBox(err == 4 ? "There is no appropriate map image to align to"
     : "The only available map image is too small to align to", MB_EXCLAME);
+  if (err == 11 || err == 12) {
+    str.Format("You must %s in Low Dose mode to realign to an imported map taken %s Low "
+      "Dose", mWinApp->LowDoseMode() ? "not be" : "",
+      mWinApp->LowDoseMode() ? "out of" : "in");
+    SEMMessageBox(str);
+  }
+  if (err >= 13 || err == 14) {
+    SEMMessageBox(err == 13 ? "There is no mdoc file for the imported map" : 
+      "Error obtaining information from the mdoc file for the imported map");
+  }
   return err;
 }
 
@@ -6990,12 +7002,13 @@ void CNavigatorDlg::TransformPts()
   float x[MAX_REGPT_NUM][XSIZE], sx[MSIZE], xm[MSIZE], sd[MSIZE], b[MSIZE];
   float ss[MSIZE][MSIZE], ssd[MSIZE][MSIZE], d[MSIZE][MSIZE], r[MSIZE][MSIZE];
   int pairPtNum[MAX_REGPT_NUM];
-  float dxy[2], a[2][MSIZE], rsq, f, sinth, costh, gmag, xx, yy;
-  float rotAngle, smag, stretch, phi, tmp, sign, smagMean, str;
+  float dxy[2], a[2][MSIZE], rsq, f, sinth, costh, gmag, xx, yy, deltaZ = 0., tempDZ;
+  float rotAngle, smag, stretch, phi, tmp, sign, smagMean, str, zsum1 = 0., zsum2 = 0.;
   double xtheta, ytheta, ydtheta, absStr, thetad, alpha;
-  ScaleMat aM, strMat, usMat, usInv;
+  ScaleMat aM, strMat, usMat, usInv, unit = {1., 0., 0., 1.};
+  ScaleMat usMat1 = unit, usMat2 = unit;
   double devMax, devSum, devX, devY, devPnt, theta;
-  int xsiz = XSIZE;
+  int xsiz = XSIZE, scopeImport1 = 0, scopeImport2 = 0;
   bool fromImport, magFarOff;
   float meanDevCrit = 5.;     // Criterion for warning of large deviations
   float maxDevCrit = 10.;     // Criterion maximum deviation
@@ -7067,6 +7080,8 @@ void CNavigatorDlg::TransformPts()
         x[nPairs][1] = item1->mStageY;
         x[nPairs][3] = item2->mStageX;
         x[nPairs][4] = item2->mStageY;
+        zsum1 += item1->mStageZ;
+        zsum2 += item2->mStageZ;
         pairPtNum[nPairs++] = pt;
 
         // Keep track if all points were drawn on the same map in each case
@@ -7082,6 +7097,22 @@ void CNavigatorDlg::TransformPts()
           else if (curDrawnOn > 0 && curDrawnOn != item2->mDrawnOnMapID)
             curDrawnOn = 0;
         }
+
+        // Keep track if it is scope import or drawn on imported map
+        if (item1->mImported == 3) {
+          scopeImport1++;
+        } else if (item1->mDrawnOnMapID) {
+          item = FindItemWithMapID(item1->mDrawnOnMapID);
+          if (item && item->mImported == 3)
+            scopeImport1++;
+        }
+        if (item2->mImported == 3) {
+          scopeImport2++;
+        } else if (item2->mDrawnOnMapID) {
+          item = FindItemWithMapID(item2->mDrawnOnMapID);
+          if (item && item->mImported == 3)
+            scopeImport2++;
+        }
       }
     }
 
@@ -7091,6 +7122,18 @@ void CNavigatorDlg::TransformPts()
 
     sign = 1.;
     devSum = 0.;
+    zsum1 /= nPairs;
+    zsum2 /= nPairs;
+    tempDZ = (mCurrentRegistration < reg ? -1.f : 1.f) * (zsum2 - zsum1);
+    if (((scopeImport1 && !scopeImport2) || (!scopeImport1 && scopeImport2)) &&
+      fabs(tempDZ) > 0.5) {
+      report.Format("The average Z height of the %d points is\n"
+        "%.1f at registration %d and %.1f um at registration %d\n\n"
+        "Do you want to adjust Z of items being transformed by the difference, %.1f um?",
+        nPairs, zsum1, reg1, zsum2, reg2, tempDZ);
+      if (AfxMessageBox(report, MB_QUESTION) == IDYES)
+        deltaZ = tempDZ;
+    }
     if (nPairs < 2) {
       fitText = "X/Y shift only";
       aM.xpx = aM.ypy = 1.;
@@ -7105,11 +7148,52 @@ void CNavigatorDlg::TransformPts()
       strMat = mShiftManager->GetStageStretchXform();
       if (strMat.xpx) {
         usMat = mShiftManager->UnderlyingStretch(strMat, smagMean, thetad, str, alpha);
+        usMat1 = usMat2 = usMat;
         usInv = MatInv(usMat);
+      }
+
+
+      if (scopeImport1 && scopeImport2 && mImportStageStretch.xpx && strMat.xpx) {
+
+        report.Format("%d points from registration %d AND %d points from registration"
+          " %d are marked as imported from another scope and not transformed yet.\n\n"
+          "Press:\n\"Continue\" to go on and ignore imported stage stretch "
+          "information\n\n\"Skip\" to skip these registrations", scopeImport1, reg1, 
+          scopeImport2, reg2);
+        if (SEMThreeChoiceBox(report, "Continue", "Skip", "", MB_QUESTION) == IDNO)
+          continue;
+        scopeImport1 = scopeImport2 = 0;
+      }
+
+      if (strMat.xpx || (mImportStageStretch.xpx && (scopeImport1 || scopeImport2))) {
+
+        if ((scopeImport1 && scopeImport1 < nPairs) ||
+          (scopeImport2 && scopeImport2 < nPairs)) {
+          report.Format("Only %d of %d points from registration %d are marked as imported"
+            " from another scope and not transformed yet.\n\nPress:\n"
+            "\"Treat As Imported\" to continue as if all points are imported\n\n"
+            "\"Treat As Not Imported\" to continue and ignore imported stage stretch "
+            "information\n\n\"Skip\" to skip this registration",
+            B3DMAX(scopeImport1, scopeImport2), nPairs, scopeImport1 ? reg1 : reg2);
+          i = SEMThreeChoiceBox(report, "Treat As Imported", "Treat As Not Imported",
+            "Skip", MB_YESNOCANCEL | MB_ICONQUESTION);
+          if (i == IDCANCEL)
+            continue;
+          if (i == IDNO)
+            scopeImport1 = scopeImport2 = 0;
+        }
+        if (scopeImport1) {
+          usMat1 = mImportStageStretch.xpx ? mImportStageStretch : unit;
+        }
+        if (scopeImport2) {
+          usMat2 = mImportStageStretch.xpx ? mImportStageStretch : unit;;
+        }
         dxy[0] = dxy[1] = 0.;
+
+        // usMat1 and usMat2 are still unit xforms if there is no strMat
         for (i = 0; i < nPairs; i++) {
-          XfApply(usInv, dxy, x[i][0], x[i][1], x[i][0], x[i][1]);
-          XfApply(usInv, dxy, x[i][3], x[i][4], x[i][3], x[i][4]);
+          XfApply(MatInv(usMat1), dxy, x[i][0], x[i][1], x[i][0], x[i][1]);
+          XfApply(MatInv(usMat2), dxy, x[i][3], x[i][4], x[i][3], x[i][4]);
         }
       }
 
@@ -7255,7 +7339,7 @@ void CNavigatorDlg::TransformPts()
     }
 
     // Transform items that are not registration points
-    numDone = TransformToCurrentReg(reg, aM, dxy, regDrawnOn, curDrawnOn);
+    numDone = TransformToCurrentReg(reg, aM, dxy, regDrawnOn, curDrawnOn, deltaZ);
     report.Format("Registration %d: %s found from %d points; \r\n"
       "   deviation mean = %.2f um, max = %.2f at point %d;  %d items transformed",
       reg, fitText, nPairs, devSum, devMax, ptMax, numDone);
@@ -7269,7 +7353,7 @@ void CNavigatorDlg::TransformPts()
 
 // Transform all non-registration points at given reg to current reg, return # done
 int CNavigatorDlg::TransformToCurrentReg(int reg, ScaleMat aM, float *dxy, int regDrawnOn,
-  int curDrawnOn)
+  int curDrawnOn, float deltaZ)
 {
   CMapDrawItem *item;
   int numDone = 0, numHoles = 0;
@@ -7286,6 +7370,7 @@ int CNavigatorDlg::TransformToCurrentReg(int reg, ScaleMat aM, float *dxy, int r
       TransformOneItem(item, aM, dxy, reg, mCurrentRegistration);
       item->mOldReg = reg;
       item->mOldImported = item->mImported;
+      item->mStageZ += deltaZ;
 
       // If item has hole vectors, transform from IS to specimen, apply this transform,
       // and transform back to IS
@@ -7345,6 +7430,8 @@ void CNavigatorDlg::UndoTransform(void)
       if (item->mRegistration == mLastXformToReg && item->mOldReg == reg) {
         TransformOneItem(item, aM, dxy, mLastXformToReg, reg);
         item->mImported = item->mOldImported;
+        if (item->mImported)
+          item->mAppliedImportXform = MatMul(item->mAppliedImportXform, aM);
         if (item->mOldDrawnOnID)
           item->mDrawnOnMapID = item->mOldDrawnOnID;
         if (item->mRegisteredToID)
@@ -7388,6 +7475,10 @@ void CNavigatorDlg::TransformOneItem(CMapDrawItem * item, ScaleMat aM, float * d
 
     // Also look for buffers with this map loaded and change their registration
     mHelper->ChangeAllBufferRegistrations(item->mMapID, fromReg, toReg);
+
+     // Maintain the cumulative transform since importing (started as a unit xform)
+    if (item->mImported)
+      item->mAppliedImportXform = MatMul(item->mAppliedImportXform, aM);
   }
 
   // Also transform a stage error from realigning if present
@@ -7410,10 +7501,10 @@ void CNavigatorDlg::XfApply(ScaleMat a, float *dxy, float inX, float inY,
 }
 
 // Transform items after the rotation alignment operation
-int CNavigatorDlg::TransformFromRotAlign(int reg, ScaleMat aM, float *dxy)
+int CNavigatorDlg::TransformFromRotAlign(int reg, ScaleMat aM, float *dxy, float deltaZ)
 {
   mNumSavedRegXforms = 0;
-  int numDone = TransformToCurrentReg(reg, aM, dxy, 0, 0);
+  int numDone = TransformToCurrentReg(reg, aM, dxy, 0, 0, deltaZ);
   mMarkerShiftReg = 0;
   Update();
   Redraw();
@@ -7425,7 +7516,7 @@ int CNavigatorDlg::RotateMap(EMimageBuffer *imBuf, BOOL redraw)
 {
   ScaleMat curMat, rMat, aMat;
   BOOL inverted, newInvert;
-  float delX, delY, rotAngle, newAngle;
+  float delX, delY, rotAngle, newAngle, bufAngle;
   float sizingFrac = 1.;
   int err, invertSign = 1;
   CMapDrawItem *item = FindItemWithMapID(imBuf->mMapID);
@@ -7452,6 +7543,12 @@ int CNavigatorDlg::RotateMap(EMimageBuffer *imBuf, BOOL redraw)
     inverted = imBuf->mInverted;
     rotAngle = invertSign * rotAngle;
 
+  } else if (item && B3DABS(item->mImported) == 3) {
+
+    imBuf->GetAxisAngle(bufAngle);
+    rotAngle = AngleAndInversionFromTransform(item->mAppliedImportXform, inverted);
+    rotAngle += (float)mShiftManager->GetImageRotation(mWinApp->GetCurrentCamera(),
+      mScope->GetMagIndex()) - bufAngle;
   } else {
 
     // Compute the angle for this image, and new total angle and inversion of imbuf
@@ -7731,6 +7828,8 @@ int CNavigatorDlg::NewMap(bool unsuitableOK, int addOrReplaceNote, CString *newN
     else
       item->mNote = *newNote;
   }
+  item->mImageStretchXform = mShiftManager->NearestImageStretchXform(imBuf->mCamera,
+    imBuf->mMagInd);
   item->mMontBinning = item->mMapBinning;
   setNum = RECORD_CONSET;
   if (item->mMapMontage) {
@@ -7824,6 +7923,9 @@ int CNavigatorDlg::NewMap(bool unsuitableOK, int addOrReplaceNote, CString *newN
   if (IS_SET_VIEW_OR_SEARCH(item->mMapLowDoseConSet)) {
     area = mCamera->ConSetToLDArea(item->mMapLowDoseConSet);
     item->mDefocusOffset = mScope->GetLDViewDefocus(area);
+    mShiftManager->GetDefocusMagAndRot(item->mMapSpotSize, item->mMapProbeMode,
+      item->mMapIntensity, item->mDefocusOffset, item->mHighFocusScale,
+      item->mHighFocusRotation);
     mHelper->GetViewOffsets(item, item->mNetViewShiftX,
       item->mNetViewShiftY, item->mViewBeamShiftX, item->mViewBeamShiftY,
       item->mViewBeamTiltX, item->mViewBeamTiltY, area);
@@ -8699,9 +8801,6 @@ int CNavigatorDlg::AskIfSave(CString reason)
   if (mChanged && !mNavFilename.IsEmpty() && mWinApp->mDocWnd->GetAutoSaveNav())
     return DoSave(false);
 
-  PrintfToLog("Navigator Changed %d  filename %s  autosave %d  autofile %d",
-    mChanged ? 1 : 0, (LPCTSTR)mNavFilename, mWinApp->mDocWnd->GetAutoSaveNav() ? 1 : 0,
-    mParam->autosaveFile.IsEmpty() ? 0 : 1);
   reason = "Save Navigator entries before " + reason;
   if (!suggested) {
     reason += "\r\n(Turn on Autosave in Navigator Options submenu to avoid this message)";
@@ -8815,8 +8914,9 @@ void CNavigatorDlg::OpenAndWriteFile(bool autosave)
 {
   CStdioFile *cFile = NULL;
   mWinApp->RestoreViewFocus();
-  CString str, sub, filename;
+  CString str, sub, filename, stageStretch, importStretch;
   IntVec skipIndex;
+  ScaleMat xform;
   int adocInd, adocErr, ind, sectInd, outInd, ind2;
   float varyVals[NUM_VARY_ELEMENTS * MAX_TS_VARIES];
   float *lastVecs = mHelper->GetLastUsedHoleISvecs();
@@ -8833,6 +8933,12 @@ void CNavigatorDlg::OpenAndWriteFile(bool autosave)
   adocErr = 0;
   str.Format("%f %f %f %f %f %f", lastVecs[0], lastVecs[1], lastVecs[2], lastVecs[3],
     lastVecs[4], lastVecs[5]);
+  xform = mShiftManager->GetStageStretchXform();
+  if (xform.xpx != 1. || xform.ypy != 1. || xform.xpy != 0. || xform.ypx != 0.)
+    stageStretch.Format("%f %f %f %f", xform.xpx, xform.xpy, xform.ypx, xform.ypy);
+  xform = mImportStageStretch;
+  if (xform.xpx)
+    importStretch.Format("%f %f %f %f", xform.xpx, xform.xpy, xform.ypx, xform.ypy);
 
   if (mHelper->GetWriteNavAsXML()) {
 
@@ -8859,6 +8965,12 @@ void CNavigatorDlg::OpenAndWriteFile(bool autosave)
     if (AdocSetKeyValue(ADOC_GLOBAL_NAME, 0, "LastSavedAs", (LPCTSTR)filename))
       adocErr++;
     if (AdocSetKeyValue(ADOC_GLOBAL_NAME, 0, "LastUsedHoleISVecs", (LPCTSTR)str))
+      adocErr++;
+    if (!stageStretch.IsEmpty() && AdocSetKeyValue(ADOC_GLOBAL_NAME, 0,
+      "StageStretchXform", (LPCTSTR)stageStretch))
+      adocErr++;
+    if (!importStretch.IsEmpty() && AdocSetKeyValue(ADOC_GLOBAL_NAME, 0,
+      "ImportStretchXform", (LPCTSTR)importStretch))
       adocErr++;
 
     // Save all the members in the include file
@@ -8995,6 +9107,10 @@ void CNavigatorDlg::OpenAndWriteFile(bool autosave)
     adocErr += AdocWriteKeyValue(fp, "AdocVersion", NAV_FILE_VERSION);
     adocErr += AdocWriteKeyValue(fp, "LastSavedAs", (LPCTSTR)filename);
     adocErr += AdocWriteKeyValue(fp, "LastUsedHoleISVecs", (LPCTSTR)str);
+    if (!stageStretch.IsEmpty())
+      adocErr += AdocWriteKeyValue(fp, "StageStretchXform", (LPCTSTR)stageStretch);
+    if (!importStretch.IsEmpty())
+      adocErr += AdocWriteKeyValue(fp, "importStretchXform", (LPCTSTR)importStretch);
 
     // Regular members
     for (ind = 0; ind < mItemArray.GetSize(); ind++) {
@@ -9177,7 +9293,8 @@ void CNavigatorDlg::OpenAndWriteFile(bool autosave)
 
 
 // Loading a file
-int CNavigatorDlg::LoadNavFile(bool checkAutosave, bool mergeFile, CString *inFilename)
+int CNavigatorDlg::LoadNavFile(bool checkAutosave, bool mergeFile, CString *inFilename,
+  bool importFile)
 {
   CString str, str2, navRoot, ext, extra, root, lastSavedRoot, name = "";
   CStdioFile *cFile = NULL;
@@ -9207,6 +9324,7 @@ int CNavigatorDlg::LoadNavFile(bool checkAutosave, bool mergeFile, CString *inFi
   int numMapXforms = 0, dupReg, jnd;
   int numExternal, externalType, numParams, curNum, numDig, maxNum;
   int holeSkips[2000];
+  int importVal = importFile ? 3 : 0;
   std::set<std::string> filesNotFound;
   std::set<std::string>::iterator fileIter;
   std::map<std::string, std::string> filesFoundMap;
@@ -9268,6 +9386,7 @@ int CNavigatorDlg::LoadNavFile(bool checkAutosave, bool mergeFile, CString *inFi
     navRoot = _getcwd(NULL, _MAX_PATH);
   if (!mergeFile)
     mHelper->SetLastUsedHoleISVecs(NULL, NULL, false);
+  mImportStageStretch = {0., 0., 0., 0.};
 
   try {
     // Open the file for reading and verify first line; get optional version
@@ -9313,6 +9432,20 @@ int CNavigatorDlg::LoadNavFile(bool checkAutosave, bool mergeFile, CString *inFi
       if (!AdocGetFloatArray(ADOC_GLOBAL_NAME, 0, "LastUsedHoleISVecs", incXform,
         &numToGet, 6)) {
         mHelper->SetLastUsedHoleISVecs(&incXform[0], &incXform[3], false);
+      }
+
+      // Read in the import stretch xform from file but override with stage stretch if
+      // this is an import
+      numToGet = 4;
+      if (!AdocGetFloatArray(ADOC_GLOBAL_NAME, 0, "ImportStretchXform", incXform,
+        &numToGet, 4)) {
+        mShiftManager->AssignToScaleMat(mImportStageStretch, incXform);
+      }
+
+      numToGet = 4;
+      if (!AdocGetFloatArray(ADOC_GLOBAL_NAME, 0, "StageStretchXform", incXform,
+        &numToGet, 4) && importFile) {
+        mShiftManager->AssignToScaleMat(mImportStageStretch, incXform);
       }
 
     } else {
@@ -9695,6 +9828,7 @@ int CNavigatorDlg::LoadNavFile(bool checkAutosave, bool mergeFile, CString *inFi
         if (sectInd >= numSect)
           break;
         item = new CMapDrawItem();
+        item->mImported = importVal;
         ADOC_REQUIRED(AdocGetSectionName("Item", sectInd, &adocStr));
         ADOC_STR_ASSIGN(item->mLabel);
         ADOC_REQUIRED(AdocGetInteger("Item", sectInd, "Color", &item->mColor));
@@ -9869,10 +10003,19 @@ int CNavigatorDlg::LoadNavFile(bool checkAutosave, bool mergeFile, CString *inFi
           ADOC_REQUIRED(AdocGetFloatArray("Item", sectInd, "MapScaleMat", &fvals[0],
             &numToGet, 4));
           if (!retval) {
-            item->mMapScaleMat.xpx = fvals[0];
-            item->mMapScaleMat.xpy = fvals[1];
-            item->mMapScaleMat.ypx = fvals[2];
-            item->mMapScaleMat.ypy = fvals[3];
+            mShiftManager->AssignToScaleMat(item->mMapScaleMat, fvals);
+          }
+          numToGet = 4;
+          ADOC_OPTIONAL(AdocGetFloatArray("Item", sectInd, "ImportXform", &fvals[0],
+            &numToGet, 4));
+          if (!retval) {
+            mShiftManager->AssignToScaleMat(item->mAppliedImportXform, fvals);
+          }
+          numToGet = 4;
+          ADOC_OPTIONAL(AdocGetFloatArray("Item", sectInd, "StretchXform", &fvals[0],
+            &numToGet, 4));
+          if (!retval) {
+            mShiftManager->AssignToScaleMat(item->mImageStretchXform, fvals);
           }
           numToGet = 6;
           ADOC_OPTIONAL(AdocGetFloatArray("Item", sectInd, "GridMapXform", &fvals[0],
@@ -9947,6 +10090,8 @@ int CNavigatorDlg::LoadNavFile(bool checkAutosave, bool mergeFile, CString *inFi
           ADOC_OPTIONAL(AdocGetFloat("Item", sectInd, "DefocusOffset",
             &item->mDefocusOffset));
           ADOC_OPTIONAL(AdocGetInteger("Item", sectInd, "K2ReadMode",&item->mK2ReadMode));
+          ADOC_OPTIONAL(AdocGetTwoFloats("Item", sectInd, "HighFocScaleRot",
+            &item->mHighFocusScale, &item->mHighFocusRotation));
           ADOC_OPTIONAL(AdocGetTwoFloats("Item", sectInd, "NetViewShiftXY",
             &item->mNetViewShiftX, &item->mNetViewShiftY));
           ADOC_OPTIONAL(AdocGetInteger("Item", sectInd, "MapAlpha", &item->mMapAlpha));
@@ -10018,6 +10163,7 @@ int CNavigatorDlg::LoadNavFile(bool checkAutosave, bool mergeFile, CString *inFi
           break;
         index = 0;
         item = new CMapDrawItem();
+        item->mImported = importVal;
         item->mLabel = NextTabField(str, index);
         item->mColor = atoi(NextTabField(str, index));
         item->mStageX = (float)atof(NextTabField(str, index));
@@ -13423,7 +13569,6 @@ float CNavigatorDlg::RotationFromStageMatrices(ScaleMat curMat, ScaleMat mapMat,
                                                BOOL &inverted)
 {
   ScaleMat aProd;
-  double xtheta, ytheta, ydtheta;
 
   // Get the transformation from the map's current matrix to the defined stage to camera
   // one as the stage to camera transform times the inverse of the map transform
@@ -13433,6 +13578,13 @@ float CNavigatorDlg::RotationFromStageMatrices(ScaleMat curMat, ScaleMat mapMat,
   mapMat.ypx *= -1.;
   mapMat.ypy *= -1.;
   aProd = MatMul(curMat, MatInv(mapMat));
+  return AngleAndInversionFromTransform(aProd, inverted);
+}
+
+// Compute the rotation angle and whether there is an inversion in the given transform
+float CNavigatorDlg::AngleAndInversionFromTransform(ScaleMat aProd, BOOL &inverted)
+{
+  double xtheta, ytheta, ydtheta;
   xtheta = atan2(aProd.ypx, aProd.xpx) / DTOR;
   ytheta = atan2(-aProd.xpy, aProd.ypy) / DTOR;
   ydtheta = UtilGoodAngle(ytheta - xtheta);

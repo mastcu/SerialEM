@@ -111,7 +111,7 @@ public:
 	BOOL TransformOK();
   BOOL NoDrawing() {return !(mAddingPoints || mAddingPoly || mMovingItem);};
 	int GetItemType();
-  int LoadNavFile(bool checkAutosave, bool mergeFile, CString *inFilename = NULL);
+  int LoadNavFile(bool checkAutosave, bool mergeFile, CString *inFilename = NULL, bool importFile = false);
   void FinishMontParamLoad(MontParam *montParam, int ind1, int &numAdocErr);
 	int SetupMontage(CMapDrawItem *item, CMontageSetupDlg *montDlg, bool skipSetupDlg, 
     float overlapFac = 0., int source = 0);
@@ -213,6 +213,7 @@ public:
   GetMember(int, AddPointID);
   GetMember(int, LastAddPtMagInd);
   GetMember(bool, DoingSample);
+  GetMember(ScaleMat, ImportStageStretch);
 
   void SetCurAcqParmActions(int which) { mAcqParm = mWinApp->GetNavAcqParams(which); mAcqActions = mHelper->GetAcqActions(which); };
   bool OKtoCloseNav();
@@ -560,6 +561,7 @@ private:
   int mNumIStargetItems;       // To keep track of number of items that have IS targets
   int mExpandedHeight;         // Height before window was shrunk
   MontParam *mPolyMontParam;   // For storing montage param when assessing polygon mont
+  ScaleMat mImportStageStretch;  // Global stage stretch entry from imported file
 
 public:
   afx_msg void OnGotoMarker();
@@ -573,6 +575,7 @@ public:
   int RotateMap(EMimageBuffer * imBuf, BOOL redraw);
   CMapDrawItem * FindItemWithMapID(int mapID, bool requireMap = true, bool matchGroup = false);
   float RotationFromStageMatrices(ScaleMat curMat, ScaleMat mapMat, BOOL &inverted);
+  float AngleAndInversionFromTransform(ScaleMat aProd, BOOL &inverted);
   int AccessMapFile(CMapDrawItem * item, KImageStore *&storeMRC, int & curStore, MontParam *&montP, 
     float & useWidth, float & useHeight, bool readWrite = false);
   int RealignToCurrentItem(BOOL restore, float resetISalignCrit, 
@@ -690,8 +693,8 @@ public:
   afx_msg void OnKillfocusEditBox();
   int DoUpdateZ(int index, int ifGroup);
   void SetAcquireEnded(int state);
-  int TransformToCurrentReg(int reg, ScaleMat aM, float *dxy, int regDrawnOn, int curDrawnOn);
-  int TransformFromRotAlign(int reg, ScaleMat aM, float *dxy);
+  int TransformToCurrentReg(int reg, ScaleMat aM, float *dxy, int regDrawnOn, int curDrawnOn, float deltaZ = 0.);
+  int TransformFromRotAlign(int reg, ScaleMat aM, float *dxy, float deltaZ);
   void ProcessCKey(void);
   void ProcessRKey();
   ScaleMat * XformForStageStretch(bool usingIt);

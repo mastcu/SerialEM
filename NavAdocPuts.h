@@ -1,5 +1,12 @@
 {
 #ifndef PARALLEL_TS_PARAMS
+#define PUT_MATRIX(mbr, nam)  \
+  fvals[0] = item->mbr.xpx;   \
+  fvals[1] = item->mbr.xpy;   \
+  fvals[2] = item->mbr.ypx;   \
+  fvals[3] = item->mbr.ypy;   \
+  ADOC_PUT(FloatArray(ADOC_ARG, nam, &fvals[0], 4));
+
 CString adocStr, valStr, keyStr;
   float fvals[4];
   int jnd;
@@ -64,13 +71,16 @@ CString adocStr, valStr, keyStr;
     ADOC_PUT(Integer(ADOC_ARG, "MapSection",item->mMapSection));
     ADOC_PUT(Integer(ADOC_ARG, "MapBinning",item->mMapBinning));
     ADOC_PUT(Integer(ADOC_ARG, "MapCamera", item->mMapCamera));
-    fvals[0] = item->mMapScaleMat.xpx;
-    fvals[1] = item->mMapScaleMat.xpy;
-    fvals[2] = item->mMapScaleMat.ypx;
-    fvals[3] = item->mMapScaleMat.ypy;
-    ADOC_PUT(FloatArray(ADOC_ARG, "MapScaleMat", &fvals[0], 4));
+    PUT_MATRIX(mMapScaleMat, "MapScaleMat");
     if (item->mGridMapXform) {
       ADOC_PUT(FloatArray(ADOC_ARG, "GridMapXform", &item->mGridMapXform[0], 6));
+    }
+    if (item->mImported) {
+      PUT_MATRIX(mAppliedImportXform, "ImportXform");
+    }
+    if (item->mImageStretchXform.xpx != 1. || item->mImageStretchXform.ypy != 1. ||
+      item->mImageStretchXform.xpy != 0. || item->mImageStretchXform.ypx != 0.) {
+      PUT_MATRIX(mImageStretchXform, "StretchXform");
     }
     ADOC_PUT(TwoIntegers(ADOC_ARG, "MapWidthHeight", item->mMapWidth,
                          item->mMapHeight));
@@ -107,6 +117,9 @@ CString adocStr, valStr, keyStr;
                      item->mMontUseStage));
     if (item->mDefocusOffset)
       ADOC_PUT(Float(ADOC_ARG, "DefocusOffset", item->mDefocusOffset));
+    if (item->mHighFocusScale > 0)
+      ADOC_PUT(TwoFloats(ADOC_ARG, "HighFocScaleRot", item->mHighFocusScale,
+        item->mHighFocusRotation));
     if (item->mK2ReadMode)
       ADOC_PUT(Integer(ADOC_ARG, "K2ReadMode", item->mK2ReadMode));
     if (item->mNetViewShiftX || item->mNetViewShiftY)
@@ -206,6 +219,7 @@ CString adocStr, valStr, keyStr;
     ADOC_PUT(Integer(ADOC_ARG, "CondenserAperture", item->mCondenserAp));
   if (item->mJeolC1Ap >= 0)
     ADOC_PUT(Integer(ADOC_ARG, "JeolC1Aperture", item->mJeolC1Ap));
+#undef PUT_MATRIX
 #else
   if (parTS->firstPrevMapID != 0)
     ADOC_PUT(Integer(ADOC_ARG, "FirstPrevMapID", parTS->firstPrevMapID));

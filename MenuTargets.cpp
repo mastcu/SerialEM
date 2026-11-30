@@ -89,8 +89,8 @@ void CMenuTargets::Initialize()
 
 BEGIN_MESSAGE_MAP(CMenuTargets, CCmdTarget)
 	//{{AFX_MSG_MAP(CMenuTargets)
-	ON_UPDATE_COMMAND_UI(ID_LOAD_NAV_FILE, OnUpdateLoadNavFile)
-	ON_UPDATE_COMMAND_UI(ID_NAVIGATOR_IMPORTMAP, OnUpdateLoadNavFile)
+  ON_UPDATE_COMMAND_UI(ID_LOAD_NAV_FILE, OnUpdateLoadNavFile)
+  ON_UPDATE_COMMAND_UI(ID_NAVIGATOR_IMPORTMAP, OnUpdateLoadNavFile)
 	ON_COMMAND(ID_LOAD_NAV_FILE, OnLoadNavFile)
 	ON_COMMAND(ID_TASKS_NAVIGATOR, OnTasksNavigator)
 	ON_UPDATE_COMMAND_UI(ID_TASKS_NAVIGATOR, OnUpdateTasksNavigator)
@@ -559,6 +559,12 @@ ON_UPDATE_COMMAND_UI(ID_SETTINGS_REOPEN, OnUpdateSettingsReopenDlgs)
 ON_COMMAND(ID_COMAVSISCALFROMSETTINGS, OnComaVsIScalFromSettings)
 ON_UPDATE_COMMAND_UI(ID_COMAVSISCALFROMSETTINGS, OnUpdateComaVsIScalFromSettings)
 ON_COMMAND(ID_AUTOFOCUSFOCUS_DELETECOMAVSISCAL, OnDeleteComaVsISCal)
+ON_COMMAND(ID_FILE_IMPORTFILE, OnFileImportFile)
+ON_UPDATE_COMMAND_UI(ID_FILE_IMPORTFILE, OnUpdateLoadNavFile)
+ON_COMMAND(ID_FILE_IMPORTMERGE, OnFileImportMerge)
+ON_UPDATE_COMMAND_UI(ID_FILE_IMPORTMERGE, OnUpdateNavigatorMergefile)
+ON_COMMAND(ID_REALIGN_SEARCHFOREACHPIECEOFIMPORT, OnRealignSearchEachPieceOfImport)
+ON_UPDATE_COMMAND_UI(ID_REALIGN_SEARCHFOREACHPIECEOFIMPORT, OnUpdateRealignSearchEachPiece)
 END_MESSAGE_MAP()
 
 /////////////////////////////////////////////////////////////////////////////
@@ -675,6 +681,16 @@ void CMenuTargets::OnUpdateNavigatorMergefile(CCmdUI *pCmdUI)
     (!mNavigator->GetAcquiring() || navState == NAV_PAUSED ||
     navState == NAV_SCRIPT_STOPPED || navState == NAV_TS_STOPPED ||
     navState == NAV_PRE_TS_STOPPED));
+}
+
+void CMenuTargets::OnFileImportFile()
+{
+  mNavigator->LoadNavFile(false, false, NULL, true);
+}
+
+void CMenuTargets::OnFileImportMerge()
+{
+  mNavigator->LoadNavFile(false, true, NULL, true);
 }
 
 void CMenuTargets::OnNavigatorOpenStateDlg()
@@ -1133,6 +1149,18 @@ void CMenuTargets::OnUpdateNavigatorRealignScaling(CCmdUI *pCmdUI)
   pCmdUI->SetCheck(mNavHelper->GetTryRealignScaling() ? 1 : 0);
 }
 
+void CMenuTargets::OnRealignSearchEachPieceOfImport()
+{
+  mNavHelper->SetRIScaleRotImportPieces(!mNavHelper->GetRIScaleRotImportPieces());
+  mWinApp->RestoreViewFocus();
+}
+
+void CMenuTargets::OnUpdateRealignSearchEachPiece(CCmdUI *pCmdUI)
+{
+  pCmdUI->Enable(true);
+  pCmdUI->SetCheck(mNavHelper->GetRIScaleRotImportPieces() ? 1 : 0);
+}
+
 void CMenuTargets::OnNavigatorAlignedsupermontage()
 {
   mNavigator->SetupSuperMontage(false);
@@ -1407,7 +1435,9 @@ void CMenuTargets::OnNavigatorAlignToMap()
   if (!mNavHelper->OKtoAlignWithRotation()) {
     AfxMessageBox("To open this dialog, there must be a map in the Read buffer\n"
       "and an image in buffer A or a montage overview in B\n(and montage center in A) at"
-      " a different registration from the map", MB_OK | MB_ICONINFORMATION);
+      " a different registration from the map\n\nFor an untransformed map from an "
+      "imported Navigator file,\nthere must be pixel size"
+      " and tilt axis angle information", MB_OK | MB_ICONINFORMATION);
     return;
   }
   mNavHelper->OpenRotAlignDlg();
@@ -3746,7 +3776,6 @@ void CMenuTargets::OnUpdateMiscNoTrueSize(CCmdUI *pCmdUI)
     mWinApp->mBeamAssessor->GetBeamSizeArray()->GetSize());
 }
 
-
 void CMenuTargets::OnComaVsIScalFromSettings()
 {
   mWinApp->mAutoTuning->SetComaVsIScalFromSettings(
@@ -3757,11 +3786,7 @@ void CMenuTargets::OnComaVsIScalFromSettings()
     mWinApp->mNavHelper->mParallelTSDlg->Update();
 }
 
-
 void CMenuTargets::OnUpdateComaVsIScalFromSettings(CCmdUI *pCmdUI)
 {
   pCmdUI->SetCheck(mWinApp->mAutoTuning->GetComaVsIScalFromSettings());
 }
-
-
-

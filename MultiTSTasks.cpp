@@ -636,12 +636,16 @@ int CMultiTSTasks::AlignWithScaling(int buffer, bool doImShift, float &scaleMax,
     else
       report.Format("The two images correlate most strongly assuming a shrinkage of "
         "%.1f%%", 100. * (scaleMax - 1.));
-    mWinApp->AppendToLog(report, LOG_OPEN_IF_CLOSED);
+    if (!mWinApp->mNavHelper->GetSuppressRotScaleMsg())
+      mWinApp->AppendToLog(report, LOG_OPEN_IF_CLOSED);
   }
   if (shiftLimit > 0.)
     mShiftManager->SetNextAutoalignLimit(shiftLimit);
-  return mShiftManager->AutoAlign(buffer, smallPad, doImShift, corrFlags, &peak, 0., 0.,
-    0., scaleMax, rotation);
+  ist = mShiftManager->AutoAlign(buffer, smallPad, doImShift, corrFlags, &peak, 0., 0.,
+    0., scaleMax, rotation, CCCp, fracPixP, false);
+  mImBufs->mImage->getShifts(shiftX, shiftY);
+  mWinApp->mNavHelper->SetAlignWithSclRotResults(peak, CCC, fracPix, shiftX, shiftY);
+  return ist;
 }
 
 // Do common actions for starting a tracking shot

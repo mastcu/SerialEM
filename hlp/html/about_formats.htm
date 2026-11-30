@@ -580,11 +580,21 @@
       In SerialEM 3.6, the Navigator output was switched from one tab-delimited line
       per item to an autodoc format, with an option to output as XML instead.&nbsp;
       XML or autodoc files can be read back in, as well as the tab-delimited files
-      from earlier versions.&nbsp; There are two lines of global data,<br />
-&nbsp; AdocVersion = x.xx<br />
-&nbsp; LastSavedAs = x\y.nav<br />
-      where the second is the full absolute path and name of the file as it was last
-      saved.&nbsp; Then every item is in a section of type 'Item' and with its label string as the
+      from earlier versions.&nbsp; There are three to five lines of global data,<br />
+&nbsp; AdocVersion = x.xx&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; 
+      Version number, now 2.00<br />
+&nbsp; LastSavedAs = x\y.nav&nbsp;&nbsp;&nbsp;&nbsp; The full absolute path (&#39;x&#39;) and name 
+      (&#39;y&#39;) of the file as it was last
+      saved.<br />
+&nbsp; LastUsedHoleISVecs&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; The last IS vectors converted from hole vectors found 
+      by the Hole Finder<br />
+&nbsp; StageStretchXform&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; Stage stretch transform found in the calibration 
+      file, if any<br />
+&nbsp; ImportStretchXform&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; Value of StageStretchXform found in the Navigator file 
+      when it was imported, if any
+    </p>
+    <p>
+      After the global data, every item is in a section of type 'Item' and with its label string as the
       value.&nbsp; The following table lists all of the keys that can occur in a
       section, the kind of value that is expected, and whether it is required, or if
       it is not required, what default value is set.</p>
@@ -688,7 +698,8 @@
       <TD class="style10">Integer</TD>
       <TD class="style7">0</TD>
       <TD class="style8">mImported</TD>
-      <TD class="style9">Indicator of an imported map or point drawn on one</TD>
+      <TD class="style9">Indicator of an imported map or point drawn on one; will be 
+        3 when a Navigator file is first imported, and -3 after items are transformed</TD>
     </TR>
     <TR VALIGN="top">
       <TD>RegisteredToID</TD>
@@ -974,6 +985,22 @@
         to realign a reloaded grid that transformed items</TD>
     </TR>
     <TR VALIGN="top">
+      <TD>StretchXform</TD>
+      <TD class="style10">Four Floats</TD>
+      <TD class="style7">1., 0., 0., 1.</TD>
+      <TD class="style8">mImageStretchXform</TD>
+      <TD class="style9">Underlying stretch transformation derived from the 
+        RotationStretchXform camera property that applies for this map, if any</TD>
+    </TR>
+    <TR VALIGN="top">
+      <TD>ImportXform</TD>
+      <TD class="style10">Four Floats</TD>
+      <TD class="style7">1., 0., 0., 1.</TD>
+      <TD class="style8">mAppliedImportXform</TD>
+      <TD class="style9">Cumulative transformation that has been applied to map since it 
+        was imported in a Navigator file</TD>
+    </TR>
+    <TR VALIGN="top">
       <TD>MapWidthHeight</TD>
       <TD class="style10">Two Integers</TD>
       <TD class="style7">Req if Map</TD>
@@ -1122,6 +1149,14 @@
       <TD class="style7">0.</TD>
       <TD class="style8">mDefocusOffset</TD>
       <TD class="style9">Defocus offset for map based on View images</TD>
+    </TR>
+    <TR VALIGN="top">
+      <TD>HighFocScaleRot</TD>
+      <TD class="style10">Two Floats</TD>
+      <TD class="style7">-1., 0.</TD>
+      <TD class="style8">mHighFocusScale, mHighFocusRotation</TD>
+      <TD class="style9">Scale and rotation that correct for map defocus, derived from 
+        high focus mag calibrations, if any</TD>
     </TR>
     <TR VALIGN="top">
       <TD>K2ReadMode</TD>

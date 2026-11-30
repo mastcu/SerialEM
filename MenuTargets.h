@@ -467,6 +467,10 @@ public:
   afx_msg void OnUpdateSettingsReopenDlgs(CCmdUI *pCmdUI);
   afx_msg void OnComaVsIScalFromSettings();
   afx_msg void OnUpdateComaVsIScalFromSettings(CCmdUI *pCmdUI);
+  afx_msg void OnFileImportFile();
+  afx_msg void OnFileImportMerge();
+  afx_msg void OnRealignSearchEachPieceOfImport();
+  afx_msg void OnUpdateRealignSearchEachPiece(CCmdUI *pCmdUI);
 };
 
 /////////////////////////////////////////////////////////////////////////////

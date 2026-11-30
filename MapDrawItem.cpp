@@ -70,6 +70,8 @@ CMapDrawItem::CMapDrawItem()
   mNetViewShiftX = mNetViewShiftY = 0.;
   mViewBeamShiftX = mViewBeamShiftY = 0.;
   mViewBeamTiltX = mViewBeamTiltY = 0.;
+  mHighFocusScale = -1.;
+  mHighFocusRotation = 0.;
   mMapAlpha = -999;
   mMapProbeMode = -1;
   mMapLowDoseConSet = -1;
@@ -103,7 +105,9 @@ CMapDrawItem::CMapDrawItem()
   mMagOfIStargets = 0;
   mNumIStargets = 0;
   mIStargetsXY = NULL;
- }
+  mAppliedImportXform = {1., 0., 0., 1.};
+  mImageStretchXform = {1., 0., 0., 1.};
+}
 
 CMapDrawItem::CMapDrawItem(CMapDrawItem *item)
 {
