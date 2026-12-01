@@ -94,8 +94,11 @@ BOOL CManyChoiceDlg::OnInitDialog()
       mIDsToDrop.push_back(i);
   }
   for (IntVec::iterator it = mDisableInds.begin(); it != mDisableInds.end(); ++it) {
-    if (*it >= 0 && *it < mNumChoices)
-      GetDlgItem(IDstart + *it)->EnableWindow(false);
+    if (*it >= 0 && *it < mNumChoices) {
+      CWnd *wnd = GetDlgItem(IDstart + *it);
+      if (wnd)
+        wnd->EnableWindow(false);
+    }
   }
 
   AdjustPanels(states, sIdTable, sLeftTable, sTopTable, mNumInPanel, mPanelStart, 0,
