@@ -9257,7 +9257,7 @@ int CMacCmd::ManyChoiceBox(void)
   if (labelsvar->numElements > MAX_CHOICES)
     ABORT_LINE("The number of choices exceeds the maximum for line:\n\n");
   dlg.mNumChoices = labelsvar->numElements;
-
+  
   valPtr = &labelsvar->value;
   for (int i = 0; i < dlg.mNumChoices; i++) {
     FindValueAtIndex(*valPtr, i + 1, ix0, ix1);
@@ -9289,31 +9289,29 @@ int CMacCmd::ManyChoiceBox(void)
   }
 
   dlg.mDisableInds.clear();
-  bool changeRadioVal = false;
   if (!mItemEmpty[5]) {
     disablevar = LookupVariable(mStrItems[5], index);
     if (disablevar && disablevar->numElements > 0) {
       if (disablevar->rowsFor2d)
         ABORT_LINE("The variable " + mStrItems[5] + " should not be a 2D array for "
           "line:\n\n");
-      valPtr = &disablevar->value;
-      for (int i = 0; i < disablevar->numElements; i++) {
-        FindValueAtIndex(*valPtr, i + 1, ix0, ix1);
-        index = atoi(valPtr->Mid(ix0, ix1 - ix0));
-        if (dlg.mIsRadio && dlg.mRadioVal == index) {
-          changeRadioVal = true;
-        }
-        if (index >= 0 && index < dlg.mNumChoices &&
-          VEC_FIND(dlg.mDisableInds, index) == dlg.mDisableInds.end()) {
-          dlg.mDisableInds.push_back(index);
-        }
+
+      FillVectorFromArrayVariable(NULL, &dlg.mDisableInds, disablevar);
+
+      std::sort(dlg.mDisableInds.begin(), dlg.mDisableInds.end());
+      IntVec::iterator it = std::unique(dlg.mDisableInds.begin(), dlg.mDisableInds.end());
+      dlg.mDisableInds.erase(it, dlg.mDisableInds.end());
+      for (int i = (int)dlg.mDisableInds.size() - 1; i >= 0; i--) {
+        if (dlg.mDisableInds[i] < 0 || dlg.mDisableInds[i] >= dlg.mNumChoices)
+          VEC_REMOVE_AT(dlg.mDisableInds, i);
       }
 
       if (dlg.mDisableInds.size() >= dlg.mNumChoices)
         ABORT_LINE("All choices are disabled for line:\n\n");
 
       // If the current radio value is disabled, change it to the first enabled option
-      if (changeRadioVal) {
+      if (dlg.mIsRadio && 
+        VEC_FIND(dlg.mDisableInds, dlg.mRadioVal) < dlg.mDisableInds.end()) {
         for (int i = 0; i < dlg.mNumChoices; i++) {
           if (VEC_FIND(dlg.mDisableInds, i) == dlg.mDisableInds.end()) {
             dlg.mRadioVal = i;
