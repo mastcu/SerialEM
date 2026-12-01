@@ -13092,10 +13092,7 @@ int CMacCmd::OpenDialog()
     mNavHelper->OpenStateDialog();
   } else if (mItem1upper.Find("ACQU") == 0) {
     int navState = mWinApp->mCameraMacroTools.GetNavigatorState();
-    if (!(mNavigator && mNavigator->NoDrawing() && (mNavigator->AcquireOK(false)
-      || mNavigator->AcquireOK(true)) && (!mNavigator->GetAcquiring() ||
-        navState == NAV_PAUSED) && !mNavigator->StartedMacro() &&
-      !mWinApp->StartedTiltSeries() && !mCamera->CameraBusy()))
+    if (!mWinApp->mMenuTargets.OkToOpenNavAcquire())
       ABORT_LINE("The Acquire at Items dialog cannot be opened because the Navigator is "
         "not in a state to acquire for line:\n\n");
     mWinApp->mNavigator->AcquireAreas(NAVACQ_SRC_MENU, false, false);

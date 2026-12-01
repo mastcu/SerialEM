@@ -178,6 +178,7 @@ public:
   void SaveNextISVectorsForGraph(int inCam, int whichSave) {
     mCamForNextVectorSave = inCam; mWhichNextVectorSave = whichSave;
   };
+  bool OkToOpenNavAcquire();
 
 private:
   CSerialEMApp *mWinApp;

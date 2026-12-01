@@ -803,6 +803,16 @@ void CMenuTargets::OnMontageListFilesToOpen()
   mNavHelper->ListFilesToOpen();
 }
 
+// Check if it is OK to open the Acquire at Items dialog from the Menu.
+bool CMenuTargets::OkToOpenNavAcquire() 
+{
+  int navState = mWinApp->mCameraMacroTools.GetNavigatorState();
+  return mNavigator && mNavigator->NoDrawing() && (mNavigator->AcquireOK(false)
+    || mNavigator->AcquireOK(true)) && (!mNavigator->GetAcquiring() ||
+      navState == NAV_PAUSED) && !mNavigator->StartedMacro() &&
+    !mWinApp->StartedTiltSeries() && !mCamera->CameraBusy();
+}
+
 void CMenuTargets::OnNavigatorAcquire()
 {
   mNavigator->AcquireAreas(NAVACQ_SRC_MENU, false, false);
@@ -810,12 +820,9 @@ void CMenuTargets::OnNavigatorAcquire()
 
 void CMenuTargets::OnUpdateNavigatorAcquire(CCmdUI* pCmdUI)
 {
-  int navState = mWinApp->mCameraMacroTools.GetNavigatorState();
-  pCmdUI->Enable(mNavigator && mNavigator->NoDrawing() && (mNavigator->AcquireOK(false)
-    || mNavigator->AcquireOK(true)) && (!mNavigator->GetAcquiring() ||
-      navState == NAV_PAUSED) && !mNavigator->StartedMacro() &&
-      (!DoingTasks() || mWinApp->GetJustNavAcquireOpen()) &&
-    !mWinApp->StartedTiltSeries() && !mCamera->CameraBusy());
+  // In addition to normal checks, allow it if "DoingTasks" true because of nav acquire
+  pCmdUI->Enable(OkToOpenNavAcquire() &&
+    (!DoingTasks() || mWinApp->GetJustNavAcquireOpen()));
 }
 
 void CMenuTargets::OnNavigatorEndacquire()
