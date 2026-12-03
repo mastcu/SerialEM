@@ -150,6 +150,8 @@ void CAlignFocusWindow::OnMousestage()
   UpdateData(true);
   mWinApp->RestoreViewFocus();
   mWinApp->mShiftManager->SetMouseMoveStage(m_bMouseStage);
+  m_butToMarker.m_bShowSpecial = m_bMouseStage;
+  m_butToMarker.Invalidate();
 }
 
 void CAlignFocusWindow::OnButstagethresh()
@@ -235,6 +237,7 @@ BOOL CAlignFocusWindow::OnInitDialog()
   mInitialized = true;
   UpdateSettings();
   SetupPanels(sIdTable, sLeftTable, sTopTable, sHeightTable);
+  m_butToMarker.mSpecialColor = RGB(255, 183, 120);
   mInitialized = true;
   return TRUE;  // return TRUE unless you set the focus to a control
                 // EXCEPTION: OCX Property Pages should return FALSE
@@ -337,9 +340,12 @@ void CAlignFocusWindow::Update()
 
   // Mouse moving of stage disabled in calibrating IS offset or refining/adjusting 
   // image shifts in parallel tilt series
-  m_butMouseStage.EnableWindow(!mWinApp->mShiftCalibrator->CalibratingOffset() && 
-    !(mWinApp->mParallelTSHelper->DoingISToTargets() || 
-      mWinApp->mParallelTSHelper->GetNumSavedTargets()));
+  bEnable = !mWinApp->mShiftCalibrator->CalibratingOffset() &&
+    !(mWinApp->mParallelTSHelper->DoingISToTargets() ||
+      mWinApp->mParallelTSHelper->GetNumSavedTargets());
+  m_butMouseStage.EnableWindow(bEnable);
+  m_butToMarker.m_bShowSpecial = bEnable && m_bMouseStage;
+  m_butToMarker.Invalidate();
 }
 
 // Update the autofocus button: it is the only thing here that depends on scope state

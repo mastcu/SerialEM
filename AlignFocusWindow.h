@@ -8,6 +8,8 @@
 // AlignFocusWindow.h : header file
 //
 
+#include "MyButton.h"
+
 /////////////////////////////////////////////////////////////////////////////
 // CAlignFocusWindow dialog
 
@@ -72,7 +74,7 @@ public:
   afx_msg void OnCorrectBacklash();
   void UpdateAutofocus(int magInd);
   afx_msg void OnButToMarker();
-  CButton m_butToMarker;
+  CMyButton m_butToMarker;
   BOOL m_bErasePeriodicPeaks;
   afx_msg void OnErasePeriodicPeaks();
   CButton m_butEucenFocus;
