@@ -164,12 +164,12 @@ int CParallelTSHelper::StartShiftToTargets(IntVec targetMapIDs, int actionType)
   } else if (mActionAtTarget == PARALLELTS_ACTION_PREVIEW) {
     mSavedMouseStage = mShiftManager->GetMouseMoveStage();
     mShiftManager->SetMouseMoveStage(false);
-    mWinApp->UpdateWindowSettings();
+    mWinApp->mAlignFocusWindow.UpdateSettings();
     mess = "REFINING TARGETS";
   } else if (mActionAtTarget == PARALLELTS_ACTION_ADJUST) {
     mSavedMouseStage = mShiftManager->GetMouseMoveStage();
     mShiftManager->SetMouseMoveStage(false);
-    mWinApp->UpdateWindowSettings();
+    mWinApp->mAlignFocusWindow.UpdateSettings();
     mess = "ADJUSTING IS";
   } else {
     AfxMessageBox("Invalid flag for Parallel Tilt Series action", MB_EXCLAME);
@@ -263,7 +263,7 @@ void CParallelTSHelper::StopParallelTSShift(bool error)
       mWinApp->mZoomedOverview->CloseFrame();
     mParallelTSDlg->FinishRefineTargets(!error);
     mShiftManager->SetMouseMoveStage(mSavedMouseStage);
-    mWinApp->UpdateWindowSettings();
+    mWinApp->mAlignFocusWindow.UpdateSettings();
     if (error) {
       DeleteTargetMapsFromNav();
       ClearSavedTargets();
@@ -1873,7 +1873,6 @@ void CParallelTSHelper::DeleteTargetsFromNav(bool keepFirst)
   MapItemArray *itemArr = mWinApp->mNavigator->GetItemArray();
 
   numPoints = GetSavedTargetsInNav(&navInd, &indices);
-  mWinApp->mNavigator->m_bCollapseGroups = false;
   for (ind = numPoints - 1; ind >= 0; ind--) {
     if (keepFirst && ind == 0)
       break;

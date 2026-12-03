@@ -1422,9 +1422,9 @@ void CParallelTSDlg::OnAddTargets()
         }
         m_strInstruct.Format("Click \"Finalize Target Area\" when %s.", str);
       }
-   } else {
-     m_strInstruct = "";
-   }
+    } else {
+      m_strInstruct = "";
+    }
     mDrawingISTargets = false;
     if (nav->m_bCollapseGroups) {
       nav->MakeListMappings();

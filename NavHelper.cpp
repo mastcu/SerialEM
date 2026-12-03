@@ -7951,6 +7951,7 @@ void CNavHelper::OpenParallelTS(void)
   mWinApp->mMenuTargets.OpenNavigatorIfClosed();
   if (mParallelTSDlg->IsOpen()) {
     mParallelTSDlg->BringWindowToTop();
+    mWinApp->RestoreViewFocus();
     return;
   }
   mParallelTSDlg->SetHasIlluminatedArea(mScope->GetUseIllumAreaForC2() ? 1 : 0);

@@ -8049,8 +8049,9 @@ int CNavigatorDlg::NewMap(bool unsuitableOK, int addOrReplaceNote, CString *newN
     item->mMapBinning;
   delY = (float)sqrt(delX * item->mMapWidth * delX * item->mMapHeight);
   if (item->mBacklashX == 0. && mHelper->GetAutoBacklashNewMap() > mSkipBacklashType &&
-    delY >= mHelper->GetAutoBacklashMinField() &&
-    item->mMapMagInd >= mScope->GetLowestMModeMagInd()) {
+    delY >= mHelper->GetAutoBacklashMinField() && 
+    item->mMapMagInd >= mScope->GetLowestMModeMagInd() &&
+    !mWinApp->mParallelTSHelper->DoingISToTargets()) {
       i = 1;
       if (mHelper->GetAutoBacklashNewMap() == 1) {
         if (SEMMessageBox("Do you want to run the routine to adjust the\nstage position"
@@ -13119,6 +13120,10 @@ void CNavigatorDlg::ExternalDeleteItem(CMapDrawItem *item, int delIndex)
     listInd = mItemToList[delIndex];
   }
   FinishSingleDeletion(item, delIndex, listInd, multipleInGroup, groupStart);
+  int num = B3DMIN(mCurrentItem, (int)mItemArray.GetSize() - 1);
+  mCurListSel = mCurrentItem = num;
+  if (m_bCollapseGroups && num >= 0)
+    mCurListSel = mItemToList[mCurrentItem];
   ManageCurrentControls();
   Redraw();
 }
