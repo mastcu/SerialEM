@@ -3422,6 +3422,7 @@
 #define ID_FILE_IMPORTFILE              33658
 #define ID_FILE_IMPORTMERGE             33659
 #define ID_REALIGN_SEARCHFOREACHPIECEOFIMPORT 33660
+#define ID_SPECIALIZEDMISC_SAVECURRENTDIRECTORYFORTEXTFILES 33661
 
 // Next default values for new objects
 // 
@@ -3429,7 +3430,7 @@
 #ifndef APSTUDIO_READONLY_SYMBOLS
 #define _APS_3D_CONTROLS                     1
 #define _APS_NEXT_RESOURCE_VALUE        305
-#define _APS_NEXT_COMMAND_VALUE         33661
+#define _APS_NEXT_COMMAND_VALUE         33662
 #define _APS_NEXT_CONTROL_VALUE         3798
 #define _APS_NEXT_SYMED_VALUE           104
 #endif

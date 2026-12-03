@@ -565,6 +565,8 @@ ON_COMMAND(ID_FILE_IMPORTMERGE, OnFileImportMerge)
 ON_UPDATE_COMMAND_UI(ID_FILE_IMPORTMERGE, OnUpdateNavigatorMergefile)
 ON_COMMAND(ID_REALIGN_SEARCHFOREACHPIECEOFIMPORT, OnRealignSearchEachPieceOfImport)
 ON_UPDATE_COMMAND_UI(ID_REALIGN_SEARCHFOREACHPIECEOFIMPORT, OnUpdateRealignSearchEachPiece)
+ON_COMMAND(ID_SPECIALIZEDMISC_SAVECURRENTDIRECTORYFORTEXTFILES, OnMiscSaveCurrentDirForTextFiles)
+ON_UPDATE_COMMAND_UI(ID_SPECIALIZEDMISC_SAVECURRENTDIRECTORYFORTEXTFILES, OnUpdateMiscSaveCurrentDirForTextFiles)
 END_MESSAGE_MAP()
 
 /////////////////////////////////////////////////////////////////////////////
@@ -3731,6 +3733,16 @@ void CMenuTargets::OnReverseWheelZoomDirection()
 void CMenuTargets::OnUpdateReverseWheelZoomDirection(CCmdUI *pCmdUI)
 {
   pCmdUI->SetCheck(mWinApp->GetReverseWheelZoom());
+}
+
+void CMenuTargets::OnMiscSaveCurrentDirForTextFiles()
+{
+  mWinApp->mDocWnd->SetSaveTextFileDir(!mWinApp->mDocWnd->GetSaveTextFileDir());
+}
+
+void CMenuTargets::OnUpdateMiscSaveCurrentDirForTextFiles(CCmdUI *pCmdUI)
+{
+  pCmdUI->SetCheck(mWinApp->mDocWnd->GetSaveTextFileDir());
 }
 
 void CMenuTargets::OnSetThresholdForRightDblClick()

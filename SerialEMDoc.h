@@ -66,7 +66,8 @@ public:
   void ReportPeakEraseOptions();
   void ManageReadInCurrentDir();
   CString GetCurrentSettingsDir();
-  void DirFromCurrentOrSettingsFile(const CString &curFile, CString &direc);
+  void DirFromCurrentOrSettingsFile(const CString &curFile, CString &direc, BOOL useTextDir = true);
+  void SetCurTextFileDirFromPath(CString filename);
 	void PreSettingsRead();
   int CheckBgkdScript();
   GetMember(CTime, StartupTime)
@@ -137,6 +138,8 @@ public:
   SetMember(CString, SettingsName);
   GetSetMember(CString, BasicModeFile);
   GetSetMember(BOOL, AbandonSettings);
+  GetSetMember(BOOL, SaveTextFileDir);
+  GetSetMember(CString, CurTextFileDir);
   CArray<CString, CString> *GetGlobalAdocKeys() { return &mGlobalAdocKeys; };
   CArray<CString, CString> *GetGlobalAdocValues() { return &mGlobalAdocValues; };
   void SetDfltUseMdoc(int inval);
@@ -238,6 +241,7 @@ private:
   CString mCurrentSettingsPath;  // Full name of current settings file
   CString mOriginalSettingsPath; // Full name of settings file read in at startup
   CString mCurrentDirReadIn;     // Current directory read from settings
+  CString mCurTextFileDir;       // Current directory for text files
   CString mPropertiesName;       // Root name of properties file
   CString mCalibrationName;      // Root name of calibration file
   CString mOriginalCwd;          // Original working directory
@@ -263,6 +267,7 @@ private:
   BOOL mShortTermBackedUp;       // Flag that short-term cal file is backed up
   BOOL mShortTermNotSaved;       // Flag that there are unsaved changes
   BOOL mIgnoreShortTerm;         // Flag not to read or write short-term cals
+  BOOL mSaveTextFileDir;         // Flag to save current text file dir in settings
   int mNumCalsDone[NUM_CAL_DONE_TYPES];  // Keep track of # of calibrations done
   int mNumCalsAskThresh[NUM_CAL_DONE_TYPES];  // Threshold for each type for ask if save
   BOOL mFlybackBackedUp;         // Flag to keep track if flyback file is backed up
@@ -323,7 +328,8 @@ public:
   int SaveFrameDataInMdoc(KImage * image);
   afx_msg void OnUpdateFileOpenMdoc(CCmdUI *pCmdUI);
   int GetTextFileName(bool openOld, bool originalDir, CString &pathname,
-    CString *filename = NULL, CString *initialDir = NULL, const char *filter = NULL, bool allowOverwrite = false);
+    CString *filename = NULL, CString *initialDir = NULL, const char *filter = NULL, 
+    bool allowOverwrite = false, bool saveTextDir = true);
   void DateTimeComponents(CString & date, CString & time, BOOL numericDate, bool unique = true);
   int AddValueToFrameMdoc(CString key, CString value);
   int WriteFrameMdoc(void);

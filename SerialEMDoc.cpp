@@ -223,6 +223,7 @@ CSerialEMDoc::CSerialEMDoc()
   mNumCalsAskThresh[CAL_DONE_HIGH_FOCUS] = 2;
   mNumCalsAskThresh[CAL_DONE_PAR_ILLUM] = 2;
   mAbandonSettings = false;
+  mSaveTextFileDir = false;
   mHDFsupported = iiTestIfHDF("Animpossible63873Filename_629384") != -2;
 }
 
@@ -2136,7 +2137,7 @@ void CSerialEMDoc::OnSettingsOpen()
   }
 
   CString newSettings, curDir = GetCurrentSettingsDir();
-  if (GetTextFileName(true, true, newSettings, NULL, &curDir))
+  if (GetTextFileName(true, true, newSettings, NULL, &curDir, NULL, false, false))
     return;
 
   ReadNewSettingsFile(newSettings);
@@ -2144,7 +2145,8 @@ void CSerialEMDoc::OnSettingsOpen()
 
 // Utility function to open a text file, optionally in the original directory
 int CSerialEMDoc::GetTextFileName(bool openOld, bool originalDir, CString &pathname,
-  CString *filename, CString *initialDir, const char *filter, bool allowOverwrite)
+  CString *filename, CString *initialDir, const char *filter, bool allowOverwrite, 
+  bool saveTextDir)
 {
   static char szFilter[] = "Text files (*.txt)|*.txt|All files (*.*)|*.*||";
   if (!filter)
@@ -2166,6 +2168,8 @@ int CSerialEMDoc::GetTextFileName(bool openOld, bool originalDir, CString &pathn
   pathname = fileDlg.GetPathName();
   if (filename && !pathname.IsEmpty())
     *filename = fileDlg.GetFileName();
+  if (!pathname.IsEmpty() && saveTextDir)
+    SetCurTextFileDirFromPath(pathname);
   return pathname.IsEmpty() ? 1 : 0;
 }
 
@@ -2248,7 +2252,7 @@ void CSerialEMDoc::OnSettingsSaveas()
 int CSerialEMDoc::SettingsSaveAs()
 {
   CString newFile, setDir = GetCurrentSettingsDir();
-  if (GetTextFileName(false, true, newFile, NULL, &setDir, NULL, true))
+  if (GetTextFileName(false, true, newFile, NULL, &setDir, NULL, true, false))
     return 1;
 
   // Force a backup if it exists
@@ -2465,6 +2469,8 @@ void CSerialEMDoc::PostSettingsRead()
     mParamIO->ReadDisableOrHideFile(mBasicModeFile, mWinApp->GetBasicIDsToHide(),
       mWinApp->GetBasicLineHideIDs(), mWinApp->GetBasicIDsToDisable(),
       mWinApp->GetBasicHideStrings(), mWinApp->GetBasicPanelStates());
+  if (!mSaveTextFileDir)
+    mCurTextFileDir = "";
   ManageReadInCurrentDir();
   ReportPeakEraseOptions();
 }
@@ -2511,14 +2517,25 @@ CString CSerialEMDoc::GetCurrentSettingsDir()
   return curDir;
 }
 
-// Return the directory for the guven file if non-empty, or the current settings dir
-void CSerialEMDoc::DirFromCurrentOrSettingsFile(const CString &curFile, CString &direc)
+// Return the directory for the given file if non-empty, or the current text file dir if
+// indicated (default is true) and non-empty, or the settings dir
+void CSerialEMDoc::DirFromCurrentOrSettingsFile(const CString &curFile, CString &direc,
+  BOOL useTextDir)
 {
   CString file;
   if (!curFile.IsEmpty())
     UtilSplitPath(curFile, direc, file);
+  else if (useTextDir && !mCurTextFileDir.IsEmpty())
+    direc = mCurTextFileDir;
   else
     direc = GetCurrentSettingsDir();
+}
+
+// Set the current text file dir from a filename, presumably just picked in browser
+void CSerialEMDoc::SetCurTextFileDirFromPath(CString filename)
+{
+  CString str;
+  UtilSplitPath(filename, mCurTextFileDir, str);
 }
 
 // Make previous version a backup if it exists and this hasn't been done before

@@ -61,6 +61,10 @@
           <TD class="auto-style1">&nbsp;&nbsp;<a href="#hid_miscellaneousoptions_reversewheelzoomdirection">Reverse Wheel Zoom Direction</a></TD>
           <TD>Sets which direction of mouse wheel movement zooms image up.</TD>
         </TR>        
+        <TR VALIGN="top">
+         <TD class="auto-style1">&nbsp;&nbsp;<a href="#hid_specializedmisc_savecurrentdirectoryfortextfiles">Save Default Directory for Text Files</a></TD>
+          <TD>Saves the current directory for many text files in settings.</TD>
+         </TR>        
        <TR VALIGN="top">
           <TD class="auto-style1">&nbsp; 
             <a href="#hid_specializedoptions_closevalvesafterlonginactivity">Close Valves/Turn Off Beam After Long Inactivity</a></TD>
@@ -251,7 +255,25 @@
          Direction command (Settings - Specialized &amp; Misc. Options submenu)</B></P>
       <p>Use this command to toggle whether moving the mouse wheel away from you zooms 
         the image down (the default) or up (the behavior when the option is selected).</p>
-     <p>
+        <P><A NAME="hid_specializedmisc_savecurrentdirectoryfortextfiles"></A><B>Save Default Directory for Text Files command (Settings - Specialized &amp; Misc. Options submenu)</B></P>
+      <p>Use this command to toggle whether the default directory for reading and 
+        writing most kinds of text files is saved in settings and restored upon 
+        restarting.&nbsp; SerialEM maintains a current directory for data files (image, 
+        Navigator, and log files), but does not open file browsers there when accessing 
+        various other text files.&nbsp; Since SerialEM 4.3.0 (3-Dec-26), it also has a 
+        default directory for text files, potentially separate from the directory where 
+        settings were last read or written.&nbsp; In most situations, when there is 
+        already a defined file for a particular type of file (e.g., the script package), 
+        the program will open the browser in that file's directory.&nbsp; In other cases 
+        where there is not a defined file (e.g., <strong>Save</strong> from the Script 
+        Editor or <strong>Read in Parameters</strong> in the Navigator Acquire at Items 
+        dialog), the browser will open in this default directory if it has been defined; 
+        otherwise it will fall back to the current settings directory.&nbsp; For either 
+        type of situation, after a file is chosen or created, the default text file 
+        directory will be changed to the new directory.&nbsp; This capability allows you 
+        to centralize such text files in a directory separate from the settings 
+        directory.</p>
+    <p>
      <A NAME="hid_specializedoptions_closevalvesafterlonginactivity"></A><B>Close 
        Valves/Turn Off Beam After Long Inactivity command (Settings - Specialized &amp; Misc. Options submenu)</B></p>
       <p>With this option, you can enable the program to close valves or turn off the

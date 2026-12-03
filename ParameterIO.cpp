@@ -444,6 +444,9 @@ int CParameterIO::ReadSettings(CString strFileName, bool readingSys)
       } else if (NAME_IS("CurrentDirectory")) {
         StripItems(strLine, 1, strCopy);
         mDocWnd->SetCurrentDirReadIn(strCopy);
+      } else if (NAME_IS("CurrentTextFileDir")) {
+        StripItems(strLine, 1, strCopy);
+        mDocWnd->SetCurTextFileDir(strCopy);
       } else if (NAME_IS("ScriptToRunAtStart")) {
         StripItems(strLine, 1, strCopy);
         mWinApp->SetScriptToRunAtStart(strCopy);
@@ -1809,6 +1812,8 @@ void CParameterIO::WriteSettings(CString strFileName)
     WriteString("ScriptPackagePath", mDocWnd->GetCurScriptPackPath());
     WriteString("StatesFilePath", mDocWnd->GetCurStatesPath());
     WriteString("CurrentDirectory", mDocWnd->GetInitialDir());
+    if (mDocWnd->GetSaveTextFileDir() && !mDocWnd->GetCurTextFileDir().IsEmpty())
+      WriteString("CurrentTextFileDir", mDocWnd->GetCurTextFileDir());
     oneState = mWinApp->GetScriptToRunAtStart();
     if (!oneState.IsEmpty())
       WriteString("ScriptToRunAtStart", oneState);
@@ -7314,35 +7319,34 @@ void CParameterIO::ReportSpecialOptions(void)
   bool any = false;
   CString mess;
   if (mWinApp->mTSController->GetSkipBeamShiftOnAlign())
-    PrintAnOption(any, "Special option is set to skip beam shift when aligning "
+    PrintAnOption(any, "to skip beam shift when aligning "
       "during tilt series");
   if (mWinApp->mScope->GetUsePiezoForLDaxis())
-     PrintAnOption(any, "Special option is set to use piezo movement for Low Dose"
+     PrintAnOption(any, "to use piezo movement for Low Dose"
        " on-axis shift");
   if (mShiftManager->GetDisableAutoTrim())
-    PrintAnOption(any, "Special option is set to disable automatic trimming of dark "
+    PrintAnOption(any, "to disable automatic trimming of dark "
     "borders in Autoalign for some cases");
   if (mWinApp->mTSController->GetAllowContinuous())
-    PrintAnOption(any, "Special option is set to allow continuous mode in tilt series");
+    PrintAnOption(any, "to allow continuous mode in tilt series");
   if (mWinApp->mFocusManager->GetNormalizeViaView())
-    PrintAnOption(any, "Special option is set to normalize through View before "
+    PrintAnOption(any, "to normalize through View before "
     "autofocus in Low Dose");
   if (mWinApp->mScope->GetAdjustFocusForProbe())
-     PrintAnOption(any, "Special option is set to adjust focus when changing between "
+     PrintAnOption(any, "to adjust focus when changing between "
      "nanoprobe and microprobe");
   if (mWinApp->mCamera->GetNoNormOfDSdoseFrac())
-    PrintAnOption(any, "Special option is set for no gain normalization of returned"
+    PrintAnOption(any, "for no gain normalization of returned"
     " sum for dark-subtracted K2 dose frac shots");
   if (mWinApp->mCamera->GetAntialiasBinning() <= 0)
-    PrintAnOption(any, "Special option is set NOT to use antialiased reduction instead"
+    PrintAnOption(any, "NOT to use antialiased reduction instead"
       " of binning for all K2/K3 shots");
   if (mWinApp->mScope->GetNormAllOnMagChange())
     PrintfToLog("Special option is set to normalize all lenses on %s", 
     mWinApp->mScope->GetNormAllOnMagChange() > 1 ? "all mag changes" : 
     "mag changes within LM");
   if (mWinApp->mScope->GetSkipBlankingInLowDose())
-    PrintAnOption(any, "Special option is set to skip blanking in Low Dose when the "
-      "screen is up");
+    PrintAnOption(any, "to skip blanking in Low Dose when the screen is up");
   if (mWinApp->mScope->GetIdleTimeToCloseValves() > 0)
     PrintfToLog("Special option is set to turn off beam after %d minutes of inactivity",
       mWinApp->mScope->GetIdleTimeToCloseValves());
@@ -7350,14 +7354,18 @@ void CParameterIO::ReportSpecialOptions(void)
     PrintfToLog("Special option is set to turn off emission after %d minutes of "
       "inactivity", mWinApp->mScope->GetIdleTimeToStopEmission());
   if (mWinApp->mComplexTasks->GetTasksUseViewNotSearch())
-    PrintAnOption(any, "Special option is set to use View for tasks in Low Dose even if"
+    PrintAnOption(any, "to use View for tasks in Low Dose even if"
       " Search has more appropriate magnification");
   if (mWinApp->mLowDoseDlg.GetTieFocusTrialPos())
-    PrintAnOption(any, "Special option is set to keep Low Dose Trial and Focus at same"
-      " position");
+    PrintAnOption(any, "to keep Low Dose Trial and Focus at same position");
   if (mWinApp->mAutoTuning->GetComaVsIScalFromSettings())
-    PrintAnOption(any, "Special option is set to use coma vs. image shift calibrations"
-      " from Settings");
+    PrintAnOption(any, "to use coma vs. image shift calibrations from Settings");
+  if (mDocWnd->GetSaveTextFileDir()) {
+    mess = "to save default directory for text files";
+    if (!mDocWnd->GetCurTextFileDir().IsEmpty())
+      mess += " (it is now " + mDocWnd->GetCurTextFileDir() + ")";
+    PrintAnOption(any, (LPCTSTR)mess);
+  }
   if (mWinApp->GetStartingProgram() && any && !mWinApp->GetMinimizedStartup())
     mWinApp->AppendToLog(" ");
 }
@@ -7366,8 +7374,8 @@ void CParameterIO::PrintAnOption(bool &anyDone, const char * mess)
 {
   if (mWinApp->GetStartingProgram() && !anyDone && !mWinApp->GetMinimizedStartup())
     mWinApp->AppendToLog(" ");
-  mWinApp->AppendToLog(mess, mWinApp->GetMinimizedStartup() ? LOG_SWALLOW_IF_CLOSED :
-    LOG_OPEN_IF_CLOSED);
+  mWinApp->AppendToLog("Special option is set " + CString(mess), 
+    mWinApp->GetMinimizedStartup() ? LOG_SWALLOW_IF_CLOSED : LOG_OPEN_IF_CLOSED);
   anyDone = true;
 }
 

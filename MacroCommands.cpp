@@ -1350,6 +1350,7 @@ int CMacCmd::FindScriptByName(void)
     AbortMacro();
     return 1;
   }
+  SetReportedValues(mScriptNumFound + 1, 0.);
   return 0;
 }
 
@@ -3964,7 +3965,8 @@ int CMacCmd::ChooserForNewFile(void)
 int CMacCmd::ChooserForTextFile()
 {
   mStrCopy = "NONE";
-  if (mDocWnd->GetTextFileName(mItemInt[1] == 0, false, mStrCopy))
+  if (mDocWnd->GetTextFileName(mItemInt[1] == 0, false, mStrCopy, NULL, NULL, NULL, false,
+    false))
     mLogRpt = "The file chooser for a text file was canceled";
   SetOneReportedValue(&mStrItems[2], mStrCopy, 1);
   return 0;
@@ -9061,10 +9063,7 @@ int CMacCmd::ListAllCalibrations(void)
   mWinApp->mMenuTargets.DoListMagISOffsets();
   mWinApp->mMenuTargets.DoListStageCals();
   mFocusManager->OnAutofocusListCalibrations();
-  mShiftManager->ListBeamShiftCals();
-  mWinApp->mBeamAssessor->ListIntensityCalibrations();
-  mWinApp->mBeamAssessor->ListSpotCalibrations();
-  mWinApp->mBeamAssessor->ListParallelIlluminations();
+  mWinApp->mMenuTargets.OnBeamSpotListCalibrations();
   mShiftManager->ReportFallbackRotations(false);
   mShiftManager->CheckStageToCamConsistency(8.f, 0.08f, true);
   mWinApp->mMenuTargets.OnListFocusMagCals();
