@@ -9305,7 +9305,7 @@ int CMacCmd::ManyChoiceBox(void)
           VEC_REMOVE_AT(dlg.mDisableInds, i);
       }
 
-      if (dlg.mDisableInds.size() >= dlg.mNumChoices)
+      if ((int)dlg.mDisableInds.size() >= dlg.mNumChoices)
         ABORT_LINE("All choices are disabled for line:\n\n");
 
       // If the current radio value is disabled, change it to the first enabled option
