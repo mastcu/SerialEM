@@ -98,6 +98,7 @@ CString adocStr, valStr, keyStr;
     ADOC_PUT(Double(ADOC_ARG, "MapIntensity", item->mMapIntensity));
     ADOC_PUT(Integer(ADOC_ARG, "MapSlitIn", item->mMapSlitIn ? 1 : 0));
     ADOC_PUT(Float(ADOC_ARG, "MapSlitWidth", item->mMapSlitWidth));
+    ADOC_PUT(Float(ADOC_ARG, "MapEnergyLoss", item->mMapEnergyLoss));
     if (item->mRotOnLoad)
       ADOC_PUT(Integer(ADOC_ARG, "RotOnLoad", 1));
     if (item->mRealignedID)

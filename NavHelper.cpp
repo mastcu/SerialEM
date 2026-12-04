@@ -2170,6 +2170,8 @@ void CNavHelper::PrepareToReimageMap(CMapDrawItem *item, MontParam *param,
         if (filtered) {
           ldp->slitIn = item->mMapSlitIn;
           ldp->slitWidth = item->mMapSlitWidth;
+          ldp->energyLoss = item->mMapEnergyLoss;
+          ldp->zeroLoss = !item->mMapEnergyLoss;
         }
       }
       mScope->GotoLowDoseArea(mCamera->ConSetToLDArea(mRIconSetNum));
@@ -2308,7 +2310,7 @@ int CNavHelper::SetRealignXFormAndImportImaging(CMapDrawItem *item, ScaleMat map
   int curAlpha = -999, setNum, lowestM = mScope->GetLowestMModeMagInd();
   int ldArea, camera = mWinApp->GetCurrentCamera();
   float mapPixel, mapRotation, pixel, diff, minDiff = 1.e10, rotation, tempPix;
-  float curSlitWidth, curExposure, delBeam, mapExposure, xformRotation;
+  float curSlitWidth, curLoss, curExposure, delBeam, mapExposure, xformRotation;
   float defocusScale = 1., defocusRot = 0.;
   float safetyFactor = 0.75f;
   double curIntensity, newIntensity, newDelta;
@@ -2357,6 +2359,8 @@ int CNavHelper::SetRealignXFormAndImportImaging(CMapDrawItem *item, ScaleMat map
     if (mWinApp->GetFilterMode()) {
       curSlitWidth = filtParams->slitWidth;
       curSlitIn = filtParams->slitIn;
+      curLoss = (filtParams->slitIn && !filtParams->zeroLoss) ? 
+        filtParams->energyLoss : 0.f;
     }
   } else {
     if (item->mMapLowDoseConSet == VIEW_CONSET ||
@@ -2392,6 +2396,8 @@ int CNavHelper::SetRealignXFormAndImportImaging(CMapDrawItem *item, ScaleMat map
     if (mWinApp->GetFilterMode()) {
       curSlitIn = ldp[ldArea].slitIn;
       curSlitWidth = ldp[ldArea].slitWidth;
+      curLoss = (ldp[ldArea].slitIn && !ldp[ldArea].zeroLoss) ? 
+        ldp[ldArea].energyLoss : 0.f;
     }
   }
 
@@ -2432,6 +2438,7 @@ int CNavHelper::SetRealignXFormAndImportImaging(CMapDrawItem *item, ScaleMat map
   if (mWinApp->GetFilterMode()) {
     item->mMapSlitIn = curSlitIn;
     item->mMapSlitWidth = curSlitWidth;
+    item->mMapEnergyLoss = curLoss;
   }
   if (item->mMapLowDoseConSet >= 0) {
     item->mMapLowDoseConSet = setNum;
@@ -2898,8 +2905,8 @@ void CNavHelper::StoreMapStateInParam(CMapDrawItem *item, MontParam *montP, int 
     item->mMapSlitWidth) {
     param->slitIn = item->mMapSlitIn;
     param->slitWidth = item->mMapSlitWidth;
-    param->energyLoss = 0.;
-    param->zeroLoss = true;
+    param->energyLoss = item->mMapEnergyLoss;
+    param->zeroLoss = !item->mMapEnergyLoss;
   }
   if (item->mMapBinning > 0)
     param->binning = item->mMapBinning;

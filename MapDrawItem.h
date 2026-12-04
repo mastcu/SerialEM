@@ -125,8 +125,9 @@ public:
   double mMapIntensity;
   int mMapProbeMode;
   float mMapTiltAngle;    // Tilt angle of image
-  BOOL mMapSlitIn;        // Filter state when map was taken; ignore energy loss
+  BOOL mMapSlitIn;        // Filter state when map was taken
   float mMapSlitWidth;
+  float mMapEnergyLoss;
   int mMapLowDoseConSet;
   int mRealignedID;       // ID of lower mag map with nearby realign error
   float mRealignErrX;     // Final stage error of that realign operation

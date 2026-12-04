@@ -73,6 +73,7 @@ CMapDrawItem::CMapDrawItem()
   mHighFocusScale = -1.;
   mHighFocusRotation = 0.;
   mMapAlpha = -999;
+  mMapEnergyLoss = 0.;
   mMapProbeMode = -1;
   mMapLowDoseConSet = -1;
   mK2ReadMode = 0;

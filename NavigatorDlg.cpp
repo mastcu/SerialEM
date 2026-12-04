@@ -7950,16 +7950,30 @@ int CNavigatorDlg::NewMap(bool unsuitableOK, int addOrReplaceNote, CString *newN
   }
 
   if (mCamParams[imBuf->mCamera].GIF || mScope->GetHasOmegaFilter()) {
-    item->mMapSlitIn = filtParam->slitIn;
-    item->mMapSlitWidth = filtParam->slitWidth;
+
+    // Get filter params from the imBuf if extra is there, fall back to current params,
+    // then overlay with values for a montage if present
+    if (imExtra) {
+      item->mMapSlitIn = imExtra->slitWidth > 0;
+      item->mMapSlitWidth = imExtra->slitWidth;
+      item->mMapEnergyLoss = imExtra->energyLoss;
+    } else {
+      item->mMapSlitIn = filtParam->slitIn;
+      item->mMapSlitWidth = filtParam->slitWidth;
+      item->mMapEnergyLoss = (filtParam->slitIn && !filtParam->zeroLoss) ?
+        filtParam->energyLoss : 0.f;
+    }
     if (montSect >= 0) {
       if (!AdocGetTwoFloats(ADOC_MONT_SECT, montSect, ADOC_FILTER, &slitIn,
         &item->mMapSlitWidth))
         item->mMapSlitIn = slitIn != 0.;
+      AdocGetFloat(ADOC_MONT_SECT, montSect, ADOC_MONT_ENERGY_LOSS, 
+        &item->mMapEnergyLoss);
     }
   } else {
     item->mMapSlitIn = false;
     item->mMapSlitWidth = 0;
+    item->mMapEnergyLoss = 0.;
   }
 
   // Release mutex now that access to section is done
@@ -10071,6 +10085,8 @@ int CNavigatorDlg::LoadNavFile(bool checkAutosave, bool mergeFile, CString *inFi
           ADOC_BOOL_ASSIGN(item->mMapSlitIn);
           ADOC_OPTIONAL(AdocGetFloat("Item", sectInd, "MapSlitWidth",
             &item->mMapSlitWidth));
+          ADOC_OPTIONAL(AdocGetFloat("Item", sectInd, "MapEnergyLoss",
+            &item->mMapEnergyLoss));
           ADOC_OPTIONAL(AdocGetInteger("Item", sectInd, "RotOnLoad", &index));
           ADOC_BOOL_ASSIGN(item->mRotOnLoad);
           ADOC_OPTIONAL(AdocGetInteger("Item", sectInd, "RealignedID",

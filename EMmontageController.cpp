@@ -5438,6 +5438,8 @@ int EMmontageController::MapParamsToAutodoc(void)
   errSum -= AdocSetInteger(ADOC_MONT_SECT, index, ADOC_ALPHA, mScope->GetAlpha());
   errSum -= AdocSetTwoFloats(ADOC_MONT_SECT, index, ADOC_FILTER,
     (filtering && filtParam->slitIn) ? 1 : 0, filtering ? filtParam->slitWidth : 0.);
+  errSum = AdocSetFloat(ADOC_MONT_SECT, index, ADOC_MONT_ENERGY_LOSS, (filtering &&
+    filtParam->slitIn && !filtParam->zeroLoss) ? filtParam->energyLoss : 0.);
   errSum -= AdocSetInteger(ADOC_MONT_SECT, index, ADOC_FIT_POLY_ID,
     mParam->fitToPolygonID);
   errSum -= AdocSetTwoIntegers(ADOC_MONT_SECT, index, ADOC_MONT_FRAMES, mParam->xNframes,

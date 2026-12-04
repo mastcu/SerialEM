@@ -70,6 +70,7 @@ using namespace AdocDefs;
 #define ADOC_FILTER "FilterState"
 #define ADOC_FRAMETS_ST_END "FrameTSStartEndFrames"
 #define ADOC_PCTL_STATS "PercentileStats"
+#define ADOC_MONT_ENERGY_LOSS "EnergyLoss"
 
 class KStoreADOC :
   public KImageStore
