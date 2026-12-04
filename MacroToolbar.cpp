@@ -121,8 +121,12 @@ BOOL CMacroToolbar::OnInitDialog()
   button = (CButton *)GetDlgItem(ID_MACRO_RUN2);
   button->GetWindowRect(&butrect);
   mGutterHeight = butrect.top - top - mButHeightOrig;
-  SetLength(mMacroProcessor->GetNumToolButtons(),
-    mMacroProcessor->GetToolButHeight());
+  SetLayout(
+    mMacroProcessor->GetNumToolButtons(),
+    mMacroProcessor->GetToolButHeight(), 
+    mMacroProcessor->GetToolButWidth(),
+    mMacroProcessor->GetToolName(), 
+    mMacroProcessor->GetToolButtons());
   UpdateSettings();
 
   // Disable default button
@@ -156,8 +160,12 @@ void CMacroToolbar::UpdateSettings(void)
   for (int i = 0; i < MAX_MACROS; i++) {
     SetOneMacroLabel(i);
   }
-  SetLength(mMacroProcessor->GetNumToolButtons(),
-    mMacroProcessor->GetToolButHeight());
+  SetLayout(
+    mMacroProcessor->GetNumToolButtons(), 
+    mMacroProcessor->GetToolButHeight(), 
+    mMacroProcessor->GetToolButWidth(), 
+    mMacroProcessor->GetToolName(), 
+    mMacroProcessor->GetToolButtons());
   Update();
   Invalidate();
 }
@@ -206,19 +214,42 @@ void CMacroToolbar::SetOneMacroLabel(int num)
   Invalidate();
 }
 
-void CMacroToolbar::SetLength(int num, int butHeight)
+// Set the layout and size of script buttons in the toolbar 
+void CMacroToolbar::SetLayout(int num, int butHeight, int butWidth, CString toolName, 
+  IntVec *inds)
 {
   int ind, gutter, width, height, maxExtent = 0, deltaForBut = 6, deltaForWin = 6;
+  int pos, toolInd;
   CButton *button;
   CString *names = mWinApp->GetMacroNames();
   float scaling = mWinApp->TextExtentScalingForDPI();
+  
+  //Set the title for the toolbar
+  if (!toolName.IsEmpty())
+    SetWindowText(toolName);
+  
   if (!butHeight)
     butHeight = mButHeightOrig;
   if (butHeight < B3DNINT(0.8 * mButHeightOrig)) {
     butHeight = B3DNINT(0.8 * mButHeightOrig);
     mMacroProcessor->SetToolButHeight(butHeight);
   }
-  B3DCLAMP(num, 1, MAX_MACROS);
+  if (!butWidth)
+    butWidth = mButHeightOrig;
+  if (butWidth < B3DNINT(0.8 * mButWidthOrig)) {
+    butWidth = B3DNINT(0.8 * mButWidthOrig);
+    mMacroProcessor->SetToolButWidth(butWidth);
+  }
+  B3DCLAMP(num, MIN_TOOLBAR_MACROS, MAX_MACROS);
+
+  //Use the button map if provided, otherwise construct default list of buttons
+  if (inds) {
+    if (inds->size() == 0) {
+      for (ind = 0; ind < num; ind++)
+        inds->push_back(ind + 1);
+    }
+    num = (int)inds->size();
+  }
 
   // Make the gutter a little bigger
   ind = (mGutterHeight * butHeight) / mButHeightOrig;
@@ -235,22 +266,36 @@ void CMacroToolbar::SetLength(int num, int butHeight)
   CClientDC dc(button);
   dc.SelectObject(button->GetFont());
   for (ind = 0; ind < num; ind++) {
-    if (!names[ind].IsEmpty()) {
-      CSize size = dc.GetTextExtent(names[ind]);
+    if (inds)
+      pos = inds->at(ind) - 1;
+    else
+      pos = ind;
+    if (!names[pos].IsEmpty()) {
+      CSize size = dc.GetTextExtent(names[pos]);
       maxExtent = B3DMAX(maxExtent, (int)ceil(scaling * size.cx));
     }
   }
   deltaForBut = mWinApp->ScaleValueForDPI(deltaForBut);
 
+  // account for increased button width by adjusting window width by the same amount
+  width = mWinWidthOrig + butWidth - mButWidthOrig;
+  
   // Resize window first
-  width = B3DMAX(maxExtent + deltaForBut + deltaForWin, mWinWidthOrig);
+  width = B3DMAX(maxExtent + deltaForBut + deltaForWin, width);
   SetWindowPos(NULL, 0, 0, width, height, SWP_NOMOVE);
 
   // Resize buttons: need to do them all to get ones past the end out of the way
-  width = B3DMAX(maxExtent + deltaForBut, mButWidthOrig);
+  width = B3DMAX(maxExtent + deltaForBut, butWidth);
+  pos = 0;
   for (ind = 0; ind < MAX_MACROS; ind++) {
+    if (inds && VEC_FIND((*inds), ind + 1) < inds->end()) {
+      toolInd = pos;
+      pos++;
+    } else {
+      toolInd = num + ind - pos;
+    }
     button = (CButton *)GetDlgItem(ID_MACRO_RUN1 + ind);
-    button->SetWindowPos(NULL, mLeftPos, mTopPos + ind * (butHeight + gutter),
+    button->SetWindowPos(NULL, mLeftPos, mTopPos + toolInd * (butHeight + gutter),
       width, butHeight, SWP_NOZORDER);
   }
   Invalidate();

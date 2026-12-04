@@ -81,6 +81,7 @@ int UtilWriteTextFile(CString fileName, CString text);
 CString FormattedNumber(double value, const char *suffix, int minDec, int maxDec, float switchVal, bool skipTrim = false);
 CString UtilFormattedMag(int mag, int addX);
 CString UtilFormatFloatVec(std::vector<float> &vec);
+void UtilSortUniqueIntVec(std::vector<int> &vec, bool ascending = true);
 BOOL SleepMsg(DWORD dwTime_ms);
 SOCKET UtilConnectSocket(CString &ipAddress, int port, CString &errStr,
   const char *className, const char *description);

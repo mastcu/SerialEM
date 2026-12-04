@@ -98,6 +98,7 @@
 #define IDR_NAV_MENU                    301
 #define IDD_PARALLELTILTSERIES          302
 #define IDR_STATES_MENU                 303
+#define IDD_SCRIPTTOOLSETTINGS          304
 #define IDC_EDITXSIZE                   1000
 #define IDC_EDITYSIZE                   1002
 #define IDC_EDITYOVERLAP                1003
@@ -2764,6 +2765,16 @@
 #define IDC_STAT_NA_MAPS                3795
 #define IDC_STAT_IMPORT_XFORMED         3796
 #define IDC_BUTMORE2                    3797
+#define IDC_EDIT_SETSCRIPTTOOL_NAME     3798
+#define IDC_EDIT_SETSCRIPTTOOL_LIST     3799
+#define IDC_STATIC_SETSCRIPTTOOL_NAME   3800
+#define IDC_STATIC_SETSCRIPTTOOL_BUTHEIGHT 3801
+#define IDC_STATIC_SETSCRIPTTOOL_BUTSIZE 3802
+#define IDC_EDIT_SETSCRIPTTOOL_BUTWIDTH 3803
+#define IDC_STATIC_SETSCRIPTTOOL_LIST   3804
+#define IDC_EDIT_SETSCRIPTTOOL_BUTHEIGHT 3805
+#define IDC_STATIC_SETSCRIPTTOOL_BUTWIDTH 3806
+#define IDC_BUT_SETSCRIPTTOOL_APPLY     3807
 #define ID_NEW_IMAGE                    32771
 #define IDM_FILE_SAVEOTHER              32772
 #define IDM_FILE_READ                   32773
@@ -3431,7 +3442,7 @@
 #define _APS_3D_CONTROLS                     1
 #define _APS_NEXT_RESOURCE_VALUE        305
 #define _APS_NEXT_COMMAND_VALUE         33662
-#define _APS_NEXT_CONTROL_VALUE         3798
+#define _APS_NEXT_CONTROL_VALUE         3808
 #define _APS_NEXT_SYMED_VALUE           104
 #endif
 #endif

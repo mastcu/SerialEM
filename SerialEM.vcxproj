@@ -915,6 +915,7 @@
     <ClInclude Include="BaseServer.h" />
     <ClInclude Include="CEOSFilter.h" />
     <ClInclude Include="ComaVsISCalDlg.h" />
+    <ClInclude Include="ScriptToolSettingsDlg.h" />
     <ClInclude Include="CtfAcquireParamDlg.h" />
     <ClInclude Include="CtffindParamDlg.h" />
     <ClInclude Include="DectrisSettingsDlg.h" />
@@ -1786,6 +1787,7 @@ echo.
     <ClCompile Include="BaseServer.cpp" />
     <ClCompile Include="CEOSFilter.cpp" />
     <ClCompile Include="ComaVsISCalDlg.cpp" />
+    <ClCompile Include="ScriptToolSettingsDlg.cpp" />
     <ClCompile Include="CtfAcquireParamDlg.cpp" />
     <ClCompile Include="CtffindParamDlg.cpp" />
     <ClCompile Include="DectrisSettingsDlg.cpp" />

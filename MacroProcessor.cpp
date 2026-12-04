@@ -43,8 +43,10 @@
 #include "ExternalTools.h"
 #include "PythonServer.h"
 #include "BaseSocket.h"
+#include "ScriptToolSettingsDlg.h"
 #include "Utilities\KGetOne.h"
 #include "Shared\iimage.h"
+#include "Shared\b3dutil.h"
 
 #if defined(_DEBUG) && defined(_CRTDBG_MAP_ALLOC)
 #define new DEBUG_NEW
@@ -112,7 +114,7 @@ BEGIN_MESSAGE_MAP(CMacroProcessor, CCmdTarget)
   ON_UPDATE_COMMAND_UI_RANGE(ID_MACRO_RUN1, ID_MACRO_RUN60, sMP->OnUpdateMacroRun)
   ON_COMMAND(ID_MACRO_TOOLBAR, sMP->OnMacroToolbar)
   ON_UPDATE_COMMAND_UI(ID_MACRO_END, sMP->OnUpdateMacroEnd)
-  ON_COMMAND(ID_MACRO_SETLENGTH, sMP->OnMacroSetlength)
+  ON_COMMAND(ID_MACRO_SETLENGTH, sMP->OnSetMacroToolbarLayout)
   ON_COMMAND(ID_MACRO_VERBOSE, sMP->OnMacroVerbose)
   ON_UPDATE_COMMAND_UI(ID_MACRO_VERBOSE, sMP->OnUpdateMacroVerbose)
   ON_UPDATE_COMMAND_UI(ID_MACRO_READMANY, sMP->OnUpdateMacroReadMany)
@@ -244,6 +246,8 @@ CMacroProcessor::CMacroProcessor(int index)
   mToolPlacement.rcNormalPosition.right = NO_PLACEMENT;
   mNumToolButtons = 10;
   mToolButHeight = 0;
+  mToolButWidth = 0;
+  mToolName = "Scripts";
   mNumCamMacRows = 1;
   mNumStatusLines = 0;
   for (i = 0; i < NUM_CM_MESSAGE_LINES; i++)
@@ -369,19 +373,22 @@ void CMacroProcessor::OnMacroToolbar()
   mWinApp->RestoreViewFocus();
 }
 
-void CMacroProcessor::OnMacroSetlength()
+void CMacroProcessor::OnSetMacroToolbarLayout()
 {
   CString str;
-  int num = mNumToolButtons;
-  str.Format("Number of buttons to show in script toolbar (between 5 and %d):",
-    MAX_MACROS);
-  if (!KGetOneInt(str, num))
+  CScriptToolSettingsDlg dlg;
+  if (dlg.DoModal() != IDOK)
     return;
-  if (!KGetOneInt("Height of each button in pixels (0 for default):", mToolButHeight))
-    return;
-  mNumToolButtons = B3DMIN(MAX_MACROS, B3DMAX(5, num));
+  
+  //LEOTODO delete soon
+  /*mToolButHeight = dlg.m_iButHeight;
+  mToolButWidth = dlg.m_iButWidth;
+  mToolName = dlg.m_strName;
+  mNumToolButtons = (int)mToolButtons.size();
+
   if (mWinApp->mMacroToolbar)
-    mWinApp->mMacroToolbar->SetLength(mNumToolButtons, mToolButHeight);
+    mWinApp->mMacroToolbar->SetLayout(mNumToolButtons, mToolButHeight, mToolButWidth, 
+      mToolName, &mToolButtons);*/
 }
 
 void CMacroProcessor::OnScriptSetpanelrows()
@@ -648,7 +655,8 @@ int CMacroProcessor::LoadNewScriptPackage(CString & filename, bool saveCurrent)
 void CMacroProcessor::UpdateAllForNewScripts(bool oneLinersToo)
 {
   if (mWinApp->mMacroToolbar) {
-    mWinApp->mMacroToolbar->SetLength(mNumToolButtons, mToolButHeight);
+    mWinApp->mMacroToolbar->SetLayout(mNumToolButtons, mToolButHeight, mToolButWidth,
+      mToolName, &mToolButtons);
     mWinApp->mMacroToolbar->UpdateSettings();
   }
   mWinApp->mCameraMacroTools.UpdateSettings();
@@ -714,6 +722,66 @@ void CMacroProcessor::ToolbarClosing(void)
 {
   mWinApp->mMacroToolbar->GetWindowPlacement(&mToolPlacement);
   mWinApp->mMacroToolbar = NULL;
+}
+
+// Convert the list of toolbar buttons to a string of script indexes and ranges
+int CMacroProcessor::ToolButtonListToString(CString &listStr)
+{
+  int num;
+  char *str;
+  listStr = "";
+
+  num = (int)mToolButtons.size();
+  if (!num) {
+    num = mNumToolButtons;
+    B3DCLAMP(num, MIN_TOOLBAR_MACROS, MAX_MACROS);
+    listStr.Format("1-%d", num);
+  } else {
+    UtilSortUniqueIntVec(mToolButtons);
+    str = listToString(&mToolButtons[0], num);
+    listStr = str;
+    free(str);
+  }
+  return 0;
+}
+
+// Parse a string of numbers and ranges into a vector of script indices. Indices are 
+// sorted in ascending order, duplicates are removed, and only valid indices are kept
+int CMacroProcessor::ParseScriptList(CString listStr, IntVec *scriptInds, CString &err)
+{
+  CString message;
+  int num, index;
+  IntVec backup = *scriptInds;
+
+  err = "";
+  message = listStr;
+
+  num = message.Find('#');
+  if (num >= 0)
+    message = message.Left(num);
+  int *toSkip = parselist((LPCTSTR)message, &num);
+  if (!toSkip) {
+    err = "Bad characters for interpreting entry as a list in " + listStr;
+    return -1;
+  }
+
+  scriptInds->clear();
+  for (index = 0; index < num; index++) {
+    if (toSkip[index] > 0 && toSkip[index] <= MAX_MACROS)
+      scriptInds->push_back(toSkip[index]);
+  }
+  UtilSortUniqueIntVec(*scriptInds);
+
+  free(toSkip);
+
+  if (scriptInds->size() > MAX_MACROS || scriptInds->size() < MIN_TOOLBAR_MACROS) {
+    err.Format("List contains %d scripts, but there must be between %d and %d.",
+      scriptInds->size(), MIN_TOOLBAR_MACROS, MAX_MACROS);
+    scriptInds->assign(backup.begin(), backup.end());
+    return 1;
+  }
+
+  return 0;
 }
 
 WINDOWPLACEMENT *CMacroProcessor::FindEditerPlacement(int index)

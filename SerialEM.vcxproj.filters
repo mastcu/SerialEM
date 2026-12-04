@@ -587,6 +587,9 @@
     <ClInclude Include="PixieLib\PLCoolUI.h">
       <Filter>Header Files</Filter>
     </ClInclude>
+    <ClInclude Include="ScriptToolSettingsDlg.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <None Include="res\bitmap1.bmp">
@@ -1408,6 +1411,9 @@
       <Filter>CSource Files</Filter>
     </ClCompile>
     <ClCompile Include="PixieLib\PupText.cpp">
+      <Filter>CSource Files</Filter>
+    </ClCompile>
+    <ClCompile Include="ScriptToolSettingsDlg.cpp">
       <Filter>CSource Files</Filter>
     </ClCompile>
   </ItemGroup>

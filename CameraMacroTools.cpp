@@ -274,8 +274,12 @@ void CCameraMacroTools::MacroNameChanged(int num)
   int ind;
   if (mWinApp->mMacroToolbar) {
     mWinApp->mMacroToolbar->SetOneMacroLabel(num);
-    mWinApp->mMacroToolbar->SetLength(mMacProcessor->GetNumToolButtons(),
-      mMacProcessor->GetToolButHeight());
+    mWinApp->mMacroToolbar->SetLayout(
+      mMacProcessor->GetNumToolButtons(), 
+      mMacProcessor->GetToolButHeight(), 
+      mMacProcessor->GetToolButWidth(),
+      mMacProcessor->GetToolName(), 
+      mMacProcessor->GetToolButtons());
   }
   if (mDoingTS)
     return;

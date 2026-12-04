@@ -1321,6 +1321,15 @@ CString UtilFormatFloatVec(FloatVec &vec)
   return str;
 }
 
+//Sorts a vector of ints and removes duplicates, optionally reversing the order
+void UtilSortUniqueIntVec(std::vector<int> &vec, bool ascending)
+{
+  std::sort(vec.begin(), vec.end());
+  vec.erase(std::unique(vec.begin(), vec.end()), vec.end());
+  if (!ascending)
+    std::reverse(vec.begin(), vec.end());
+}
+
 // Sleep for specified, processing messages
 BOOL SleepMsg(DWORD dwTime_ms)
 {

@@ -33,12 +33,15 @@ private:
   int mGutterHeight;
   int mLeftPos, mTopPos;
   int mBaseWinHeight;
-  CMacroProcessor *mMacroProcessor;
+  int mPanelStart[2];
+  int mNumInPanel[2];
+  CMacCmd *mMacroProcessor;
 
 public:
   void UpdateSettings(void);
   void Update(void);
   void SetOneMacroLabel(int num);
-  void SetLength(int num, int butHeight);
+  void SetLayout(int num, int butHeight, int butWidth, CString toolName = "", 
+    IntVec *inds = NULL);
   CMyButton mRunButtons[MAX_MACROS];
 };

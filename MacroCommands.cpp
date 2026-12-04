@@ -9296,10 +9296,8 @@ int CMacCmd::ManyChoiceBox(void)
           "line:\n\n");
 
       FillVectorFromArrayVariable(NULL, &dlg.mDisableInds, disablevar);
+      UtilSortUniqueIntVec(dlg.mDisableInds);
 
-      std::sort(dlg.mDisableInds.begin(), dlg.mDisableInds.end());
-      IntVec::iterator it = std::unique(dlg.mDisableInds.begin(), dlg.mDisableInds.end());
-      dlg.mDisableInds.erase(it, dlg.mDisableInds.end());
       for (int i = (int)dlg.mDisableInds.size() - 1; i >= 0; i--) {
         if (dlg.mDisableInds[i] < 0 || dlg.mDisableInds[i] >= dlg.mNumChoices)
           VEC_REMOVE_AT(dlg.mDisableInds, i);

@@ -179,6 +179,9 @@ public:
     GetMember(BOOL, OpenDE12Cover);
   GetSetMember(int, NumToolButtons);
   GetSetMember(int, ToolButHeight);
+  GetSetMember(int, ToolButWidth);
+  GetSetMember(CString, ToolName);
+  IntVec *GetToolButtons() { return &mToolButtons; };
   GetMember(int, NumCamMacRows);
   GetMember(int, NumStatusLines);
   GetSetMember(int, AutoIndentSize);
@@ -268,7 +271,7 @@ protected:
   afx_msg void OnMacroFKeyRun(UINT nID);
   afx_msg void OnUpdateMacroRun(CCmdUI* pCmdUI);
   afx_msg void OnMacroToolbar();
-  afx_msg void OnMacroSetlength();
+  afx_msg void OnSetMacroToolbarLayout();
 
 
   DECLARE_MESSAGE_MAP()
@@ -366,6 +369,9 @@ protected:
   WINDOWPLACEMENT mToolPlacement;
   int mNumToolButtons;    // Number of tool bottons to show
   int mToolButHeight;     // Height of tool buttons
+  int mToolButWidth;      // Width of tool buttons
+  IntVec mToolButtons;  //Set of scripts indices to be shown in the toolbar
+  CString mToolName;      // Name of the toolbar
   int mNumCamMacRows;     // Number of rows of buttons in camera-macro tool panel
   int mNumStatusLines;   // Number of message lines in camera-macro tool panel
   WINDOWPLACEMENT mEditerPlacement[MAX_MACROS];
@@ -613,6 +619,8 @@ public:
   void ReplaceWithResult(double result, CString * strItems, int index, int & numItems,
     int numDrop, CString format = "");
   void OpenMacroToolbar(void);
+  int ToolButtonListToString(CString &listStr);
+  int ParseScriptList(CString listStr, IntVec *scriptInds, CString &err);
   void SetComplexPane(void);
   WINDOWPLACEMENT *FindEditerPlacement(int index);
   BOOL MacroRunnable(int index);

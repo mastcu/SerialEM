@@ -1116,6 +1116,16 @@ int CParameterIO::ReadSettings(CString strFileName, bool readingSys)
         mWinApp->mMacroProcessor->SetNumToolButtons(itemInt[1]);
         if (!itemEmpty[2])
           mWinApp->mMacroProcessor->SetToolButHeight(itemInt[2]);
+        if (!itemEmpty[3])
+          mWinApp->mMacroProcessor->SetToolButWidth(itemInt[3]);
+      } else if (NAME_IS("MacroToolbarName")) {
+        StripItems(strLine, 1, strCopy);
+        mWinApp->mMacroProcessor->SetToolName(strCopy);
+      } else if (NAME_IS("MacroToolbarButtonList")) {
+        StripItems(strLine, 1, strCopy, false, 2);
+        mWinApp->mMacroProcessor->ParseScriptList(strCopy,
+          mWinApp->mMacroProcessor->GetToolButtons(), message);
+
       } else if (NAME_IS("ShowChanInMultiView")) {
         for (index = 0; index < MAX_STEM_CHANNELS; index++)
           if (!itemEmpty[index])
@@ -2353,10 +2363,20 @@ void CParameterIO::WriteSettings(CString strFileName)
       WritePlacement((LPCTSTR)oneState, mWinApp->mMacroEditer[i] != NULL ? 1 : 0,
         mWinApp->mMacroProcessor->FindEditerPlacement(i));
     }
-    oneState.Format("MacroToolbarButtons %d %d\n", 
-      mWinApp->mMacroProcessor->GetNumToolButtons(), 
-      mWinApp->mMacroProcessor->GetToolButHeight());
+    oneState.Format("MacroToolbarButtons %d %d %d\n",
+      mWinApp->mMacroProcessor->GetNumToolButtons(),
+      mWinApp->mMacroProcessor->GetToolButHeight(),
+      mWinApp->mMacroProcessor->GetToolButWidth());
     mFile->WriteString(oneState);
+
+    oneState.Format("MacroToolbarName %s\n", mWinApp->mMacroProcessor->GetToolName());
+    mFile->WriteString(oneState);
+
+    if (!mWinApp->mMacroProcessor->ToolButtonListToString(macCopy)) {
+      oneState.Format("MacroToolbarButtonList %s\n", macCopy);
+      mFile->WriteString(oneState);
+    }
+
     WriteIndexedInts("ShowChanInMultiView", chanInMultiView, MAX_STEM_CHANNELS);
 
     // Save low dose params, not including those in states
