@@ -1082,14 +1082,19 @@ void CNavAcquireDlg::ManageEnables(bool rebuilding)
     acquireType == ACQUIRE_RUN_MACRO)&& !msParams->useCustomHoles;
   bool mulGridForMapping = mOpenedFromMultiGrid && !m_iCurParamSet;
   bool mulGridForFinal = mOpenedFromMultiGrid && m_iCurParamSet;
+  bool notPaused = mWinApp->mCameraMacroTools.GetNavigatorState() != NAV_PAUSED;
+  bool subEnabled = notPaused && m_bDoSubset;
   m_butSetupMultishot.EnableWindow(acquireType == ACQUIRE_MULTISHOT);
-  m_editSubsetStart.EnableWindow(m_bDoSubset);
-  m_editSubsetEnd.EnableWindow(m_bDoSubset);
-  EnableDlgItem(IDC_EDIT_SUBSET_NUM, m_bDoSubset);
-  EnableDlgItem(IDC_EDIT_SUBSET_FROM, m_bDoSubset);
-  EnableDlgItem(IDC_RSUBSET_ITEMS, m_bDoSubset);
-  EnableDlgItem(IDC_RSUBSET_SHOTS, m_bDoSubset && acquireType == ACQUIRE_MULTISHOT);
-  EnableDlgItem(IDC_STAT_SUBSET_FROM_ITEM, m_bDoSubset);
+  EnableDlgItem(IDC_NA_DO_SUBSET, notPaused);
+  m_editSubsetStart.EnableWindow(subEnabled);
+  m_editSubsetEnd.EnableWindow(subEnabled);
+  EnableDlgItem(IDC_EDIT_SUBSET_NUM, subEnabled);
+  EnableDlgItem(IDC_EDIT_SUBSET_FROM, subEnabled);
+  EnableDlgItem(IDC_RSUBSET_ITEMS, subEnabled);
+  EnableDlgItem(IDC_RSUBSET_SHOTS, subEnabled && acquireType == ACQUIRE_MULTISHOT);
+  EnableDlgItem(IDC_STAT_SUBSET_FROM_ITEM, subEnabled);
+  EnableDlgItem(IDC_STAT_SUB_FROM_INDEX, subEnabled);
+  EnableDlgItem(IDC_STAT_SUBSET_TO, subEnabled);
   m_butAcquireTS.EnableWindow(mAnyTSpoints && !mulGridForMapping);
   m_butAcquireMap.EnableWindow(mAnyAcquirePoints && !mulGridForMapping);
   m_butSaveAsMap.EnableWindow(mAnyAcquirePoints && !m_iAcquireChoice && 
