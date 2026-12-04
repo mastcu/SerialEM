@@ -356,7 +356,7 @@
       </AdditionalManifestFiles>
     </Manifest>
     <PreBuildEvent>
-      <Command>C:/cygwin/bin/python Utilities/makeHideDisable &amp; C:/cygwin/bin/python Utilities/makeSignatures &amp; C:/cygwin/bin/python  Utilities/ctrapcheck -r 10</Command>
+      <Command>python Utilities/makeHideDisable &amp; python Utilities/makeSignatures &amp; python  Utilities/ctrapcheck -r 10</Command>
     </PreBuildEvent>
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">
@@ -484,7 +484,7 @@
       </AdditionalManifestFiles>
     </Manifest>
     <PreBuildEvent>
-      <Command>C:/cygwin/bin/python Utilities/makeHideDisable &amp; C:/cygwin/bin/python Utilities/makeSignatures</Command>
+      <Command>python Utilities/makeHideDisable &amp; python Utilities/makeSignatures</Command>
     </PreBuildEvent>
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">
@@ -554,7 +554,7 @@
       </Command>
     </PostBuildEvent>
     <PreBuildEvent>
-      <Command>C:/cygwin/bin/python Utilities/makeHideDisable &amp; C:/cygwin/bin/python Utilities/makeSignatures &amp; C:/cygwin/bin/python  Utilities/ctrapcheck -r 10</Command>
+      <Command>python Utilities/makeHideDisable &amp; python Utilities/makeSignatures &amp; python  Utilities/ctrapcheck -r 10</Command>
     </PreBuildEvent>
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='v140 Release|Win32'">
@@ -624,7 +624,7 @@
       </Command>
     </PostBuildEvent>
     <PreBuildEvent>
-      <Command>C:/cygwin/bin/python Utilities/makeHideDisable &amp; C:/cygwin/bin/python Utilities/makeSignatures &amp; C:/cygwin/bin/python  Utilities/ctrapcheck -r 10</Command>
+      <Command>python Utilities/makeHideDisable &amp; python Utilities/makeSignatures &amp; python  Utilities/ctrapcheck -r 10</Command>
     </PreBuildEvent>
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
@@ -756,7 +756,7 @@
       </Command>
     </PostBuildEvent>
     <PreBuildEvent>
-      <Command>C:/cygwin/bin/python Utilities/makeHideDisable &amp; C:/cygwin/bin/python Utilities/makeSignatures</Command>
+      <Command>python Utilities/makeHideDisable &amp; python Utilities/makeSignatures</Command>
     </PreBuildEvent>
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='NoHang|Win32'">
@@ -821,7 +821,7 @@
       <Command>mt -nologo -manifest ./Utilities/Release-NOOMP.manifest  -manifest Utilities/win10.manifest "-outputresource:NoHang_Release/SerialEM.exe;#1" &gt; nul 2&gt;&amp;1</Command>
     </PostBuildEvent>
     <PreBuildEvent>
-      <Command>C:/cygwin/bin/python Utilities/makeHideDisable &amp; C:/cygwin/bin/python Utilities/makeSignatures &amp; C:/cygwin/bin/python  Utilities/ctrapcheck -r 10</Command>
+      <Command>python Utilities/makeHideDisable &amp; python Utilities/makeSignatures &amp; python  Utilities/ctrapcheck -r 10</Command>
     </PreBuildEvent>
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='NoHang|x64'">
@@ -880,7 +880,7 @@
       <AdditionalManifestFiles>Utilities\win10.manifest</AdditionalManifestFiles>
     </Manifest>
     <PreBuildEvent>
-      <Command>C:/cygwin/bin/python Utilities/makeHideDisable &amp; C:/cygwin/bin/python Utilities/makeSignatures</Command>
+      <Command>python Utilities/makeHideDisable &amp; python Utilities/makeSignatures</Command>
     </PreBuildEvent>
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Template|Win32'">
@@ -893,7 +893,7 @@
       <AdditionalOptions>/ignore:4099 %(AdditionalOptions)</AdditionalOptions>
     </Link>
     <PreBuildEvent>
-      <Command>C:/cygwin/bin/python Utilities/makeHideDisable &amp; C:/cygwin/bin/python Utilities/makeSignatures &amp; C:/cygwin/bin/python  Utilities/ctrapcheck -r 10</Command>
+      <Command>python Utilities/makeHideDisable &amp; python Utilities/makeSignatures &amp; python  Utilities/ctrapcheck -r 10</Command>
     </PreBuildEvent>
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Template|x64'">
@@ -901,7 +901,7 @@
       <AdditionalManifestFiles>Utilities\win10.manifest</AdditionalManifestFiles>
     </Manifest>
     <PreBuildEvent>
-      <Command>C:/cygwin/bin/python Utilities/makeHideDisable &amp; C:/cygwin/bin/python Utilities/makeSignatures</Command>
+      <Command>python Utilities/makeHideDisable &amp; python Utilities/makeSignatures</Command>
     </PreBuildEvent>
     <Link>
       <AdditionalLibraryDirectories>..\SerialEMLibs;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
