@@ -8458,7 +8458,8 @@ void CTSController::WriteTiltXYZFile(CString *inFile)
     return;
   if (inFile)
     filename = *inFile;
-  else if (mWinApp->mDocWnd->GetTextFileName(false, false, filename))
+  else if (mWinApp->mDocWnd->GetTextFileName(false, false, filename, NULL, NULL, NULL, 
+    false, false))
     return;
   try {
     cFile = new CStdioFile(filename, CFile::modeCreate |

@@ -472,6 +472,8 @@ public:
   afx_msg void OnFileImportMerge();
   afx_msg void OnRealignSearchEachPieceOfImport();
   afx_msg void OnUpdateRealignSearchEachPiece(CCmdUI *pCmdUI);
+  afx_msg void OnMiscSaveCurrentDirForTextFiles();
+  afx_msg void OnUpdateMiscSaveCurrentDirForTextFiles(CCmdUI *pCmdUI);
 };
 
 /////////////////////////////////////////////////////////////////////////////

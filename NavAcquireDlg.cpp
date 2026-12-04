@@ -674,7 +674,8 @@ int CNavAcquireDlg::CheckActionOrder(int * order)
 // Save parameters
 void CNavAcquireDlg::OnSaveParams()
 {
-  CString cPathname, filename, direc = mWinApp->mDocWnd->GetCurrentSettingsDir();
+  CString cPathname, filename, direc;
+  mWinApp->mDocWnd->DirFromCurrentOrSettingsFile("", direc);
   if (mWinApp->mDocWnd->GetTextFileName(false, true, cPathname, &filename, &direc))
     return;
   UnloadDialogToCurParams();
@@ -684,7 +685,8 @@ void CNavAcquireDlg::OnSaveParams()
 // Read parameters
 void CNavAcquireDlg::OnReadParams()
 {
-  CString cPathname, filename, direc = mWinApp->mDocWnd->GetCurrentSettingsDir();
+  CString cPathname, filename, direc;
+  mWinApp->mDocWnd->DirFromCurrentOrSettingsFile("", direc);
   if (mWinApp->mDocWnd->GetTextFileName(true, true, cPathname, &filename, &direc))
     return;
   if (mWinApp->mParamIO->ReadAcqParamsFromFile(mParam, mActions, mCurrentOrder, cPathname,

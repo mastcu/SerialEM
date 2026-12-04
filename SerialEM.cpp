@@ -4902,9 +4902,9 @@ void CSerialEMApp::AppendToLog(CString inString, int inAction, int lineFlags)
   }
 
   if (inString.IsEmpty() || inString.GetAt(inString.GetLength() - 1) != '\n') {
-    if (lineFlags & 1)
+    if ((lineFlags & 1) && !inString.IsEmpty())
       inString += " ";
-    else
+    else if (!(lineFlags & 1))
       inString += "\r\n";
   }
   if (color >= 0 || style >= 0)
