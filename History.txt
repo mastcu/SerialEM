@@ -3,6 +3,9 @@ This is a record of changes to SerialEM since it was first publicly released.
 * marks changes or enhancements noticeable to the user, or items of particular
 significance, for the stable release version
 ============================================================================
+12/4/26: Disabled subset entries in Navigator Acquire at Items dialog if it is
+opened when acquisition is paused (In 4.2).
+
 12/3/26: Added energy loss to map parameters and MontSection data so that
 it will be set when setting the map acquire state.
 
