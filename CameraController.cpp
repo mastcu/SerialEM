@@ -11074,14 +11074,21 @@ void CCameraController::DisplayNewImage(BOOL acquired)
         extra->mRefinedPixel = refinedPix;
       if (mDoseModulator)
         extra->mEDMPercent = mDoseModulator->GetLastDutyPctSet();
+
+      // Compute the dose rate from mean using an unadjusted exposure time here
+      // to get the scaling factor right for use elsewhere
+      imBuf->mExpForDoseRate = 0.;
       if (mTD.NumAsyncSumFrames != 0 && imBuf->mSampleMean > EXTRA_VALUE_TEST &&
         IsDirectDetector(mParam) && extra->m_fDose > 0 &&
         !mWinApp->mProcessImage->DoseRateFromMean(imBuf, imBuf->mSampleMean, camRate)) {
-          specRate = extra->m_fDose * 
-            (float)pow((double)extra->mPixel / extra->mBinning, 2) / 
-            B3DMAX(0.0025f, partialExposure - mParam->deadTime);
-          mParam->specToCamDoseFac = camRate / B3DMAX(0.000001f, specRate);
+        if (mDoseAdjustmentFactor > 0.)
+          camRate *= mDoseAdjustmentFactor;
+        specRate = extra->m_fDose *
+          (float)pow((double)extra->mPixel / extra->mBinning, 2) /
+          B3DMAX(0.0025f, partialExposure - mParam->deadTime);
+        mParam->specToCamDoseFac = camRate / B3DMAX(0.000001f, specRate);
       }
+      imBuf->mExpForDoseRate = extra->mExposure;
       if (mTD.NumAsyncSumFrames != 0 && imBuf->mSampleMean > EXTRA_VALUE_TEST &&
         IsDirectDetector(mParam))
         mWinApp->mProcessImage->DoseRateFromMean(imBuf, imBuf->mSampleMean,
@@ -12327,7 +12334,19 @@ int CCameraController::SwitchTeitzToBeamShutter(int cam)
 float CCameraController::SpecimenBeamExposure(int camera, ControlSet *conSet, 
                                               BOOL excludeDrift)
 {
-  return SpecimenBeamExposure(camera, conSet->exposure, conSet->drift, excludeDrift);
+  CameraParameters *camP = mAllParams + camera;
+  ControlSet consCopy = *conSet;
+  int frames;
+  ConstrainExposureTime(camP, &consCopy);
+  if (IS_FALCON3_OR_4(camP) && consCopy.K2ReadMode) {
+    if (IsSaveInEERMode(mParam, consCopy.saveFrames, consCopy.alignFrames,
+      consCopy.useFrameAlign, consCopy.K2ReadMode))
+      consCopy.exposure += camP->addToEERExposure;
+    frames = B3DNINT(consCopy.exposure / GetFalconReadoutInterval(camP));
+    consCopy.exposure = GetFalconReadoutInterval(camP) * (frames * 32 + 30) / 31;
+  }
+
+  return SpecimenBeamExposure(camera, consCopy.exposure, conSet->drift, excludeDrift);
 }
 
 float CCameraController::SpecimenBeamExposure(int camera, float exposure, float drift,

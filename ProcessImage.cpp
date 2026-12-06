@@ -4413,21 +4413,21 @@ int CProcessImage::FinishCtfplotterRun(int timeOut, CString &errStr)
 int CProcessImage::DoseRateFromMean(EMimageBuffer *imBuf, float mean, float &doseRate)
 {
   float countsPerElectron;
+  float useExp = imBuf->mExpForDoseRate > 0 ? imBuf->mExpForDoseRate : imBuf->mExposure;
   if (!imBuf || !imBuf->mImage)
     return 1;
   CameraParameters *camParam = mWinApp->GetCamParams() + imBuf->mCamera;
   countsPerElectron = CountsPerElectronForImBuf(imBuf);
   if (!countsPerElectron)
     return 2;
-  doseRate = (float)(mean / (countsPerElectron * imBuf->mExposure *
+  doseRate = (float)(mean / (countsPerElectron * useExp *
     imBuf->mBinning * imBuf->mBinning / ((CamHasDoubledBinnings(camParam) ||
     (camParam->DE_camType && (camParam->CamFlags & DE_APOLLO_CAMERA))) ? 4. : 1.)));
   if ((camParam->K2Type || IS_FALCON3_OR_4(camParam)) && imBuf->mK2ReadMode > 0)
     doseRate = LinearizedDoseRate(imBuf->mCamera, doseRate);
   if (imBuf->mDoseRatePerUBPix > 0.)
     doseRate = imBuf->mDoseRatePerUBPix;
-  doseRate *= imBuf->mExposure /
-    mCamera->SpecimenBeamExposure(imBuf->mCamera, imBuf->mExposure, 0., true);
+  doseRate *= useExp / mCamera->SpecimenBeamExposure(imBuf->mCamera, useExp, 0., true);
   return 0;
 }
 
