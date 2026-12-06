@@ -745,7 +745,7 @@ public:
   void DeleteArrays(void);
   int FindMapForRealigning(CMapDrawItem * inItem, BOOL restoreState);
   void StoreCurrentStateInParam(StateParams * param, int lowdose,
-    int saveLDfocusPos, int camNum, int saveTargOffs, int saveReadModes = -1);
+    int saveLDfocusPos, int camNum, int saveTargOffs, int saveReadModes = -1, bool keepFlags = false);
   void StoreMapStateInParam(CMapDrawItem * item, MontParam *montP, int baseNum,
     StateParams * param);
   void SetStateFromParam(StateParams *param, ControlSet *conSet, int baseNum,

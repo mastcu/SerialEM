@@ -634,7 +634,7 @@ void CStateDlg::DoUpdateState(int selInd, StateParams *param, int area)
   mHelper->StoreCurrentStateInParam(param, winApp->LowDoseMode() ? 1 : 0,
     B3DCHOICE(area == FOCUS_CONSET || area == TRIAL_CONSET,
       area == FOCUS_CONSET ? 1 : 2, 0), -1,
-    IS_AREA_VIEW_OR_SEARCH(area) ? area + 1 : 0);
+    IS_AREA_VIEW_OR_SEARCH(area) ? area + 1 : 0, -1, true);
   str.Format("Updated state # %d  %s   with current imaging state", selInd + 1,
     (LPCTSTR)param->name);
   winApp->AppendToLog(str);
