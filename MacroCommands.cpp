@@ -9011,20 +9011,25 @@ int CMacCmd::ReportEnvironVar(void)
 int CMacCmd::ReportSettingsFile(void)
 {
   CString report, scripts, dir, settings;
+  int loop;
 
   report = mDocWnd->GetCurrentSettingsPath();
   mWinApp->AppendToLog("Current settings file: " + report, mLogAction);
   SetOneReportedValue(&mStrItems[1], report, 1);
-  scripts = "None";
-  if (mDocWnd->GetReadScriptPack()) {
-    scripts = mDocWnd->GetCurScriptPackPath();
-    if (scripts.Find(':') < 0 && scripts.GetAt(0) != '\\' && scripts.GetAt(0) != '/') {
-      UtilSplitPath(report, dir, settings);
-      scripts = dir + "\\" + scripts;
+  for (loop = 0; loop < 2; loop++) {
+    scripts = "None";
+    if ((!loop && mDocWnd->GetReadScriptPack()) || (loop && mDocWnd->GetReadStatesFile()))
+    {
+      scripts = loop ? mDocWnd->GetCurStatesPath() : mDocWnd->GetCurScriptPackPath();
+      if (scripts.Find(':') < 0 && scripts.GetAt(0) != '\\' && scripts.GetAt(0) != '/') {
+        UtilSplitPath(report, dir, settings);
+        scripts = dir + "\\" + scripts;
+      }
+      mWinApp->AppendToLog((loop ? "Current states file: " : "Current script package: ") +
+        scripts, mLogAction);
     }
-    mWinApp->AppendToLog("Current script package: " + scripts, mLogAction);
+    SetOneReportedValue(&mStrItems[1], scripts, 2 + loop);
   }
-  SetOneReportedValue(&mStrItems[1], scripts, 2);
   return 0;
 }
 
