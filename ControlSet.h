@@ -594,10 +594,12 @@ struct MultiGridParams {
   int MMMstateType;          // Type of image/state for MM maps
   int MMMstateNums[4];       // State numbers to set
   CString MMMstateNames[4];  // State names to set for MM maps
+  int MMMdoApsForState;      // (Specified) state for which to apply aperture changes
   int MMMimageType;          // Single image/polygon mont/fixed mont
   BOOL runFinalAcq;          // Flag to do final acquistion
   int finalStateNums[4];     // State numbers for final acquire
   CString finalStateNames[4]; // State names for final acquire
+  int finalDoApsForState;    // (Specified) state for which to apply aperture changes
   BOOL framesUnderSession;   // Make frame directories under session or grid directories
   BOOL runMacroAfterLMM;     // Flag to run a script after autocontouring step
   int macroToRun;            // And script to run, numbered from 0

@@ -3,6 +3,19 @@ This is a record of changes to SerialEM since it was first publicly released.
 * marks changes or enhancements noticeable to the user, or items of particular
 significance, for the stable release version
 ============================================================================
+12/5/26: Changed multigrid to deal with apertures in selected states in a
+consistent way.
+
+12/5/26: Fixed problems with LoadCartridge through UTAPI when grid is already
+on stage.
+
+12/5/26: Added One Line Scripts to OpenDialog command.
+
+12/5/26: Made dose and dose rate outputs in various places be consistent for
+Falcon 4 in counting or linear mode.
+
+12/5/26: Fixed Update in States dialog clearing the aperture checkbox.
+
 12/4/26: Disabled subset entries in Navigator Acquire at Items dialog if it is
 opened when acquisition is paused (In 4.2).
 

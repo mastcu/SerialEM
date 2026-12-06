@@ -116,6 +116,7 @@ struct JeolCartridgeData {
   int LMmapID;
   CString acqStateNames[4];
   int acqStateNums[4];
+  int acqDoApsForState;
   int separateState;
   int lastFrameNumber;
   short multiShotParamIndex;
@@ -148,6 +149,7 @@ struct JeolCartridgeData {
       acqStateNames[ind] = "";
       acqStateNums[ind] = -1;
     }
+    acqDoApsForState = -1;
   }
 };
 

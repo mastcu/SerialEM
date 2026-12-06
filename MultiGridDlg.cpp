@@ -1656,13 +1656,14 @@ void CMultiGridDlg::LoadAllComboBoxes()
 * illegal situation and revert if it does
 */
 void CMultiGridDlg::ProcessMultiStateCombo(CComboBox &combo, int *stateNums,
-  CString *stateNames, int index, int gridID)
+  CString *stateNames, int index, int gridID, int &doApsForState)
 {
   StateParams *state, *othState;
   int cmb, oth, numLD = 0, numNon = 0, camera = -1, prevNum = stateNums[index];
   CString prevName = stateNames[index];
   CString gridPref;
   bool sameArea = false;
+  std::set<int> statesWithAps;
   GetStateFromComboBox(combo, stateNums[index], stateNames[index], 1);
   mWinApp->RestoreViewFocus();
   if (stateNums[index] < 0)
@@ -1689,11 +1690,15 @@ void CMultiGridDlg::ProcessMultiStateCombo(CComboBox &combo, int *stateNums,
           }
         }
       }
+      if (state->flags & STATEFLAG_SET_APERTURES)
+        statesWithAps.insert(stateNums[cmb]);
     }
   }
   if (!(numNon > 1 || (numNon && numLD) || (camera >= 0 && camera != state->camIndex) ||
-    sameArea))
+    sameArea)) {
+    ResolveAperturesInStates(statesWithAps, gridPref, true, doApsForState);
     return;
+  }
   if (numNon > 1)
     AfxMessageBox(gridPref + "Only one non-Low Dose state can be selected", MB_EXCLAME);
   else if (numNon && numLD)
@@ -1708,6 +1713,63 @@ void CMultiGridDlg::ProcessMultiStateCombo(CComboBox &combo, int *stateNums,
   stateNames[index] = prevName;
   stateNums[index] = prevNum;
   SetComboBoxFromNameOrNum(combo, stateNums[index], stateNames[index], 1);
+}
+
+// Make sure apertures will be set for only one state, if any, given list of states
+// with apertures
+void CMultiGridDlg::ResolveAperturesInStates(std::set<int> &statesWithAps, 
+  CString gridPref, bool alwaysSelect, int &doApsForState)
+{
+  CString apText, str;
+  StateParams *state;
+  std::set<int>::iterator iter;
+  bool empty;
+  int last;
+  if (!statesWithAps.size()) {
+    doApsForState = -1;
+    return;
+  }
+
+  // If only one, assign it as the one to do
+  if ((int)statesWithAps.size() == 1) {
+    doApsForState = *(statesWithAps.begin());
+  } else if (statesWithAps.count(doApsForState) && !alwaysSelect) {
+
+    // If more than one and it is final check and the one assigned is in the list, just
+    // inform
+    state = mStateArray->GetAt(doApsForState);
+    empty = state->name.IsEmpty();
+    mWinApp->SetNextLogColorStyle(3, 0);
+    PrintfToLog("%sApertures will be set from state #%d%s%s, ignoring values in other"
+      " states", gridPref, doApsForState + 1, empty ? "" : " - ",
+      empty ? "" : (LPCTSTR)state->name);
+  } else {
+
+    // Otherwise force the user to choose one in the set
+    for (;;) {
+      apText = "";
+      for (iter = statesWithAps.cbegin(); iter != statesWithAps.cend(); iter++) {
+        last = *iter + 1;
+        str.Format(" %d", last);
+        state = mStateArray->GetAt(last - 1);
+        if (!state->name.IsEmpty())
+          str += " - " + state->name;
+        if (!apText.IsEmpty())
+          apText += ",";
+        apText += str;
+      }
+      str = gridPref + "States" + apText + " set apertures and only one must be used";
+      if (statesWithAps.count(doApsForState))
+        last = doApsForState + 1;
+      if (KGetOneInt(str, "Enter number of state for which to set apertures:", last)) {
+        if (statesWithAps.count(last - 1))
+          break;
+      }
+      AfxMessageBox("You must select one of the state numbers in the list, try again",
+        MB_EXCLAME);
+    }
+    doApsForState = last - 1;
+  }
 }
 
 /*
@@ -2323,27 +2385,27 @@ void CMultiGridDlg::OnSelendokComboLmmState()
 void CMultiGridDlg::OnSelendokComboMmmState1()
 {
   ProcessMultiStateCombo(m_comboMMMstate1, mParams.MMMstateNums,
-    mParams.MMMstateNames, 0, -1);
+    mParams.MMMstateNames, 0, -1, mParams.MMMdoApsForState);
 }
 
 
 void CMultiGridDlg::OnSelendokComboMmmState2()
 {
   ProcessMultiStateCombo(m_comboMMMstate2, mParams.MMMstateNums,
-    mParams.MMMstateNames, 1, -1);
+    mParams.MMMstateNames, 1, -1, mParams.MMMdoApsForState);
 }
 
 
 void CMultiGridDlg::OnSelendokComboMmmState3()
 {
   ProcessMultiStateCombo(m_comboMMMstate3, mParams.MMMstateNums,
-    mParams.MMMstateNames, 2, -1);
+    mParams.MMMstateNames, 2, -1, mParams.MMMdoApsForState);
 }
 
 void CMultiGridDlg::OnSelendokComboMmmState4()
 {
   ProcessMultiStateCombo(m_comboMMMstate4, mParams.MMMstateNums,
-    mParams.MMMstateNames, 3, -1);
+    mParams.MMMstateNames, 3, -1, mParams.MMMdoApsForState);
 }
 
 // New state selected in final acquire combo boxes
@@ -2378,10 +2440,11 @@ void CMultiGridDlg::ProcessFinalStateCombo(CComboBox &combo, int index)
   CString *stateNames = mParams.finalStateNames;
   JeolCartridgeData &jcdEl = mCartInfo->ElementAt(
     mDlgIndToJCDindex[B3DMAX(0, mSelectedGrid)]);
-  int gridID = -1;
+  int gridID = -1, doAps, *doApsPtr = &mParams.finalDoApsForState;
   if (mSelectedGrid >= 0 && m_bSetFinalByGrid) {
     stateNums = jcdEl.acqStateNums;
     stateNames = jcdEl.acqStateNames;
+    gridID = jcdEl.id;
 
     // If separate state was not on before, turn it on, get all the states but this one
     // from the other combos, and take this (previous) state from global params
@@ -2393,8 +2456,11 @@ void CMultiGridDlg::ProcessFinalStateCombo(CComboBox &combo, int index)
       jcdEl.acqStateNames[index] = mParams.finalStateNames[index];
       SetStatusText(mDlgIndToJCDindex[mSelectedGrid]);
     }
+    doApsPtr = &(jcdEl.acqDoApsForState);
   }
-  ProcessMultiStateCombo(combo, stateNums, stateNames, index, gridID);
+  doAps = *doApsPtr;
+  ProcessMultiStateCombo(combo, stateNums, stateNames, index, gridID, doAps);
+  *doApsPtr = doAps;
   mMGTasks->SetAdocChanged(true);
 }
 
@@ -2712,11 +2778,12 @@ StateParams *CMultiGridDlg::GetOrRefindState(int &stateNum, CString &stateName,
  */
 int CMultiGridDlg::CheckMultipleStates(CComboBox **comboArr, int *stateNums,
   CString *stateNames, CString descrip, int &numStates, int &camera, StateParams **states,
-  int *lowDose, int *magInds, CString *errStr)
+  int *lowDose, int *magInds, int &doApsForState, CString *errStr)
 {
   int retVal = 0, ind, jnd, numNon = 0, numLD = 0;
   StateParams *state;
   CString str;
+  std::set<int> statesWithAps;
   camera = -1;
   numStates = 0;
   for (ind = 0; ind < 4; ind++) {
@@ -2749,10 +2816,14 @@ int CMultiGridDlg::CheckMultipleStates(CComboBox **comboArr, int *stateNums,
         break;
       states[numStates] = state;
       lowDose[numStates++] = state->lowDose;
+      if (state->flags & STATEFLAG_SET_APERTURES)
+        statesWithAps.insert(stateNums[ind]);
     }
   }
-  if (!(numNon > 1 || (numNon && numLD) || (camera >= 0 && camera != state->camIndex)))
+  if (!(numNon > 1 || (numNon && numLD) || (camera >= 0 && camera != state->camIndex))) {
+    ResolveAperturesInStates(statesWithAps, "For " + descrip +", ", false, doApsForState);
     return 0;
+  }
   if (numNon > 1)
     str = "Only one non-Low Dose state can be selected for " + descrip;
   else if (numNon && numLD)
@@ -2776,7 +2847,8 @@ int CMultiGridDlg::CheckFinalStates(int &numStates, int &camera, CString *errStr
   StateParams *stateArr[4];
   int stateLowDose[4], stateMagInds[4];
   return CheckMultipleStates(comboArr, mParams.finalStateNums, mParams.finalStateNames,
-    "final acquisition", numStates, camera, stateArr, stateLowDose, stateMagInds, errStr);
+    "final acquisition", numStates, camera, stateArr, stateLowDose, stateMagInds, 
+    mParams.finalDoApsForState, errStr);
   return 0;
 }
 
@@ -2895,7 +2967,8 @@ int CMultiGridDlg::SetupMMMacquire(bool skipDlg)
 
   // Check the states
   if (CheckMultipleStates(comboArr, mParams.MMMstateNums, mParams.MMMstateNames,
-    "medium-mag maps", numStates, stateCamera, stateArr, stateLowDose, stateMagInds))
+    "medium-mag maps", numStates, stateCamera, stateArr, stateLowDose, stateMagInds,
+    mParams.MMMdoApsForState))
     return 1;
   if (numStates && !stateLowDose[0] && m_iMMMacquireType < 2) {
     AfxMessageBox("You selected medium mag map acquisition with a Low-Dose\n"

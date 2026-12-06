@@ -105,6 +105,8 @@ CMultiGridTasks::CMultiGridTasks()
     mParams.finalStateNums[i] = -1;
     mMontSetupConsetSizes[i] = 0;
   }
+  mParams.MMMdoApsForState = -1;
+  mParams.finalDoApsForState = -1;
   mParams.framesUnderSession = false;
   mParams.msVectorSource = 0;
   mPctStatMidCrit = 0.33f;
@@ -322,7 +324,7 @@ int CMultiGridTasks::LoadOrUnloadGrid(int slot, int taskParam)
   } else {
     err = mScope->UnloadCartridge(errStr);
   }
-  if (JEOLscope && err == 5 && mUnloadErrorOK > 0)
+  if (err == 5 && mUnloadErrorOK > 0)
     err = 0;
   if (err) {
     mStartedLongOp = false;
@@ -2556,9 +2558,17 @@ int CMultiGridTasks::StartGridRuns(int LMneedsLD, int MMMneedsLD, int finalNeeds
   }
 
   // Do final check for states
-  if (mParams.acquireLMMs && mParams.setLMMstate && CheckStatesInRange(
-    &mParams.LMMstateNum, &mParams.LMMstateName, 1, "grid mapping"))
-    return 1;
+  if (mParams.acquireLMMs && mParams.setLMMstate) {
+    if (CheckStatesInRange(&mParams.LMMstateNum, &mParams.LMMstateName, 1,
+      "grid mapping"))
+      return 1;
+    if (mParams.removeObjectiveAp || mParams.setCondenserAp) {
+      state = mStateArray->GetAt(mParams.LMMstateNum);
+      if (state->flags & STATEFLAG_SET_APERTURES)
+        PrintfToLog("The aperture settings in the dialog supercede the settings in the"
+          " state for grid mapping");
+    }
+  }
   if (mParams.acquireMMMs && CheckStatesInRange(mParams.MMMstateNums,
     mParams.MMMstateNames, 4, "medium-mag mapping"))
     return 1;
@@ -3447,6 +3457,7 @@ void CMultiGridTasks::DoNextSequenceAction(int resume)
   float dist, bestDist, avgFrac;
   CString errStr, str, label, str2, str3;
   int *stateNums = &mParams.MMMstateNums[0];
+  int doApsForState = mParams.MMMdoApsForState;
   StageMoveInfo moveInfo;
   int jcdIndex = mJcdIndsToRun[B3DMIN(mCurrentGrid, (int)mJcdIndsToRun.size() - 1)];
   JeolCartridgeData jcdInfo, jcd = mCartInfo->ElementAt(jcdIndex);
@@ -4050,7 +4061,8 @@ void CMultiGridTasks::DoNextSequenceAction(int resume)
     // Set state(s) for MM mapping
   case MGACT_LMM_STATE:
     RestoreState();
-    mNavHelper->SetSkipAperturesNextState(true);
+    if (mParams.removeObjectiveAp || mParams.setCondenserAp)
+      mNavHelper->SetSkipAperturesNextState(true);
     if (CStateDlg::DoSetImState(mParams.LMMstateNum, errStr)) {
       SEMMessageBox("Error trying to set LM state: " + errStr);
       StopMulGridSeq();
@@ -4062,15 +4074,20 @@ void CMultiGridTasks::DoNextSequenceAction(int resume)
     // Set state(s) for final acquire
   case MGACT_FINAL_STATE:
     stateNums = &mParams.finalStateNums[0];
+    doApsForState = mParams.finalDoApsForState;
     if (jcd.acqStateNums[0] >= 0 || jcd.acqStateNums[1] >= 0 || jcd.acqStateNums[2] >= 0
-      || jcd.acqStateNums[3] >= 0)
+      || jcd.acqStateNums[3] >= 0) {
       stateNums = &jcd.acqStateNums[0];
+      doApsForState = jcd.acqDoApsForState;
+    }
+
   case MGACT_MMM_STATE:   // Fall through to states for MMM
     err = 0;
     RestoreState();
     for (ind = 0; ind < 4; ind++) {
       if (stateNums[ind] >= 0) {
-        mNavHelper->SetSkipAperturesNextState(true);
+        if (doApsForState != stateNums[ind])
+          mNavHelper->SetSkipAperturesNextState(true);
         err = CStateDlg::DoSetImState(stateNums[ind], errStr);
         if (!err)
           mStateWasSet = true;
@@ -5580,6 +5597,7 @@ int CMultiGridTasks::GetCurrentGridID()
 #define MGDOC_ACQ_ST_NUM  "AcqStateNum"
 #define MGDOC_ACQ_ST_NAME  "AcqStateName"
 #define MGDOC_SEP_ACQ_ST  "SeparateAcqState"
+#define MGDOC_ACQ_ST_APS  "AcqDoApsForState"
 #define MGDOC_IS_ALIGNED  "LoadedIsAligned"
 #define MGDOC_FRAME_NUM   "LastFrameNumber"
 #define MGDOC_FP_PARAM  "FocusPosParams"
@@ -5749,6 +5767,8 @@ int CMultiGridTasks::SaveSessionFile(CString &errStr)
       // Write states
       if (jcd.separateState) {
         err += AdocSetInteger(MGDOC_GRID, sectInd, MGDOC_SEP_ACQ_ST, jcd.separateState);
+        err += AdocSetInteger(MGDOC_GRID, sectInd, MGDOC_ACQ_ST_APS, 
+          jcd.acqDoApsForState);
         for (ind = 0; ind < 4; ind++) {
           if (jcd.acqStateNums[ind] >= 0) {
             snprintf(keyBuf, 31, "%s%d", MGDOC_ACQ_ST_NUM, ind);
