@@ -508,6 +508,7 @@ CCameraController::CCameraController()
   mNextLDTrialDefocus = 0.;
   mTrialDefocusToRestore = EXTRA_NO_VALUE;
   mFEINoLiveAddedBinning = false;
+  mFalconWaitForFrames = 0;
 }
 
 // Clear anything that might be set externally, or was cleared in constructor and cleanup
@@ -3656,11 +3657,11 @@ void CCameraController::Capture(int inSet, bool retrying)
     conSet.alignFrames && !conSet.saveFrames && !conSet.useFrameAlign;
 
   // Set flag for immediate wait if aligning here or in IMOD
-  if (FCAM_ADVANCED(mParam) && conSet.alignFrames && weCanAlignFalcon &&
-    conSet.useFrameAlign > 0)
+  if ((FCAM_ADVANCED(mParam) && conSet.alignFrames && weCanAlignFalcon &&
+    conSet.useFrameAlign > 0) || mFalconWaitForFrames > 1)
     mTD.FEIacquireFlags |= PLUGFEI_WAIT_FOR_FRAMES;
   if (mSavingFalconFrames && mParam->FEItype == FALCON4_TYPE &&
-    mParam->falconVariant == FALCON4I_VARIANT)
+    mParam->falconVariant == FALCON4I_VARIANT && !mFalconWaitForFrames)
     mTD.FEIacquireFlags |= PLUGFEI_SKIP_FRAME_WAIT;
 
   // Falcon Early return

@@ -688,6 +688,7 @@ public:
   GetMember(bool, SomeDEcanReturnEarly);
   SetMember(float, NextLDTrialDefocus);
   GetSetMember(BOOL, FEINoLiveAddedBinning);
+  GetSetMember(int, FalconWaitForFrames);
   bool ThisDEcanReturnEarly(CameraParameters *param) { return mWinApp->mDEToolDlg.CanSaveFrames(param) &&
       mUseAPI2ForDE && (param->CamFlags & DE_CAN_RETURN_EARLY); };
 
@@ -1195,6 +1196,7 @@ public:
   std::map<INT64, float> mDeFPSmap; // Map of FPS values for DE cameras
   bool mSomeDEcanReturnEarly;     // Flag that at least one DE camera can do earky return
   BOOL mFEINoLiveAddedBinning;    // To skip the added binning in live mode
+  int mFalconWaitForFrames;       // 1 not to skip frame wait on next shot, 2 wait on shot
 
 public:
   void SetNonGatanPostActionTime(void);
