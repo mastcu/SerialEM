@@ -4742,8 +4742,8 @@
         </TR>
         <TR>
           <TD class="scriptcommand">SetLowDoseMode #</TD>
-          <TD>Turns low dose mode on for <b>#</b> nonzero or off for <b>#</b> 0; the previous state of low
-            dose is saved in <I>reportedValue1</I> as a 0 or 1.&nbsp; This value can be assigned
+          <TD>Turns Low Dose mode on for <b>#</b> nonzero or off for <b>#</b> 0; the previous state of Low
+            Dose is saved in <I>reportedValue1</I> as a 0 or 1.&nbsp; This value can be assigned
             to a variable at the end of the command.</TD>
         </TR>
         <TR>
@@ -4751,13 +4751,13 @@
           <TD>Sets variables so that the program is in the given Low Dose area without 
             making any changes on the microscope.&nbsp; This command will also turn on the 
             mode if it is off, but cannot be used after any area has been gone to.&nbsp; It 
-            can be used to recoevr from an abnormal termination if the program fails to 
+            can be used to recover from an abnormal termination if the program fails to 
             detect what area it was in when it ended, or if you answer No when it asks 
             whether to go to a particular area upon startup.&nbsp; Command added in 4.3, 23-Feb-26.</TD>
         </TR>
         <TR>
           <TD class="scriptcommand">ReportLowDose</TD>
-          <TD>Reports whether low dose is on or not and the current area, if it is defined.&nbsp;
+          <TD>Reports whether Low Dose is on or not and the current area, if it is defined.&nbsp;
             The number of the area (0 for V, etc.) is placed in <I>reportedValue2</I>.</TD>
         </TR>
         <TR>
@@ -4774,7 +4774,7 @@
         </TR>
         <TR>
           <TD class="scriptcommand">CopyLowDoseArea from area</TD>
-          <TD>Copies parameters of low dose area <b>from</b> to the given <b>area</b>, both of which must be 
+          <TD>Copies parameters of Low Dose area <b>from</b> to the given <b>area</b>, both of which must be 
             one of V, F, T, R, or S.&nbsp; The copying is the same as when one of the copy buttons is used
              in the Low Dose control panel.&nbsp; Low Dose must be on, <b>area</b> cannot be the same as
              <b>from</b>, and you cannot copy to the current area.&nbsp; The current area need not be set 
@@ -4795,10 +4795,13 @@
         <TR>
           <TD class="scriptcommand">SetLDContinuousUpdate #</TD>
           <TD>Turns &quot;Continuous update&quot; in the Low Dose panel on if <b>#</b> is
-            non-zero or off if <b>#</b> is 0.&nbsp; Continuous update is not active while any script
-            is running.&nbsp; If it is on, microscope parameter changes will have no effect on
+            non-zero or off if <b>#</b> is 0.&nbsp; Continuous update is not normally active while
+             any script is running.&nbsp; If it is on, microscope parameter changes generally will have no effect on
                Low Dose settings during a script, but when the script ends, changes will update
-               the current Low Dose area.</TD>
+               the current Low Dose area.&nbsp; However, changes will take effect if a script is
+            sleeping for at least 1 second.&nbsp; Thus, to have changes take effect sooner, e.g., before 
+            taking an image, add a command 'Delay 1 s'.
+          </TD>
         </TR>
         <TR>
           <TD class="scriptcommand">GetLowDoseAreaParams area var</TD>
@@ -4873,10 +4876,10 @@
         </TR>
         <TR>
           <TD class="scriptcommand">CurrentSettingsToLDArea area</TD>
-          <TD>Sets the parameters for low dose area given by <b>area</b>, which must be one of V, F, T, R, or S,
-              from the current microscope settings.&nbsp; It must be run while not in low dose
-              mode and after adjusting to scope state to the desired settings for the area.&nbsp;
-              It clears out the parameters for the area, enters low dose mode, and goes to the
+          <TD>Sets the parameters for Low Dose area given by <b>area</b>, which must be one of V, F, T, R, or S,
+              from the current microscope settings.&nbsp; It must be run while not in Low Dose
+              mode and after adjusting the scope state to the desired settings for the area.&nbsp;
+              It clears out the parameters for the area, enters Low Dose mode, and goes to the
               area so that it is assigned the current state.</TD>
         </TR>
         <TR>

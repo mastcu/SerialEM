@@ -223,6 +223,7 @@ public:
   GetMemberPtr(std::vector<COLORREF>, ImposedOutlineColors);
   GetMemberPtr(ShortVec, ImposedSolidMacros);
   GetMemberPtr(ShortVec, ImposedOutlineMacros);
+  GetMember(double, SleepTime);
   int TraverseHistory(int lineNum, int dir);
   CString GetLineInHistory(int lineNum);
   void SetStrHistory(int ind, CString str) { mStrHistory[ind] = str; };

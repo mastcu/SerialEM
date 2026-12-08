@@ -1985,9 +1985,10 @@ void CLowDoseDlg::ScopeUpdate(int magIndex, int spotSize, double intensity,
 
 bool CLowDoseDlg::DoingContinuousUpdate(int inSetArea)
 {
-  return (m_bContinuousUpdate && !mScope->GetChangingLDArea() && !mScope->GetClippingIS() &&
-    (!mWinApp->DoingTasks() || (mWinApp->mMacroProcessor->DoingMacro() &&
-      mWinApp->mMacroProcessor->IsLowDoseAreaSaved(inSetArea))) && inSetArea >= 0 &&
+  return (m_bContinuousUpdate && !mScope->GetChangingLDArea() && !mScope->GetClippingIS()
+    && (!mWinApp->DoingTasks() || (mWinApp->mMacroProcessor->DoingMacro() &&
+      (mWinApp->mMacroProcessor->IsLowDoseAreaSaved(inSetArea) || 
+        mWinApp->mMacroProcessor->GetSleepTime() >= 1000))) && inSetArea >= 0 &&
     !(JEOLscope && mScope->GetHasOmegaFilter() && mScope->mJeolSD.spectroscopy));
 }
 
