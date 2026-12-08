@@ -331,11 +331,11 @@ NAVIGATOR MENUS
   File
 A
 C
-L
 M
 S
 I
 P
+R
 
   Options
 A
@@ -383,7 +383,7 @@ U
 IMAGING STATE MENUS
   File
 A
-L
+R
 S
 
   View

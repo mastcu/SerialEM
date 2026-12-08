@@ -811,10 +811,10 @@ BEGIN
     BEGIN
         MENUITEM "&Save",                       ID_SAVE_NAV_FILE
         MENUITEM "Save &As...",                 ID_SAVEAS_NAV_FILE
-        MENUITEM "&Load...",                    ID_LOAD_NAV_FILE
+        MENUITEM "&Read...",                    ID_LOAD_NAV_FILE
         MENUITEM "&Merge File...",              ID_NAVIGATOR_MERGEFILE
         MENUITEM SEPARATOR
-        MENUITEM "&Import File..",              ID_FILE_IMPORTFILE
+        MENUITEM "&Import File...",             ID_FILE_IMPORTFILE
         MENUITEM "Im&port && Merge...",         ID_FILE_IMPORTMERGE
         MENUITEM SEPARATOR
         MENUITEM "&Close",                      ID_NAVIGATOR_CLOSE
@@ -883,7 +883,7 @@ BEGIN
     BEGIN
         MENUITEM "&Save",                       ID_STATEMENU_SAVE
         MENUITEM "S&ave As...",                 ID_STATEMENU_SAVEAS
-        MENUITEM "&Load...",                    ID_STATEMENU_LOAD
+        MENUITEM "&Read...",                    ID_STATEMENU_LOAD
     END
     POPUP "View"
     BEGIN

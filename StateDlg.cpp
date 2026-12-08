@@ -157,6 +157,7 @@ BOOL CStateDlg::OnInitDialog()
   SetupUnitsToAdd(sIdTable, sLeftTable, sTopTable, mNumInPanel, mPanelStart,
     -2 * clientRect.Height() / 4);
   UpdateHiding();
+  UpdateTitleLine();
 
   mInitialized = true;
   //UpdateData(false);
@@ -206,6 +207,7 @@ void CStateDlg::OnSize(UINT nType, int cx, int cy)
 
   newX = cx - mNameBorderX;
   m_editName.SetWindowPos(NULL, 0, 0, newX, mNameHeight, SWP_NOZORDER | SWP_NOMOVE);
+  UpdateTitleLine();
   mWinApp->RestoreViewFocus();
 }
 
@@ -347,6 +349,7 @@ void CStateDlg::OnSaveImagingStatesAs()
   mWinApp->mDocWnd->SetCurStatesPath(filename);
   mWinApp->mDocWnd->SetStatesBackedUp(false);
   mWinApp->AppendToLog("Current imaging states file is now " + filename);
+  UpdateTitleLine();
 }
 
 void CStateDlg::OnUpdateSaveImagingStatesAs(CCmdUI *pCmdUI)
@@ -383,6 +386,7 @@ void CStateDlg::OnLoadImagingStates()
   if (mWinApp->mDocWnd->GetTextFileName(true, true, filename, NULL, &path))
     return;
   mHelper->LoadStatesFile(filename, saveCurrent);
+  UpdateTitleLine();
 }
 
 
@@ -391,6 +395,26 @@ void CStateDlg::OnUpdateLoadImagingStates(CCmdUI *pCmdUI)
   pCmdUI->Enable(!mWinApp->DoingTasks());
 }
 
+// Keep the window title updated with a truncated filename
+void CStateDlg::UpdateTitleLine()
+{
+  float scaling;
+  int maxWidth;
+  CString filename = mWinApp->mDocWnd->GetCurStatesPath();
+  CString str;
+  CDC *pDC = m_listViewer.GetDC();
+
+  // Stragely, this comes out with a similar and adequate margin to the right with all 
+  // DPIs even with the fraction of 1.0
+  maxWidth = mWinApp->MaxSizeAndTextExtentScaling(&m_listViewer, 1.0f, scaling);
+  str = "Imaging States - " + filename;
+  while (scaling * (pDC->GetTextExtent(str)).cx > maxWidth && filename.GetLength() > 5) {
+    filename = filename.Mid(1);
+    str = "Imaging States - ..." + filename;
+  }
+  SetWindowText(str);
+  m_listViewer.ReleaseDC(pDC);
+}
 
 void CStateDlg::OnShowIndexes()
 {

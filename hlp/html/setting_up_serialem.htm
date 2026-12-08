@@ -330,15 +330,17 @@
           set the property 'CtfplotterPath' with the path to the executables.<br />`
         </li>
       </ul>
-    <P><a name="pluginVersions"><i><b>Versions of the DigitalMicrograph Plugin and Compatibility with Leginon</b></i></a>.&nbsp;
-      The version number on the SEMCCD plugin does not need to match the GMS version
-      exactly; the versions provided in the package are compatible with the full range
+    <P><a name="pluginVersions"><i><b>Versions of the DigitalMicrograph Plugin and Compatibility with Leginon</b></i></a>.&nbsp; 
+      The version number on the SEMCCD plugin does not need to match the GMS version 
+      exactly; the versions provided in the package are compatible with a range
       of GMS versions.&nbsp; Specifically, the 32-bit version built with GMS 2.30
       works with GMS 2.31 and 2.32; the 64-bit version built with GMS 2.31 works with
-      GMS 2.32 and GMS 3.0 - 3.2</P>
+      GMS 2.32 and GMS 3.0 - 3.2.&nbsp; However, current versions of GMS (since GMS 
+      3.5) give a warning on DM startup when the plugin is built with an old GMS 
+      version; thus there is a new plugin for each version of GMS past that point.</P>
     <P>Leginon uses the SerialEM plugin for communicating with K2/K3 cameras.&nbsp;
       However, it is generally compatible with any plugins
-      distributed in SerialEM 3.7 or 3.8, because it does not rely on the newest
+      distributed with SerialEM, because it does not rely on the newest
       features in these plugins.&nbsp; New versions of the plugin are always backwards
       compatible; i.e., they will work with older versions of connecting software
       (SerialEM or Leginon) that are unaware of new features.&nbsp; SerialEM, however,
@@ -346,7 +348,8 @@
       plugin version that it is distributed with.&nbsp; Thus, if both SerialEM and
       Leginon are on the system, there should only be one version of the plugin, and
       it should be the version distributed with SerialEM.&nbsp; The SerialEM installer
-      will remove any existing plugins from </P>
+      will remove any existing plugins from both C:\Program Files\Gatan\Plugins and 
+      C:\ProgramData\Gatan\Plugins.</P>
       <P style="Z-INDEX: 0">
         <a name="runningInstaller"><i><b>Running the Installer.</b></i></a>&nbsp;
         For initial installation or upgrading to a new version, simply click on
@@ -1429,23 +1432,63 @@
         which case your choices are limited.</li>
       </ul>
       <p>
-      <a name="DEdetails"><i><b>For a Direct Electron direct detection camera</b></i></a>, particularly if you are
-      upgrading from a version before SerialEM 3.4, note these
-      points:</p>
+      <a name="DEdetails"><i><b>For a Direct Electron direct detection camera</b></i></a>, 
+        the best source of properties is the
+        <a href="https://github.com/directelectron/serialem">Direct Electron github page</a>. 
+        Here are some older
+      points and information about API1 vs. API2:</p>
     <ul>
-      <li>The camera name no longer defines the camera type but has to match the name in
-        the server configuration file.&nbsp; Thus, you can set the camera property
-        &#39;Name&#39; differently from &#39;DE12&#39; if you change the name in the server as well.</li>
-      <li>Insertion and retraction are now properly managed by main camera module.&nbsp;
-        The camera property &#39;Retractable&#39; should be set to 1.&nbsp; The camera has a
+      <li>DE transitioned to a new programming interface called API2 between server 
+        version 2.5.17 and 2.7.3.&nbsp; Specifically,</li>
+      <ul>
+         <li>Before 2.5.17, API1 must be used</li> 
+        <li>From 2.5.17 through 2.7.3, both APIs are supported but it is recommended to use 
+        API2 if possible</li>
+        <li>For 2.7.4 onward, API2 must be used.</li>
+           </ul>
+      To connect with API1 the required default properties are<br />
+      &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+      UseAPI2ForDE 0 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; (general property)<br />
+      &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+      DECameraReadPort 48880&nbsp;&nbsp;&nbsp;&nbsp; (camera property)<br />
+      &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+      DECameraWritePort  48879&nbsp;&nbsp;&nbsp;&nbsp; (camera property)<br />
+       To connect with API2 the required default properties 
+        are<br />
+      &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+      UseAPI2ForDE 1 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; (general property, actually optional but should not be 0)<br &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+      DECameraReadPort 13240&nbsp;&nbsp;&nbsp;&nbsp; (camera property)<br />
+        With either API1 or API2, the IP address can be 127.0.0.1 when SerialEM is running on the DE server.
+      
+      </li>
+      <li>There are specific DLLs for running with each API, available in the 
+        DE-API1 and DE-API2 folders of the installation package.&nbsp; The installer 
+        should take care of copying the correct ones after you tell it which API you 
+        want to use.&nbsp; If you need to switch between API1 and API2:
+     I2:
+     <ul>
+         <li>To switch from API1 to API2, comment out UseAPI2ForDE, change DECameraReadPort 
+           from 48880 to 13240, and copy DEcamAP2Plugin.dll
+           and DE.Win32.dll or DE.Win64.dll from the DE-API2 folder to the SerialEM executable folder.
+         </li> 
+        <li>To switch from API2 to API1, reinstate 'UseAPI2ForDE 0', change DECameraReadPort 
+          from 13240 to 48880, and copy DEcamAP1Plugin.dll
+           and DE.Win32.dll or DE.Win64.dll from the DE-API1 folder to the SerialEM executable folder.</li>
+       <li>Whenever changing APIs, restart the DE server before restarting SerialEM.</li>
+           </ul>
+ 
+
+      </li>
+      <li>The camera name has to match the name in the server configuration file.&nbsp;</li>
+      <li>The camera property &#39;Retractable&#39; should be set to 1.&nbsp; The camera has a
         good idea of when insertion and retraction are done, so the &#39;InsertionDelay&#39; and
         &#39;RetractionDelay&#39; properties can be set much lower, to 1 or 2 seconds.</li>
       <li>If you have the survey sensor defined as another camera in the properties
         file, add&nbsp; &#39;SamePhysicalCamera #&#39; to its camera properties, where &#39;#&#39; is
         the camera parameter set number of the main sensor.</li>
-      <li>If you have a Gatan camera below the DE12 and it needs to be inserted in order
-        for the blanking to work right, add &#39;AlsoInsertCamera #&#39; to the camera
-        properties for the DE12 (and for the survey camera if that is configured too),
+      <li>If you have a Gatan camera below the DE camera and it needs to be inserted in 
+        order for the blanking to work right, add &#39;AlsoInsertCamera #&#39; to the camera 
+        properties for the DE camera (and for the survey camera if that is configured too),
         where # is the camera parameter set number of the Gatan camera.</li>
       <li>It is a good idea to set the general property &#39;DEProtectionCoverDelay&#39; to the
         recommended value (possibly 800), so that one user&#39;s changes do not propagate to
@@ -4547,8 +4590,7 @@ Device Settings:
         to be obtained from Max Otten at Thermo/FEI. (The wrong version will do bad things
         like disable the HT until the computer is rebooted.)</P>
     <P>&nbsp;</P>
-    <P><A name="package_files"></A><B>Files in the SerialEM Install Package</B></P>
-    <P>The SerialEM_4-1-x.exe package will create a subfolder SerialEM_4-1-x under
+    <P><A name="package_files"></A><B>Files in the SerialEM Install Package</B></PThe SerialEM_4-1-x.exe package will create a subfolder SerialEM_4-1-x under
       C:\Program Files\SerialEM with the following files (not all included in a 64-bit
       SerialEM package).&nbsp; The &#39;Microsoft.VC140&#39; folder and all of the DLL&#39;s above
       that line below are required for SerialEM to run.</P>
@@ -4556,6 +4598,10 @@ Device Settings:
         <tr>
           <td class="style2">
             SerialEM.DontRunHere.bin</td>
+          <td class="style2">
+            &nbsp;</td>
+          <td class="style2">
+            &nbsp;</td>
           <td class="style3">
             The SerialEM executable, which is renamed to SerialEM.exe for use.&nbsp; It will
             not run in this folder unless multiple scope plugins are removed.</td>
@@ -4563,90 +4609,150 @@ Device Settings:
         <tr>
           <td class="style2">
             libifft-MKL.dll</td>
+          <td class="style2">
+            &nbsp;</td>
+          <td class="style2">
+            &nbsp;</td>
           <td class="style3">
             FFT library incorporating Intel Math Kernel Library FFT routines</td>
         </tr>
         <tr>
           <td class="style2">
             libctffind.dll</td>
+          <td class="style2">
+            &nbsp;</td>
+          <td class="style2">
+            &nbsp;</td>
           <td class="style3">
             Library based on Ctffind4, compiled in IMOD for better performance</td>
         </tr>
         <tr>
           <td class="style2">
             libmmd.dll</td>
+          <td class="style2">
+            &nbsp;</td>
+          <td class="style2">
+            &nbsp;</td>
           <td class="style3">
             Intel math libary</td>
         </tr>
         <tr>
           <td class="style2">
             libiomp5md.dll</td>
+          <td class="style2">
+            &nbsp;</td>
+          <td class="style2">
+            &nbsp;</td>
           <td class="style3">
             Intel OpenMP library</td>
         </tr>
         <tr>
           <td class="style2">
             svml_dispmd.dll</td>
+          <td class="style2">
+            &nbsp;</td>
+          <td class="style2">
+            &nbsp;</td>
           <td class="style3">
             Intel library needed by ctfplotter and shrmemframe</td>
         </tr>
         <tr>
           <td class="style2">
             hdf5.dll</td>
+          <td class="style2">
+            &nbsp;</td>
+          <td class="style2">
+            &nbsp;</td>
           <td class="style3">
             Library for HD5 files</td>
         </tr>
         <tr>
           <td class="style2">
             imodzlib1.dll</td>
+          <td class="style2">
+            &nbsp;</td>
+          <td class="style2">
+            &nbsp;</td>
           <td class="style3">
             Library needed by hdf5.dll</td>
         </tr>
         <tr>
           <td class="style2">
             Microsoft.VC140</td>
+          <td class="style2">
+            &nbsp;</td>
+          <td class="style2">
+            &nbsp;</td>
           <td class="style3">
             Folder with DLL&#39;s for running the program compiled with Visual Studio 2015</td>
         </tr>
         <tr>
           <td class="style2">
             SerialEM.chm</td>
+          <td class="style2">
+            &nbsp;</td>
+          <td class="style2">
+            &nbsp;</td>
           <td class="style3">
             The help file</td>
         </tr>
         <tr>
           <td class="style2">
             ctfplotter.exe</td>
+          <td class="style2">
+            &nbsp;</td>
+          <td class="style2">
+            &nbsp;</td>
           <td class="style3">
             Ctf fitting program from IMOD</td>
         </tr>
         <tr>
           <td class="style2">
             ctfplotter.adoc</td>
+          <td class="style2">
+            &nbsp;</td>
+          <td class="style2">
+            &nbsp;</td>
           <td class="style3">
             Options file for this version of Ctfplotter</td>
         </tr>
         <tr>
           <td class="style2">
             svml_dispmd.dll</td>
+          <td class="style2">
+            &nbsp;</td>
+          <td class="style2">
+            &nbsp;</td>
           <td class="style3">
             Intel library needed by Ctfplotter</td>
         </tr>
         <tr>
           <td class="style2">
             FEIScopePlugin.dll</td>
+          <td class="style2">
+            &nbsp;</td>
+          <td class="style2">
+            &nbsp;</td>
           <td class="style3">
             A plugin for communicating with a Thermo/FEI microscope locally or remotely</td>
         </tr>
         <tr>
           <td class="style2">
             FEI-SEMserver.exe</td>
+          <td class="style2">
+            &nbsp;</td>
+          <td class="style2">
+            &nbsp;</td>
           <td class="style3">
             A server that is copied to a remote Thermo/FEI microscope computer and run there</td>
         </tr>
         <tr>
           <td class="style2">
             FEI-SEMserver-Win2K.exe</td>
+          <td class="style2">
+            &nbsp;</td>
+          <td class="style2">
+            &nbsp;</td>
           <td class="style3">
             A server version that will run on Windows 2000 and may be needed for some scopes 
             on Windows XP before SP3.</td>
@@ -4654,6 +4760,10 @@ Device Settings:
         <tr>
           <td class="style2">
             SEM-AutoIT.exe</td>
+          <td class="style2">
+            &nbsp;</td>
+          <td class="style2">
+            &nbsp;</td>
           <td class="style3">
             A compiled AutoIT script for controlling apertures on Thermo/FEI scopes running 
             Windows 7 or 10 where built UI automation does not work</td>
@@ -4661,18 +4771,30 @@ Device Settings:
         <tr>
           <td class="style2">
             JeolScopePlugin.dll</td>
+          <td class="style2">
+            &nbsp;</td>
+          <td class="style2">
+            &nbsp;</td>
           <td class="style3">
             A plugin for communicating with a JEOL microscope</td>
         </tr>
         <tr>
           <td class="style2">
             HitachiPlugin.dll</td>
+          <td class="style2">
+            &nbsp;</td>
+          <td class="style2">
+            &nbsp;</td>
           <td class="style3">
             A plugin for communicating with a Hitachi HT7700/HT7800 microscope</td>
         </tr>
         <tr>
           <td class="style2">
             ShMemSEMserver.exe</td>
+          <td class="style2">
+            &nbsp;</td>
+          <td class="style2">
+            &nbsp;</td>
           <td class="style3">
             A server for shared memory values that is copied to the HT7700 /HT7800 computer when
             running on another computer</td>
@@ -4680,60 +4802,100 @@ Device Settings:
         <tr>
           <td class="style2">
             SerialEMCCD.dll</td>
+          <td class="style2">
+            &nbsp;</td>
+          <td class="style2">
+            &nbsp;</td>
           <td class="style3">
             The plugin to DigitalMicrograph for GMS 1.x</td>
         </tr>
         <tr>
           <td class="style2">
             SEMCCD-GMS2.0-32.dll</td>
+          <td class="style2">
+            &nbsp;</td>
+          <td class="style2">
+            &nbsp;</td>
           <td class="style3">
             The plugin to DigitalMicrograph for 32-bit GMS 2.0 - 2.2</td>
         </tr>
         <tr>
           <td class="style2">
             SEMCCD-GMS2.3-32.dll</td>
+          <td class="style2">
+            &nbsp;</td>
+          <td class="style2">
+            &nbsp;</td>
           <td class="style3">
             The plugin to DigitalMicrograph for 32-bit GMS 2.3 and above</td>
         </tr>
         <tr>
           <td class="style2">
             SEMCCD-GMS2.31-64.dll</td>
+          <td class="style2">
+            &nbsp;</td>
+          <td class="style2">
+            &nbsp;</td>
           <td class="style3">
             The plugin to DigitalMicrograph for 64-bit GMS 2.31 - 3.2</td>
         </tr>
         <tr>
           <td class="style2">
             SEMCCD-GMS3.01-64.dll</td>
+          <td class="style2">
+            &nbsp;</td>
+          <td class="style2">
+            &nbsp;</td>
           <td class="style3">
             The plugin to DigitalMicrograph for GMS 3.01 - 3.30</td>
         </tr>
         <tr>
           <td class="style2">
             SEMCCD-GMS3.31-64.dll</td>
+          <td class="style2">
+            &nbsp;</td>
+          <td class="style2">
+            &nbsp;</td>
           <td class="style3">
             The plugin to DigitalMicrograph for GMS 3.31 - 3.3x</td>
         </tr>
         <tr>
           <td class="style2">
             SEMCCD-GMS3.42-64.dll</td>
+          <td class="style2">
+            &nbsp;</td>
+          <td class="style2">
+            &nbsp;</td>
           <td class="style3">
             The plugin to DigitalMicrograph for GMS 3.4</td>
         </tr>
         <tr>
           <td class="style2">
             SEMCCD-GMS3.50-64.dll</td>
+          <td class="style2">
+            &nbsp;</td>
+          <td class="style2">
+            &nbsp;</td>
           <td class="style3">
             The plugin to DigitalMicrograph for GMS 3.5</td>
         </tr>
         <tr>
           <td class="style2">
             SEMCCD-GMS3.60-64.dll</td>
+          <td class="style2">
+            &nbsp;</td>
+          <td class="style2">
+            &nbsp;</td>
           <td class="style3">
             The plugin to DigitalMicrograph for GMS 3.6.0 and 3.6.1</td>
         </tr>
         <tr>
           <td class="style2">
             SEMCCD-GMS3.62-64.dll</td>
+          <td class="style2">
+            &nbsp;</td>
+          <td class="style2">
+            &nbsp;</td>
           <td class="style3">
             The plugin to DigitalMicrograph for GMS 3.6.2 
             and higher</td>
@@ -4741,24 +4903,40 @@ Device Settings:
         <tr>
           <td class="style2">
             SerialEMCCDps.dll</td>
+          <td class="style2">
+            &nbsp;</td>
+          <td class="style2">
+            &nbsp;</td>
           <td class="style3">
             A&nbsp;DLL for communicating with the plugin for GMS 1.x</td>
         </tr>
         <tr>
           <td class="style2">
             SEMCCDps-GMS2-32.dll</td>
+          <td class="style2">
+            &nbsp;</td>
+          <td class="style2">
+            &nbsp;</td>
           <td class="style3">
             A&nbsp;DLL for communicating with the plugin for both 32-bit and 64-bit GMS 2-3</td>
         </tr>
         <tr>
           <td class="style2">
             SEMCCDps-GMS2-64.dll</td>
+          <td class="style2">
+            &nbsp;</td>
+          <td class="style2">
+            &nbsp;</td>
           <td class="style3">
             A&nbsp;DLL for communicating with the plugin for 64-bit GMS 2-3</td>
         </tr>
         <tr>
           <td class="style2">
             Shrmemframe</td>
+          <td class="style2">
+            &nbsp;</td>
+          <td class="style2">
+            &nbsp;</td>
           <td class="style3">
             A folder with shrmemframe.exe and additional Microsoft libraries that only it 
             needs.&nbsp; This is a program that the plugin to 64-bit DM uses for frame 
@@ -4767,6 +4945,10 @@ Device Settings:
         <tr>
           <td class="style2">
             FrameGPU4.dll</td>
+          <td class="style2">
+            &nbsp;</td>
+          <td class="style2">
+            &nbsp;</td>
           <td class="style3">
             A DLL for using the GPU of an NVIDIA card for doing frame alignment in the
             plugin to DM or in SerialEM itself, built with CUDA 4</td>
@@ -4774,6 +4956,10 @@ Device Settings:
         <tr>
           <td class="style2">
             FrameGPU6.dll</td>
+          <td class="style2">
+            &nbsp;</td>
+          <td class="style2">
+            &nbsp;</td>
           <td class="style3">
             A DLL for using&nbsp; the GPU of an NVIDIA card for doing frame alignment in the 
             plugin to DM or in SerialEM itself, built with CUDA 6</td>
@@ -4781,6 +4967,10 @@ Device Settings:
         <tr>
           <td class="style2">
             FrameGPU8.dll</td>
+          <td class="style2">
+            &nbsp;</td>
+          <td class="style2">
+            &nbsp;</td>
           <td class="style3">
             A DLL for using&nbsp; the GPU of an NVIDIA card for doing frame alignment in the
             plugin to DM or in SerialEM itself, built with CUDA 8</td>
@@ -4788,54 +4978,90 @@ Device Settings:
         <tr>
           <td class="style2">
             register-GMS1.bat</td>
+          <td class="style2">
+            &nbsp;</td>
+          <td class="style2">
+            &nbsp;</td>
           <td class="style3">
             A batch file for copying the plugin and registering both DLL's for GMS 1.x</td>
         </tr>
         <tr>
           <td class="style2">
             register-GMS2-32.bat</td>
+          <td class="style2">
+            &nbsp;</td>
+          <td class="style2">
+            &nbsp;</td>
           <td class="style3">
             A batch file for copying the plugin and registering both&nbsp;DLL's&nbsp;for 32-bit GMS 2-3</td>
         </tr>
         <tr>
           <td class="style2">
             register-GMS2-64.bat</td>
+          <td class="style2">
+            &nbsp;</td>
+          <td class="style2">
+            &nbsp;</td>
           <td class="style3">
             A batch file for copying the plugin and registering two or three&nbsp;DLL's&nbsp;for 64-bit GMS 2-3</td>
         </tr>
         <tr>
           <td class="style2">
             b3dregsvr32.exe</td>
+          <td class="style2">
+            &nbsp;</td>
+          <td class="style2">
+            &nbsp;</td>
           <td class="style3">
             Program run by the batch file for registering the plugin for 32-bit and 64-bit GMS 2-3</td>
         </tr>
         <tr>
           <td class="style2">
             b3dregsvr64.exe</td>
+          <td class="style2">
+            &nbsp;</td>
+          <td class="style2">
+            &nbsp;</td>
           <td class="style3">
             Program run by the batch file for registering the plugin for 64-bit GMS 2-3</td>
         </tr>
         <tr>
           <td class="style2">
             FocusRamper.exe</td>
+          <td class="style2">
+            &nbsp;</td>
+          <td class="style2">
+            &nbsp;</td>
           <td class="style3">
             A COM executable for doing dynamic focus on a Thermo/FEI scope</td>
         </tr>
         <tr>
           <td class="style2">
             register-Ramper.bat</td>
+          <td class="style2">
+            &nbsp;</td>
+          <td class="style2">
+            &nbsp;</td>
           <td class="style3">
             A batch file for registering the FocusRamper on a remote microscope</td>
         </tr>
         <tr>
           <td class="style2">
             JeolCamPlugin.dll</td>
+          <td class="style2">
+            &nbsp;</td>
+          <td class="style2">
+            &nbsp;</td>
           <td class="style3">
             A plugin for accessing a JEOL camera or JEOL STEM signals on some scopes</td>
         </tr>
         <tr>
           <td class="style2">
             JEOL-SEMCamServer32.exe</td>
+          <td class="style2">
+            &nbsp;</td>
+          <td class="style2">
+            &nbsp;</td>
           <td class="style3">
             A server that is copied to a remote JEOL PC for accessing JEOL camera or STEM
             signals</td>
@@ -4843,24 +5069,40 @@ Device Settings:
         <tr>
           <td class="style2">
             JEOL-SEMCamServer64.exe</td>
+          <td class="style2">
+            &nbsp;</td>
+          <td class="style2">
+            &nbsp;</td>
           <td class="style3">
             A camera server that is copied to a remote JEOL PC running 64-bit JEOL software</td>
         </tr>
         <tr>
           <td class="style2">
             TietzPlugin.dll</td>
+          <td class="style2">
+            &nbsp;</td>
+          <td class="style2">
+            &nbsp;</td>
           <td class="style3">
             A plugin for accessing Tietz (TVIPS) cameras</td>
         </tr>
         <tr>
           <td class="style2">
             Tietz-SEMServer.exe</td>
+          <td class="style2">
+            &nbsp;</td>
+          <td class="style2">
+            &nbsp;</td>
           <td class="style3">
             A camera server that is copied to a remote PC running a Tietz camera</td>
         </tr>
         <tr>
           <td class="style2">
-            DE-API1/DEcamAP1Plugin.dll</td>
+            DE-API1/DEcamAPI1Plugin.dll</td>
+          <td class="style2">
+            &nbsp;</td>
+          <td class="style2">
+            &nbsp;</td>
           <td class="style3">
             A simple wrapper plugin for accessing Direct Electron cameras without linking
             the DE DLL into SerialEM, supporting both API1 and API2 (for DE server versions 
@@ -4869,13 +5111,21 @@ Device Settings:
         <tr>
           <td class="auto-style1">
             DE-API1/DE.Win32.dll or DE.Win64.dll</td>
+          <td class="auto-style1">
+            &nbsp;</td>
+          <td class="auto-style1">
+            &nbsp;</td>
           <td class="auto-style2">
             A DLL from Direct Electron for connecting with the DE server from SDK 5.0 that 
             supports both APIs</td>
         </tr>
         <tr>
           <td class="style2">
-            DE-API2/DEcamAP1Plugin.dll</td>
+            DE-API2/DEcamAPI2Plugin.dll</td>
+          <td class="style2">
+            &nbsp;</td>
+          <td class="style2">
+            &nbsp;</td>
           <td class="style3">
             A simple wrapper plugin for accessing Direct Electron cameras with API2 only 
             (for DE server 2.5.17 or higher)</td>
@@ -4883,6 +5133,10 @@ Device Settings:
         <tr>
           <td class="auto-style1">
             DE-API2/DE.Win32.dll or DE.Win64.dll</td>
+          <td class="auto-style1">
+            &nbsp;</td>
+          <td class="auto-style1">
+            &nbsp;</td>
           <td class="auto-style2">
             A DLL from Direct Electron for connecting with the DE server from a later SDK 
             that supports only API2</td>
@@ -4890,6 +5144,10 @@ Device Settings:
         <tr>
           <td class="style2">
             INSTALL.bat</td>
+          <td class="style2">
+            &nbsp;</td>
+          <td class="style2">
+            &nbsp;</td>
           <td class="style3">
             A batch file for copying appropriate files to the folder above and registering
             needed items</td>
@@ -4897,6 +5155,10 @@ Device Settings:
         <tr>
           <td class="style2">
             SerialEM_Snapshot.txt</td>
+          <td class="style2">
+            &nbsp;</td>
+          <td class="style2">
+            &nbsp;</td>
           <td class="style3">
             Guenter Resch's script for collecting a snapshot of the SerialEM installation 
             and configuration</td>
@@ -4904,6 +5166,10 @@ Device Settings:
         <tr>
           <td class="style2">
             Copyright.txt</td>
+          <td class="style2">
+            &nbsp;</td>
+          <td class="style2">
+            &nbsp;</td>
           <td class="style3">
             Describes the MIT-style license covering SerialEM and the copyright and license
             terms for associated components</td>
@@ -4911,31 +5177,62 @@ Device Settings:
         <tr>
           <td class="style13">
             GPL.txt</td>
+          <td class="style13">
+            &nbsp;</td>
+          <td class="style13">
+            &nbsp;</td>
           <td class="style14">
             GPL license covering the SerialEMCCD plugin to DM and Ctfplotter</td>
         </tr>
         <tr>
           <td class="style2">
             LGPL.txt</td>
+          <td class="style2">
+            &nbsp;</td>
+          <td class="style2">
+            &nbsp;</td>
           <td class="style3">
-            LGPL license covering libcfshr, libiimod, libimod, and libifft libraries
+            LGPL license covering libcfshr, libiimod, libimod, 
+            libwarp, and libifft libraries
             from IMOD</td>
         </tr>
         <tr>
           <td class="style2">
             Mini-XML.txt</td>
+          <td class="style2">
+            &nbsp;</td>
+          <td class="style2">
+            &nbsp;</td>
           <td class="style3">
             License covering the libimxml library from IMOD</td>
         </tr>
         <tr>
           <td class="style2">
             Janelia.txt</td>
+          <td class="style2">
+            &nbsp;</td>
+          <td class="style2">
+            &nbsp;</td>
           <td class="style3">
             License covering the libctffind library from IMOD</td>
         </tr>
         <tr>
           <td class="style2">
+            hull.txt</td>
+          <td class="style2">
+            &nbsp;</td>
+          <td class="style2">
+            &nbsp;</td>
+          <td class="style3">
+            License covering Ken Clarkson's 'hull' program, incorporated into libwarp</td>
+        </tr>
+        <tr>
+          <td class="style2">
             HDF5.txt</td>
+          <td class="style2">
+            &nbsp;</td>
+          <td class="style2">
+            &nbsp;</td>
           <td class="style3">
             License covering the HDF5 library</td>
         </tr>
