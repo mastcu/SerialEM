@@ -53,6 +53,7 @@ public:
   double mISX;
   double mISY;
   float mExposure;
+  float mExpForDoseRate;
   int mK2ReadMode;
   float mBacklashX, mBacklashY;
   double mTimeStamp;

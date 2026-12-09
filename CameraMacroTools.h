@@ -120,6 +120,7 @@ public:
   void DoUserStop(void);
   afx_msg void OnButSetupCam();
   afx_msg void OnButVFTR(UINT nID);
+  bool IsMulgridResumeOnAndEnabled();
 };
 
 //{{AFX_INSERT_LOCATION}}

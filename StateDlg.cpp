@@ -157,6 +157,7 @@ BOOL CStateDlg::OnInitDialog()
   SetupUnitsToAdd(sIdTable, sLeftTable, sTopTable, mNumInPanel, mPanelStart,
     -2 * clientRect.Height() / 4);
   UpdateHiding();
+  UpdateTitleLine();
 
   mInitialized = true;
   //UpdateData(false);
@@ -206,6 +207,7 @@ void CStateDlg::OnSize(UINT nType, int cx, int cy)
 
   newX = cx - mNameBorderX;
   m_editName.SetWindowPos(NULL, 0, 0, newX, mNameHeight, SWP_NOZORDER | SWP_NOMOVE);
+  UpdateTitleLine();
   mWinApp->RestoreViewFocus();
 }
 
@@ -347,6 +349,7 @@ void CStateDlg::OnSaveImagingStatesAs()
   mWinApp->mDocWnd->SetCurStatesPath(filename);
   mWinApp->mDocWnd->SetStatesBackedUp(false);
   mWinApp->AppendToLog("Current imaging states file is now " + filename);
+  UpdateTitleLine();
 }
 
 void CStateDlg::OnUpdateSaveImagingStatesAs(CCmdUI *pCmdUI)
@@ -383,6 +386,7 @@ void CStateDlg::OnLoadImagingStates()
   if (mWinApp->mDocWnd->GetTextFileName(true, true, filename, NULL, &path))
     return;
   mHelper->LoadStatesFile(filename, saveCurrent);
+  UpdateTitleLine();
 }
 
 
@@ -391,6 +395,26 @@ void CStateDlg::OnUpdateLoadImagingStates(CCmdUI *pCmdUI)
   pCmdUI->Enable(!mWinApp->DoingTasks());
 }
 
+// Keep the window title updated with a truncated filename
+void CStateDlg::UpdateTitleLine()
+{
+  float scaling;
+  int maxWidth;
+  CString filename = mWinApp->mDocWnd->GetCurStatesPath();
+  CString str;
+  CDC *pDC = m_listViewer.GetDC();
+
+  // Stragely, this comes out with a similar and adequate margin to the right with all 
+  // DPIs even with the fraction of 1.0
+  maxWidth = mWinApp->MaxSizeAndTextExtentScaling(&m_listViewer, 1.0f, scaling);
+  str = "Imaging States - " + filename;
+  while (scaling * (pDC->GetTextExtent(str)).cx > maxWidth && filename.GetLength() > 5) {
+    filename = filename.Mid(1);
+    str = "Imaging States - ..." + filename;
+  }
+  SetWindowText(str);
+  m_listViewer.ReleaseDC(pDC);
+}
 
 void CStateDlg::OnShowIndexes()
 {
@@ -634,7 +658,7 @@ void CStateDlg::DoUpdateState(int selInd, StateParams *param, int area)
   mHelper->StoreCurrentStateInParam(param, winApp->LowDoseMode() ? 1 : 0,
     B3DCHOICE(area == FOCUS_CONSET || area == TRIAL_CONSET,
       area == FOCUS_CONSET ? 1 : 2, 0), -1,
-    IS_AREA_VIEW_OR_SEARCH(area) ? area + 1 : 0);
+    IS_AREA_VIEW_OR_SEARCH(area) ? area + 1 : 0, -1, true);
   str.Format("Updated state # %d  %s   with current imaging state", selInd + 1,
     (LPCTSTR)param->name);
   winApp->AppendToLog(str);
@@ -724,6 +748,7 @@ int CStateDlg::DoSetImState(int stateNum, CString &errStr)
   CString *names = winApp->GetModeNames();
   StateParams *param;
   CString str, mess;
+  bool skippingAp = mHelper->GetSkipAperturesNextState();
   int type = mHelper->GetTypeOfSavedState();
   int area, setNum, indSave, areaInd, saveTarg = 0;
   param = mStateArray->GetAt(stateNum);
@@ -793,7 +818,8 @@ int CStateDlg::DoSetImState(int stateNum, CString &errStr)
     param->montMapConSet);
   mHelper->SetStateFromParam(param, conSet, setNum, 0, false, 
     (param->flags & STATEFLAG_SET_APERTURES) != 0);
-  if (mHelper->GetCurStateSetApertures() && (param->flags & STATEFLAG_SET_APERTURES)) {
+  if (mHelper->GetCurStateSetApertures() && (param->flags & STATEFLAG_SET_APERTURES) &&
+    !skippingAp) {
     if (mHelper->FormatApertureString(param, str, false)) {
       if (mess.Find("Press"))
         mess += "\r\n";

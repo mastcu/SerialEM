@@ -222,14 +222,24 @@ void CCameraMacroTools::OnButVFTR(UINT nID)
   mWinApp->UserRequestedCapture(VIEW_CONSET + nID - IDC_BUT_VIEW);
 }
 
+// The safest way to synchronize enable the Resume Run button in multigrid
+bool CCameraMacroTools::IsMulgridResumeOnAndEnabled()
+{
+  CString str;
+  m_butResume.GetWindowText(str);
+  return m_butResume.IsWindowEnabled() && str == "ResumeM";
+}
+
 void CCameraMacroTools::OnButmontage()
 {
+  CString str;
   int navState = GetNavigatorState();
   mWinApp->RestoreViewFocus();
   if (mWinApp->mMultiGridTasks->GetDoingMulGridSeq() ||
     mWinApp->mMultiGridTasks->GetSuspendedMulGrid()) {
+    m_butMontage.GetWindowText(str);
     if (navState == NAV_SCRIPT_RUNNING || navState == NAV_SCRIPT_STOPPED ||
-      navState == NAV_RUNNING_NO_SCRIPT_TS)
+      navState == NAV_RUNNING_NO_SCRIPT_TS && str != "PauseMG")
       mNav->SetAcquireEnded(1);
     mWinApp->mMultiGridTasks->EndMulGridSeq();
   } else if (mWinApp->Montaging() && !mWinApp->LowDoseMode())
@@ -551,7 +561,7 @@ void CCameraMacroTools::OnButresume()
     mWinApp->mTSController->Resume();
   else if (navState == NAV_SCRIPT_RUNNING || navState == NAV_RUNNING_NO_SCRIPT_TS) {
     if (mWinApp->mMultiGridTasks->GetDoingMulGridSeq())
-      mWinApp->mMultiGridTasks->SuspendMulGridSeq();
+      mWinApp->mMultiGridTasks->SuspendMulGridSeq(true);
     mNav->SetAcquireEnded(-1);
   } else if (navState == NAV_PAUSED) {
     mMacProcessor->SetNonResumable();
@@ -638,8 +648,9 @@ void CCameraMacroTools::Update()
       navState == NAV_RUNNING_NO_SCRIPT_TS || navState == NAV_PAUSED);
     SetOneMacroLabel(1, IDC_BUTMACRO2);
     m_butMacro3.EnableWindow(idle && mMacProcessor->MacroRunnable(mMacroNumber[2]));
-    m_butResume.EnableWindow((noTasks && mMacProcessor->IsResumable()) || (navState == NAV_PAUSED &&
-      idle) || navState == NAV_SCRIPT_RUNNING || navState == NAV_RUNNING_NO_SCRIPT_TS ||
+    m_butResume.EnableWindow((noTasks && mMacProcessor->IsResumable()) || 
+      (navState == NAV_PAUSED && idle) || navState == NAV_SCRIPT_RUNNING || 
+      navState == NAV_RUNNING_NO_SCRIPT_TS ||
       (noTasks && mWinApp->mMultiGridTasks->GetSuspendedMulGrid()));
   }
 

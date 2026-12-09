@@ -1221,7 +1221,7 @@ public:
   CString BinningText(int binning, int divideBinToShow);
   CString BinningText(int binning, CameraParameters *camParam);
   void RestoreCameraForExit(void);
-  void RemoveIdleTask(int source);
+  void RemoveIdleTask(int source, int param = -1);
   static void ReviseIdleTaskTimeout(void(__cdecl *nextFunc)(int), int source, int newTimeOut);
   EMimageBuffer * GetActiveNonStackImBuf(void);
   PlugStopFunc RegisterPlugStopFunc(PlugStopFunc func);

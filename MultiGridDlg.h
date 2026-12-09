@@ -139,7 +139,7 @@ public:
   CComboBox &combo);
   int CheckMultipleStates(CComboBox **comboArr, int *stateNums, CString *stateNames, 
     CString descrip, int &numStates, int &camera, StateParams **states, int *lowDose, int *magInds,
-    CString *errStr = NULL);
+    int &doApsForState, CString *errStr = NULL);
   int CheckFinalStates(int &numStates, int &camera, CString *errStr = NULL);
   void DeduceStateForMMM(int numStates, int camera, StateParams **states, int *lowDose, 
     int *magInds, bool &useLD, bool &useSearch, bool &useView, int &useMontMap, int &useCamera, 
@@ -171,7 +171,9 @@ public:
   afx_msg void OnSelendokComboFinalState4();
   void ProcessFinalStateCombo(CComboBox &combo, int index);
   void ProcessMultiStateCombo(CComboBox &combo, int *stateNums, CString *stateNames,
-    int index, int gridID);
+    int index, int gridID, int &doApsForState);
+  void ResolveAperturesInStates(std::set<int> &statesWithAps, CString gridPref, 
+    bool alwaysSelect, int &doApsForState);
   void HandlePerGridStateChange();
   CComboBox m_comboFinalState3;
   CComboBox m_comboFinalState2;

@@ -2728,7 +2728,7 @@ int CNavHelper::RestoreFromMapState(void)
 // Store the current scope state or a set of low dose params into the state param
 // 0 for non-lowdose, 1 for current state, or < 0 for specific state
 void CNavHelper::StoreCurrentStateInParam(StateParams *param, int lowdose,
-  int saveLDfocusPos, int camNum, int saveTargOffs, int saveReadModes)
+  int saveLDfocusPos, int camNum, int saveTargOffs, int saveReadModes, bool keepFlags)
 {
   LowDoseParams *ldp;
   FilterParams *filtParam = mWinApp->GetFilterParams();
@@ -2766,7 +2766,8 @@ void CNavHelper::StoreCurrentStateInParam(StateParams *param, int lowdose,
   else
     conSets = mWinApp->GetCamConSets() + camNum * MAX_CONSETS;
   param->camForParams = camNum;
-  param->flags = 0;
+  if (!keepFlags)
+    param->flags = 0;
   param->lowDose = lowdose;
   if (lowdose) {
     param->ldParams = *ldp;

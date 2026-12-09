@@ -103,7 +103,7 @@ public:
   void StopMulGridSeq();
   void RestoreImposedParams();
   void ReopenMainLog(int idVal);
-  void SuspendMulGridSeq();
+  void SuspendMulGridSeq(bool stoppedInNav);
   void CommonMulGridStop(bool suspend);
   void EndMulGridSeq();
   int ResumeMulGridSeq(int resumeType);

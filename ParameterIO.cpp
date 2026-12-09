@@ -994,6 +994,9 @@ int CParameterIO::ReadSettings(CString strFileName, bool readingSys)
         mgParams->refineStateNum = itemInt[1];
         if (!itemEmpty[2])
           StripItems(strLine, 2, mgParams->refineStateName);
+      } else if (NAME_IS("MGdoApsForStates")) {
+        mgParams->MMMdoApsForState = itemInt[1];
+        mgParams->finalDoApsForState = itemInt[2];
       } else if (NAME_IS("MGRefItemNote")) {
         StripItems(strLine, 1, mgParams->refineItemNote);
       } else if (NAME_IS("MGSessionFile")) {
@@ -2199,6 +2202,9 @@ void CParameterIO::WriteSettings(CString strFileName)
         mFile->WriteString(oneState);
       }
     }
+    oneState.Format("MGdoApsForStates %d %d", mgParams->MMMdoApsForState, 
+      mgParams->finalDoApsForState);
+    mFile->WriteString(oneState);
     oneState.Format("CtfAcqSetFlags %d\n", mWinApp->mAutoTuning->GetCtfAcqSetFlags());
     mFile->WriteString(oneState);
     

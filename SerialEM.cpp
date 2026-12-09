@@ -3042,12 +3042,12 @@ void CSerialEMApp::AddIdleTask(int (__cdecl *busyFunc)(void), void (__cdecl *nex
 }
 
 // Remove an idle task from the list
-void CSerialEMApp::RemoveIdleTask(int source)
+void CSerialEMApp::RemoveIdleTask(int source, int param)
 {
   IdleCallBack *idc;
   for (int i = 0; i < mIdleArray.GetSize(); i++) {
     idc = mIdleArray[i];
-    if (idc->source == source) {
+    if (idc->source == source && (param < 0 || idc->param == param)) {
       mIdleArray.RemoveAt(i);
       delete idc;
       i--;
@@ -4357,14 +4357,16 @@ void CSerialEMApp::UpdateBufferWindows()
     mParticleTasks->mZbyGsetupDlg->UpdateEnables();
   if (mScreenShotDialog)
     mScreenShotDialog->UpdateRunnable();
-  if (mNavHelper->mMultiGridDlg)
-    mNavHelper->mMultiGridDlg->UpdateEnables();
-  if (mNavHelper->mMGSettingsDlg)
-    mNavHelper->mMGSettingsDlg->ManageEnables();
   if (mNavHelper->mParallelTSDlg->IsOpen())
     mNavHelper->mParallelTSDlg->Update();
   UpdateAllEditers();
   UpdateMacroButtons();
+
+  // This must be done after CameraMacroTools which is in the previous call
+  if (mNavHelper->mMultiGridDlg)
+    mNavHelper->mMultiGridDlg->UpdateEnables();
+  if (mNavHelper->mMGSettingsDlg)
+    mNavHelper->mMGSettingsDlg->ManageEnables();
   mInUpdateWindows = false;
 }
 

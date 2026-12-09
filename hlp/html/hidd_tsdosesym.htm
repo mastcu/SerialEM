@@ -93,6 +93,31 @@
         before starting to reorder the series that just finished.&nbsp; If this is 
         problematic, the property &#39;TSSynchroDoseSymReorder&#39; can be set to 1 so that 
         synchronous copying will be done only for parallel series.</p>
+    <p>If you choose to save time by not reordering the tilt series, they can be 
+      reordered later.&nbsp; If you are not saving frames,
+      <a href="https://bio3d.colorado.edu/imod/doc/man/newstack.html#TOP">Newstack</a> 
+      in IMOD can be used to reorder the file.&nbsp; This works easily with tilt 
+      angles saved in the extended header, using the &#39;-reorder&#39; option; otherwise the 
+      &#39;-angles&#39; option can be used to supply angles for reordering (perhaps extracted 
+      from the &#39;.mdoc&#39; file), and the &#39;-newangles&#39; option can be used to write a file 
+      with the new angles.&nbsp; Add the &#39;-mdoc&#39; option (with no entry value) to get a 
+      new &#39;.mdoc&#39; file matching the reordered tilt series.</p>
+    <p>If you are saving frames, you can use <a href="https://bio3d.colorado.edu/imod/doc/man/alignframes.html#TOP">
+      Alignframes</a> in IMOD to both align the frames and produce reordered files.&nbsp; 
+      The easiest way to do this is to set up for frame alignment in IMOD in the
+      <A HREF="hidd_framealign.htm">Frame Alignment Parameters</A> dialog and select
+      <b>Align only whole tilt series</b> there.&nbsp; The resulting command files can 
+      be run with
+      <a href="https://bio3d.colorado.edu/imod/doc/man/framewatcher.html#TOP">
+      Framewatcher</a> or with &#39;subm&#39; at the command line.&nbsp; Alignframes outputs a 
+      reordered tilt series by default, and those command files include an option to 
+      write a new &#39;.mdoc&#39; file.&nbsp; To run Alignframes at the command line instead, 
+      the command could be as simple as<br />
+      &nbsp;&nbsp;&nbsp;&nbsp;
+      alignframes&nbsp; -adjust -mdoc setname.mrc.mdoc setname_ali.mrc<br />
+      See the EXAMPLES section of the <a href="https://bio3d.colorado.edu/imod/doc/man/alignframes.html#TOP">
+      Alignframes</a>man page for some other suggested options.
+    </p>
       <p><strong>Summary lines</strong></p>
       <p>The first line at the bottom summarizes the tilt strategy, showing the actual 
           angles at which the transition in group size and to unidirectional tilting will 

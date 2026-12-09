@@ -880,10 +880,10 @@ BEGIN
     BEGIN
         MENUITEM "&Save",                       ID_SAVE_NAV_FILE
         MENUITEM "Save &As...",                 ID_SAVEAS_NAV_FILE
-        MENUITEM "&Load...",                    ID_LOAD_NAV_FILE
+        MENUITEM "&Read...",                    ID_LOAD_NAV_FILE
         MENUITEM "&Merge File...",              ID_NAVIGATOR_MERGEFILE
         MENUITEM SEPARATOR
-        MENUITEM "&Import File..",              ID_FILE_IMPORTFILE
+        MENUITEM "&Import File...",             ID_FILE_IMPORTFILE
         MENUITEM "Im&port && Merge...",         ID_FILE_IMPORTMERGE
         MENUITEM SEPARATOR
         MENUITEM "&Close",                      ID_NAVIGATOR_CLOSE
@@ -952,7 +952,7 @@ BEGIN
     BEGIN
         MENUITEM "&Save",                       ID_STATEMENU_SAVE
         MENUITEM "S&ave As...",                 ID_STATEMENU_SAVEAS
-        MENUITEM "&Load...",                    ID_STATEMENU_LOAD
+        MENUITEM "&Read...",                    ID_STATEMENU_LOAD
     END
     POPUP "View"
     BEGIN
@@ -3442,7 +3442,7 @@ FONT 8, "Microsoft Sans Serif", 400, 0, 0x0
 BEGIN
     CONTROL         "",IDC_SPIN_STAGE_UP_DOWN,"msctls_updown32",UDS_ARROWKEYS,31,59,11,16
     PUSHBUTTON      "-",IDC_BUTOPEN,6,0,9,7
-    PUSHBUTTON      "?",IDC_BUTHELP,106,0,9,7
+    PUSHBUTTON      "?",IDC_BUTHELP,105,0,9,7
     PUSHBUTTON      "F",IDC_BUTFLOATDOCK,19,0,9,7
     CTEXT           "Microscope Control",IDC_STATTOPLINE,33,0,64,8
     RTEXT           "Mag",IDC_STAT_MAG,73,60,19,8
@@ -8491,18 +8491,18 @@ BEGIN
     IDC_BUT_CREATE_POLYS    "Convert the selected groups of contours to Navigator polygons"
     IDC_BUT_CLEAR_POLYS     "Remove all the contour data"
     IDC_BUT_UNDO_POLYS      "Remove the Navigator polygons and restore them as contours"
-    IDC_CHECK_GROUP1        "Toggle display and conversion to polygons of group 1"
-    IDC_CHECK_GROUP2        "Toggle display and conversion to polygons of group 2"
-    IDC_CHECK_GROUP3        "Toggle display and conversion to polygons of group 3"
-    IDC_CHECK_GROUP4        "Toggle display and conversion to polygons of group 4"
-    IDC_CHECK_GROUP5        "Toggle display and conversion to polygons of group 5"
-    IDC_CHECK_GROUP6        "Toggle display and conversion to polygons of group 6"
-    IDC_CHECK_GROUP7        "Toggle display and conversion to polygons of group 7"
+    IDC_CHECK_GROUP1        "Toggle display and conversion to polygons of group 1 (red)"
+    IDC_CHECK_GROUP2        "Toggle display and conversion to polygons of group 2 (orange)"
+    IDC_CHECK_GROUP3        "Toggle display and conversion to polygons of group 3 (yellow)"
+    IDC_CHECK_GROUP4        "Toggle display and conversion to polygons of group 4 (green)"
+    IDC_CHECK_GROUP5        "Toggle display and conversion to polygons of group 5 (cyan)"
+    IDC_CHECK_GROUP6        "Toggle display and conversion to polygons of group 6 (dark blue)"
+    IDC_CHECK_GROUP7        "Toggle display and conversion to polygons of group 7 (purple)"
 END
 
 STRINGTABLE
 BEGIN
-    IDC_CHECK_GROUP8        "Toggle display and conversion to polygons of group 8"
+    IDC_CHECK_GROUP8        "Toggle display and conversion to polygons of group 8 (magenta)"
     IDC_SLIDER_MAX_MEAN     "Adjust the cutoff for maximum mean intensity"
     IDC_SLIDER_MIN_SIZE     "Adjust the cutoff for minimum contour size in microns"
     IDC_SLIDER_SQUARE_SD    "Adjust the cutoff for maximum standard deviation of intensity"

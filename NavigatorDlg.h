@@ -562,6 +562,8 @@ private:
   int mExpandedHeight;         // Height before window was shrunk
   MontParam *mPolyMontParam;   // For storing montage param when assessing polygon mont
   ScaleMat mImportStageStretch;  // Global stage stretch entry from imported file
+  int mLastDlgSubsetStart;     // Values last used when doing subset, so that can be
+  int mLastDlgSubsetEnd;       // loaded into dialog when paused & disabled
 
 public:
   afx_msg void OnGotoMarker();

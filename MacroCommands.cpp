@@ -7744,39 +7744,41 @@ int CMacCmd::ElectronStats(void)
   CString report;
   KImage *image;
   double delX;
+  EMimageBuffer *imBuf;
   int index, sizeX, sizeY;
   float backlashX, backlashY, bmin, bmax, bmean, bSD, cpe, shiftX;
 
   if (ConvertBufferLetter(mStrItems[1], 0, true, index, report))
     ABORT_LINE(report);
-  delX = mImBufs[index].mBinning;
-  if (mImBufs[index].mCamera < 0 || !delX || !mImBufs[index].mExposure)
+  imBuf = &mImBufs[index];
+  delX = imBuf->mBinning;
+  if (imBuf->mCamera < 0 || !delX || !imBuf->mExposure)
     ABORT_LINE("Image buffer does not have enough information for dose statistics in:"
     "\r\n\r\n");
   cpe = mProcessImage->CountsPerElectronForImBuf(&mImBufs[index]);
   if (!cpe)
     ABORT_LINE("Camera does not have a CountsPerElectron property for:\r\n\r\n");
-  image = mImBufs[index].mImage;
+  image = imBuf->mImage;
   image->getSize(sizeX, sizeY);
   ProcMinMaxMeanSD(image->getData(), image->getType(), sizeX, sizeY, 0,
     sizeX - 1, 0, sizeY - 1, &bmean, &bmin, &bmax, &bSD);
-  mCamParams = mWinApp->GetCamParams() + mImBufs[index].mCamera;
+  mCamParams = mWinApp->GetCamParams() + imBuf->mCamera;
   if (CamHasDoubledBinnings(mCamParams))
     delX /= 2;
   bmin /= cpe;
   bmax /= cpe;
   bmean /= cpe;
   bSD /= cpe;
-  backlashX = (float)(bmean / (mImBufs[index].mExposure * delX * delX));
+  backlashX = (float)(bmean / (delX * delX * 
+    (imBuf->mExpForDoseRate > 0 ? imBuf->mExpForDoseRate : imBuf->mExposure)));
   backlashY = backlashX;
   if (CMD_IS(ELECTRONSTATS)) {
-    if (mImBufs[index].mK2ReadMode > 0)
-      backlashY = mProcessImage->LinearizedDoseRate(mImBufs[index].mCamera,
-        backlashX);
-    if (mImBufs[index].mDoseRatePerUBPix > 0.) {
+    if (imBuf->mK2ReadMode > 0)
+      backlashY = mProcessImage->LinearizedDoseRate(imBuf->mCamera, backlashX);
+    if (imBuf->mDoseRatePerUBPix > 0.) {
       SEMTrace('1', "Dose rate computed from mean %.3f  returned from DM %.3f",
-        backlashY, mImBufs[index].mDoseRatePerUBPix);
-      backlashY = mImBufs[index].mDoseRatePerUBPix;
+        backlashY, imBuf->mDoseRatePerUBPix);
+      backlashY = imBuf->mDoseRatePerUBPix;
     }
   }
   shiftX = backlashY / backlashX;
@@ -9009,20 +9011,25 @@ int CMacCmd::ReportEnvironVar(void)
 int CMacCmd::ReportSettingsFile(void)
 {
   CString report, scripts, dir, settings;
+  int loop;
 
   report = mDocWnd->GetCurrentSettingsPath();
   mWinApp->AppendToLog("Current settings file: " + report, mLogAction);
   SetOneReportedValue(&mStrItems[1], report, 1);
-  scripts = "None";
-  if (mDocWnd->GetReadScriptPack()) {
-    scripts = mDocWnd->GetCurScriptPackPath();
-    if (scripts.Find(':') < 0 && scripts.GetAt(0) != '\\' && scripts.GetAt(0) != '/') {
-      UtilSplitPath(report, dir, settings);
-      scripts = dir + "\\" + scripts;
+  for (loop = 0; loop < 2; loop++) {
+    scripts = "None";
+    if ((!loop && mDocWnd->GetReadScriptPack()) || (loop && mDocWnd->GetReadStatesFile()))
+    {
+      scripts = loop ? mDocWnd->GetCurStatesPath() : mDocWnd->GetCurScriptPackPath();
+      if (scripts.Find(':') < 0 && scripts.GetAt(0) != '\\' && scripts.GetAt(0) != '/') {
+        UtilSplitPath(report, dir, settings);
+        scripts = dir + "\\" + scripts;
+      }
+      mWinApp->AppendToLog((loop ? "Current states file: " : "Current script package: ") +
+        scripts, mLogAction);
     }
-    mWinApp->AppendToLog("Current script package: " + scripts, mLogAction);
+    SetOneReportedValue(&mStrItems[1], scripts, 2 + loop);
   }
-  SetOneReportedValue(&mStrItems[1], scripts, 2);
   return 0;
 }
 
@@ -10329,9 +10336,13 @@ int CMacCmd::LoadCartridge(void)
 {
   int index;
 
-  if (CMD_IS(LOADCARTRIDGE))
+  if (CMD_IS(LOADCARTRIDGE)) {
     index = mScope->LoadCartridge(mItemInt[1], mStrCopy);
-  else
+    if (index == 5) {
+      SEMAppendToLog(mStrCopy);
+      return 0;
+    }
+  } else
     index = mScope->UnloadCartridge(mStrCopy);
   if (index) {
     ABORT_LINE(mStrCopy + " in:\n\n");
@@ -13093,6 +13104,8 @@ int CMacCmd::OpenDialog()
     mNavHelper->OpenParallelTS();
   } else if (mItem1upper.Find("STATE") == 0) {
     mNavHelper->OpenStateDialog();
+  } else if (mItem1upper.Find("ONEL") == 0) {
+    OnScriptRunOneCommand();
   } else if (mItem1upper.Find("ACQU") == 0) {
     int navState = mWinApp->mCameraMacroTools.GetNavigatorState();
     if (!mWinApp->mMenuTargets.OkToOpenNavAcquire())

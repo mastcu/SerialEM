@@ -7698,6 +7698,7 @@ int CEMscope::LoadCartridge(int slot, CString &errStr)
   int ind, ID, err, oper = LONG_OP_LOAD_CART;
   JeolCartridgeData jcd;
   float sinceLast = 0.;
+  bool alreadyThere = false;
   if (!sInitialized || (!FEIscope && mJeolHasNitrogenClass < 2)) {
     errStr = "Autoloader operations are not supported by this microscope";
     return 3;
@@ -7705,6 +7706,10 @@ int CEMscope::LoadCartridge(int slot, CString &errStr)
   if (slot <= 0)
     return 4;
   if (FEIscope) {
+    if (GetLoadedSlot() == slot) {
+      errStr = "The cartridge is already on the stage";
+      return 5;
+    }
     sCartridgeToLoad = slot;
     mUnloadedCartridge = FindCartridgeAtStage(ID);
     mLoadedCartridge = -1;

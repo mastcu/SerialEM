@@ -60,6 +60,20 @@
       updating, or renaming an existing state are disabled while the multi-grid dialog 
       is open.&nbsp; If you need to change these settings, just close and reopen this 
       dialog.</p>
+    <p><em>Apertures: </em>The aperture settings needed for imaging both low and high 
+      magnification can be handled by starting with the desired aperture setting for 
+      higher magnification and using the options for setting the condenser aperture 
+      and removing the objective aperture for grid maps.&nbsp; Apertures may also be 
+      set by picking states that contain aperture settings, with some restrictions.&nbsp; 
+      First, selecting either of the aperture options for the grid map in the dialog 
+      will make the program ignore aperture settings in the state being used.&nbsp; 
+      Second, because apertures are changed when a state is first set, not when a Low 
+      Dose areas is gone to, selecting more than one state with an aperture setting 
+      may not do what you want.&nbsp; If you do so, the program will ask which state 
+      should be used to set the apertures and ignore the settings in the other states.&nbsp; 
+      Note that if you use a state with aperture settings for acquiring a grid map, 
+      there is no need to select that state in the later stages, because the aperture 
+      settings are recorded in the map and applied when realigning to that map.</p>
     <p><em>Need for reference counts:</em> The first time that the procedure is run on a set of grids, the routine needs 
       to collect an image similar to those which will be taken for the grid map, but 
       with an unobstructed beam.&nbsp; This is necessary to allow proper evaluation of 

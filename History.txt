@@ -3,6 +3,31 @@ This is a record of changes to SerialEM since it was first publicly released.
 * marks changes or enhancements noticeable to the user, or items of particular
 significance, for the stable release version
 ============================================================================
+12/9/26: Fixed some problems with pause and resume of multigrid and of
+Navigator when running multigrid.
+
+12/9/26: SEM_4-3-0beta16
+12/8/26: Added property FalconWaitForFrames for testing whether starting a new
+shot before previous frames are saved is giving problems.
+
+12/7/26: Made changes while running a script with Low Dose continuous mode on
+take effect when a script is sleeping for at least 1 second.
+
+12/6/26: Made SerialEM_Snapshot collect imaging states from file.
+
+12/5/26: Changed multigrid to deal with apertures in selected states in a
+consistent way.
+
+12/5/26: Fixed problems with LoadCartridge through UTAPI when grid is already
+on stage.
+
+12/5/26: Added One Line Scripts to OpenDialog command.
+
+12/5/26: Made dose and dose rate outputs in various places be consistent for
+Falcon 4 in counting or linear mode.
+
+12/5/26: Fixed Update in States dialog clearing the aperture checkbox.
+
 12/4/26: Disabled subset entries in Navigator Acquire at Items dialog if it is
 opened when acquisition is paused (In 4.2).
 

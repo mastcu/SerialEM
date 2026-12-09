@@ -123,4 +123,5 @@ public:
   CButton m_butSetApertures;
   BOOL m_bSetApertures;
   afx_msg void OnCheckSetApertures();
+  void UpdateTitleLine();
 };

@@ -10698,6 +10698,11 @@ void CNavigatorDlg::AcquireAreas(int source, bool dlgClosing, bool useTempParams
         dlg->m_iSubsetStart = B3DMIN(mPostponedSubsetStart, dlg->mNumArrayItems);
         dlg->m_iSubsetEnd = B3DMIN(mPostponedSubsetEnd, dlg->mNumArrayItems);
         dlg->m_bDoSubset = mPostposedDoSubset;
+      } else if (mWinApp->mCameraMacroTools.GetNavigatorState() == NAV_PAUSED &&
+        !fromMultigrid && mLastDlgSubsetStart > 0) {
+        dlg->m_iSubsetStart = mLastDlgSubsetStart;
+        dlg->m_iSubsetEnd = mLastDlgSubsetEnd;
+        dlg->m_bDoSubset = true;
       } else if (!fromMultigrid) {
         dlg->m_iSubsetStart = 1;
         dlg->m_iSubsetEnd = dlg->mNumArrayItems;
@@ -10897,6 +10902,7 @@ void CNavigatorDlg::AcquireAreas(int source, bool dlgClosing, bool useTempParams
   // Set acquire on first so the map finding assumes the correct low dose area
   acqIndex = 0;
   mEndingAcquireIndex = dlg->mNumArrayItems - 1;
+  mLastDlgSubsetStart = -1;
   if (dlg->m_bDoSubset) {
     if (fromMultigrid) {
 
@@ -10985,6 +10991,8 @@ void CNavigatorDlg::AcquireAreas(int source, bool dlgClosing, bool useTempParams
       acqIndex = B3DMAX(0, dlg->m_iSubsetStart - 1);
       mEndingAcquireIndex = B3DMIN(mEndingAcquireIndex, dlg->m_iSubsetEnd - 1);
     }
+    mLastDlgSubsetStart = dlg->m_iSubsetStart;
+    mLastDlgSubsetEnd = dlg->m_iSubsetEnd;
   }
 
   // Clear flags for sample points and set up for sample
@@ -12117,7 +12125,7 @@ void CNavigatorDlg::AcquireNextTask(int param)
     if (mAcquireEnded || (err = FindAndSetupNextAcquireArea()) != 0) {
       if (mAcquireEnded && !err && mWinApp->mMultiGridTasks->GetDoingMulGridSeq() &&
         !mWinApp->mMultiGridTasks->GetSuspendedMulGrid() && mAcquireEnded != 3)
-        mWinApp->mMultiGridTasks->SuspendMulGridSeq();
+        mWinApp->mMultiGridTasks->SuspendMulGridSeq(true);
       if (mAcquireEnded < 0) {
         mAcquireEnded = 0;
         mPausedAcquire = true;
@@ -12247,6 +12255,7 @@ int CNavigatorDlg::EndAcquireWithMessage(void)
         report.Format("%d files were left open for reuse\n\nDo you want to close them?",
           mNumAcqFilesLeftOpen);
         if (mWinApp->mMultiGridTasks->GetDoingMulGridSeq() ||
+          mWinApp->mMultiGridTasks->GetSuspendedMulGrid() ||
           AfxMessageBox(report, MB_QUESTION) == IDYES) {
           for (ind = mDocWnd->GetNumStores() - 1; ind >= 0; ind--) {
             montp = mDocWnd->GetStoreMontParam(ind);
