@@ -748,6 +748,7 @@ int CStateDlg::DoSetImState(int stateNum, CString &errStr)
   CString *names = winApp->GetModeNames();
   StateParams *param;
   CString str, mess;
+  bool skippingAp = mHelper->GetSkipAperturesNextState();
   int type = mHelper->GetTypeOfSavedState();
   int area, setNum, indSave, areaInd, saveTarg = 0;
   param = mStateArray->GetAt(stateNum);
@@ -817,7 +818,8 @@ int CStateDlg::DoSetImState(int stateNum, CString &errStr)
     param->montMapConSet);
   mHelper->SetStateFromParam(param, conSet, setNum, 0, false, 
     (param->flags & STATEFLAG_SET_APERTURES) != 0);
-  if (mHelper->GetCurStateSetApertures() && (param->flags & STATEFLAG_SET_APERTURES)) {
+  if (mHelper->GetCurStateSetApertures() && (param->flags & STATEFLAG_SET_APERTURES) &&
+    !skippingAp) {
     if (mHelper->FormatApertureString(param, str, false)) {
       if (mess.Find("Press"))
         mess += "\r\n";
