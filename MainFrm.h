@@ -35,6 +35,7 @@ public:
 	void InitializeStatusBar();
   void RemoveHiddenItemsFromMenus();
   void RemoveItemsFromOneMenu(CMenu *menu, int level);
+	bool FindMenuPos(CMenu *pBaseMenu, UINT myID, CMenu *&pMenu, int &mpos);
   void SetStatusText(int iPane, CString strText);
   void GetStatusText(int iPane, CString &strText);
   void SetDialogPositions();

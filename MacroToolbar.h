@@ -9,7 +9,7 @@ class CMacroProcessor;
 class CMacroToolbar : public CBaseDlg
 {
 public:
-	CMacroToolbar(CWnd* pParent = NULL);   // standard constructor
+	CMacroToolbar(CWnd* pParent = NULL, int toolID = 0);   // standard constructor
 	virtual ~CMacroToolbar();
   BOOL OnToolTipNotify( UINT id, NMHDR * pNMHDR, LRESULT * pResult );
 
@@ -33,15 +33,15 @@ private:
   int mGutterHeight;
   int mLeftPos, mTopPos;
   int mBaseWinHeight;
-  int mPanelStart[2];
-  int mNumInPanel[2];
   CMacCmd *mMacroProcessor;
+  int mToolbarID;
 
 public:
+  GetSetMember(int, ToolbarID);
   void UpdateSettings(void);
   void Update(void);
   void SetOneMacroLabel(int num);
-  void SetLayout(int num, int butHeight, int butWidth, CString toolName = "", 
-    IntVec *inds = NULL);
+  void ApplyLayout(int num = -1, int butHeight = -1, int butWidth = -1, 
+    CString toolName = "", IntVec *inds = NULL);
   CMyButton mRunButtons[MAX_MACROS];
 };

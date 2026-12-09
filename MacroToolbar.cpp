@@ -13,11 +13,12 @@
 
 // CMacroToolbar dialog
 
-CMacroToolbar::CMacroToolbar(CWnd* pParent /*=NULL*/)
+CMacroToolbar::CMacroToolbar(CWnd* pParent /*=NULL*/, int toolID)
 	: CBaseDlg(CMacroToolbar::IDD, pParent)
 {
   mNonModal = true; 
   mMacroProcessor = mWinApp->mMacroProcessor;
+  mToolbarID = toolID;
 }
 
 CMacroToolbar::~CMacroToolbar()
@@ -121,12 +122,7 @@ BOOL CMacroToolbar::OnInitDialog()
   button = (CButton *)GetDlgItem(ID_MACRO_RUN2);
   button->GetWindowRect(&butrect);
   mGutterHeight = butrect.top - top - mButHeightOrig;
-  SetLayout(
-    mMacroProcessor->GetNumToolButtons(),
-    mMacroProcessor->GetToolButHeight(), 
-    mMacroProcessor->GetToolButWidth(),
-    mMacroProcessor->GetToolName(), 
-    mMacroProcessor->GetToolButtons());
+  ApplyLayout();
   UpdateSettings();
 
   // Disable default button
@@ -160,12 +156,7 @@ void CMacroToolbar::UpdateSettings(void)
   for (int i = 0; i < MAX_MACROS; i++) {
     SetOneMacroLabel(i);
   }
-  SetLayout(
-    mMacroProcessor->GetNumToolButtons(), 
-    mMacroProcessor->GetToolButHeight(), 
-    mMacroProcessor->GetToolButWidth(), 
-    mMacroProcessor->GetToolName(), 
-    mMacroProcessor->GetToolButtons());
+  ApplyLayout();
   Update();
   Invalidate();
 }
@@ -214,8 +205,8 @@ void CMacroToolbar::SetOneMacroLabel(int num)
   Invalidate();
 }
 
-// Set the layout and size of script buttons in the toolbar 
-void CMacroToolbar::SetLayout(int num, int butHeight, int butWidth, CString toolName, 
+// Update the layout and size of script buttons in the toolbar 
+void CMacroToolbar::ApplyLayout(int num, int butHeight, int butWidth, CString toolName, 
   IntVec *inds)
 {
   int ind, gutter, width, height, maxExtent = 0, deltaForBut = 6, deltaForWin = 6;
@@ -224,6 +215,18 @@ void CMacroToolbar::SetLayout(int num, int butHeight, int butWidth, CString tool
   CString *names = mWinApp->GetMacroNames();
   float scaling = mWinApp->TextExtentScalingForDPI();
   
+  // Default values
+  if (num < 0)
+    num = mMacroProcessor->GetNumToolButtons(mToolbarID);
+  if (butHeight < 0)
+    butHeight = mMacroProcessor->GetToolButHeight(mToolbarID);
+  if (butWidth < 0)
+    butWidth = mMacroProcessor->GetToolButWidth(mToolbarID);
+  if (toolName.IsEmpty())
+    toolName = mMacroProcessor->GetToolName(mToolbarID);
+  if (!inds)
+    inds = mMacroProcessor->GetToolButtons(mToolbarID);
+
   //Set the title for the toolbar
   if (!toolName.IsEmpty())
     SetWindowText(toolName);
@@ -232,13 +235,13 @@ void CMacroToolbar::SetLayout(int num, int butHeight, int butWidth, CString tool
     butHeight = mButHeightOrig;
   if (butHeight < B3DNINT(0.8 * mButHeightOrig)) {
     butHeight = B3DNINT(0.8 * mButHeightOrig);
-    mMacroProcessor->SetToolButHeight(butHeight);
+    mMacroProcessor->SetToolButHeight(mToolbarID, butHeight);
   }
   if (!butWidth)
     butWidth = mButHeightOrig;
   if (butWidth < B3DNINT(0.8 * mButWidthOrig)) {
     butWidth = B3DNINT(0.8 * mButWidthOrig);
-    mMacroProcessor->SetToolButWidth(butWidth);
+    mMacroProcessor->SetToolButWidth(mToolbarID, butWidth);
   }
   B3DCLAMP(num, MIN_TOOLBAR_MACROS, MAX_MACROS);
 
@@ -304,7 +307,7 @@ void CMacroToolbar::SetLayout(int num, int butHeight, int butWidth, CString tool
 
 void CMacroToolbar::OnCancel()
 {
-  mMacroProcessor->ToolbarClosing();
+  mMacroProcessor->ToolbarClosing(mToolbarID);
   DestroyWindow();
 }
 

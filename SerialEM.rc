@@ -560,8 +560,77 @@ BEGIN
         MENUITEM "E&nd",                        ID_MACRO_END
         MENUITEM "Resu&me",                     ID_MACRO_RESUME
         MENUITEM SEPARATOR
-        MENUITEM "&Toolbar...",                 ID_MACRO_TOOLBAR
-        MENUITEM "Edit Toolbar Layout...",      ID_MACRO_SETLENGTH
+        MENUITEM "New Toolbar...",              ID_SCRIPT_NEWTOOLBAR
+        POPUP "Open &Toolbar"
+        BEGIN
+            MENUITEM "Toolbar 1",                   ID_OPENTOOLBAR_TOOLBAR1
+            MENUITEM "Toolbar 2",                   ID_OPENTOOLBAR_TOOLBAR2
+            MENUITEM "Toolbar 3",                   ID_OPENTOOLBAR_TOOLBAR3
+            MENUITEM "Toolbar 4",                   ID_OPENTOOLBAR_TOOLBAR4
+            MENUITEM "Toolbar 5",                   ID_OPENTOOLBAR_TOOLBAR5
+            MENUITEM "Toolbar 6",                   ID_OPENTOOLBAR_TOOLBAR6
+            MENUITEM "Toolbar 7",                   ID_OPENTOOLBAR_TOOLBAR7
+            MENUITEM "Toolbar 8",                   ID_OPENTOOLBAR_TOOLBAR8
+            MENUITEM "Toolbar 9",                   ID_OPENTOOLBAR_TOOLBAR9
+            MENUITEM "Toolbar 10",                  ID_OPENTOOLBAR_TOOLBAR10
+            MENUITEM "Toolbar 11",                  ID_OPENTOOLBAR_TOOLBAR11
+            MENUITEM "Toolbar 12",                  ID_OPENTOOLBAR_TOOLBAR12
+            MENUITEM "Toolbar 13",                  ID_OPENTOOLBAR_TOOLBAR13
+            MENUITEM "Toolbar 14",                  ID_OPENTOOLBAR_TOOLBAR14
+            MENUITEM "Toolbar 15",                  ID_OPENTOOLBAR_TOOLBAR15
+            MENUITEM "Toolbar 16",                  ID_OPENTOOLBAR_TOOLBAR16
+            MENUITEM "Toolbar 17",                  ID_OPENTOOLBAR_TOOLBAR17
+            MENUITEM "Toolbar 18",                  ID_OPENTOOLBAR_TOOLBAR18
+            MENUITEM "Toolbar 19",                  ID_OPENTOOLBAR_TOOLBAR19
+            MENUITEM "Toolbar 20",                  ID_OPENTOOLBAR_TOOLBAR20
+        END
+        POPUP "Edit Toolbar Layout"
+        BEGIN
+            MENUITEM "Toolbar 1",                   ID_EDITTOOLBARLAYOUT_TOOLBAR1
+            MENUITEM "Toolbar 2",                   ID_EDITTOOLBARLAYOUT_TOOLBAR2
+            MENUITEM "Toolbar 3",                   ID_EDITTOOLBARLAYOUT_TOOLBAR3
+            MENUITEM "Toolbar 4",                   ID_EDITTOOLBARLAYOUT_TOOLBAR4
+            MENUITEM "Toolbar 5",                   ID_EDITTOOLBARLAYOUT_TOOLBAR5
+            MENUITEM "Toolbar 6",                   ID_EDITTOOLBARLAYOUT_TOOLBAR6
+            MENUITEM "Toolbar 7",                   ID_EDITTOOLBARLAYOUT_TOOLBAR7
+            MENUITEM "Toolbar 8",                   ID_EDITTOOLBARLAYOUT_TOOLBAR8
+            MENUITEM "Toolbar 9",                   ID_EDITTOOLBARLAYOUT_TOOLBAR9
+            MENUITEM "Toolbar 10",                  ID_EDITTOOLBARLAYOUT_TOOLBAR10
+            MENUITEM "Toolbar 11",                  ID_EDITTOOLBARLAYOUT_TOOLBAR11
+            MENUITEM "Toolbar 12",                  ID_EDITTOOLBARLAYOUT_TOOLBAR12
+            MENUITEM "Toolbar 13",                  ID_EDITTOOLBARLAYOUT_TOOLBAR13
+            MENUITEM "Toolbar 14",                  ID_EDITTOOLBARLAYOUT_TOOLBAR14
+            MENUITEM "Toolbar 15",                  ID_EDITTOOLBARLAYOUT_TOOLBAR15
+            MENUITEM "Toolbar 16",                  ID_EDITTOOLBARLAYOUT_TOOLBAR16
+            MENUITEM "Toolbar 17",                  ID_EDITTOOLBARLAYOUT_TOOLBAR17
+            MENUITEM "Toolbar 18",                  ID_EDITTOOLBARLAYOUT_TOOLBAR18
+            MENUITEM "Toolbar 19",                  ID_EDITTOOLBARLAYOUT_TOOLBAR19
+            MENUITEM "Toolbar 20",                  ID_EDITTOOLBARLAYOUT_TOOLBAR20
+        END
+        POPUP "Delete Toolbar"
+        BEGIN
+            MENUITEM "Toolbar 1",                   ID_DELETETOOLBAR_TOOLBAR1
+            MENUITEM "Toolbar 2",                   ID_DELETETOOLBAR_TOOLBAR2
+            MENUITEM "Toolbar 3",                   ID_DELETETOOLBAR_TOOLBAR3
+            MENUITEM "Toolbar 4",                   ID_DELETETOOLBAR_TOOLBAR4
+            MENUITEM "Toolbar 5",                   ID_DELETETOOLBAR_TOOLBAR5
+            MENUITEM "Toolbar 6",                   ID_DELETETOOLBAR_TOOLBAR6
+            MENUITEM "Toolbar 7",                   ID_DELETETOOLBAR_TOOLBAR7
+            MENUITEM "Toolbar 8",                   ID_DELETETOOLBAR_TOOLBAR8
+            MENUITEM "Toolbar 9",                   ID_DELETETOOLBAR_TOOLBAR9
+            MENUITEM "Toolbar 10",                  ID_DELETETOOLBAR_TOOLBAR10
+            MENUITEM "Toolbar 11",                  ID_DELETETOOLBAR_TOOLBAR11
+            MENUITEM "Toolbar 12",                  ID_DELETETOOLBAR_TOOLBAR12
+            MENUITEM "Toolbar 13",                  ID_DELETETOOLBAR_TOOLBAR13
+            MENUITEM "Toolbar 14",                  ID_DELETETOOLBAR_TOOLBAR14
+            MENUITEM "Toolbar 15",                  ID_DELETETOOLBAR_TOOLBAR15
+            MENUITEM "Toolbar 16",                  ID_DELETETOOLBAR_TOOLBAR16
+            MENUITEM "Toolbar 17",                  ID_DELETETOOLBAR_TOOLBAR17
+            MENUITEM "Toolbar 18",                  ID_DELETETOOLBAR_TOOLBAR18
+            MENUITEM "Toolbar 19",                  ID_DELETETOOLBAR_TOOLBAR19
+            MENUITEM "Toolbar 20",                  ID_DELETETOOLBAR_TOOLBAR20
+        END
+        MENUITEM SEPARATOR
         MENUITEM "Set Cam Panel Rows",          ID_SCRIPT_SETPANELROWS
         MENUITEM "&Controls...",                ID_MACRO_CONTROLS
         MENUITEM SEPARATOR

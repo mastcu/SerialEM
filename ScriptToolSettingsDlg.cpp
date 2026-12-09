@@ -17,7 +17,7 @@
 
 IMPLEMENT_DYNAMIC(CScriptToolSettingsDlg, CBaseDlg)
 
-CScriptToolSettingsDlg::CScriptToolSettingsDlg(CWnd* pParent /*=nullptr*/)
+CScriptToolSettingsDlg::CScriptToolSettingsDlg(CWnd* pParent /*=nullptr*/, int toolID)
 	: CBaseDlg(IDD_SCRIPTTOOLSETTINGS, pParent)
   , m_strName(_T(""))
   , m_iButHeight(0)
@@ -25,7 +25,7 @@ CScriptToolSettingsDlg::CScriptToolSettingsDlg(CWnd* pParent /*=nullptr*/)
   , m_iButWidth(0)
 {
   mMacroProcessor = mWinApp->mMacroProcessor;
-  mToolButtons = mMacroProcessor->GetToolButtons();
+  mToolbarID = toolID;
 }
 
 CScriptToolSettingsDlg::~CScriptToolSettingsDlg()
@@ -52,17 +52,26 @@ BEGIN_MESSAGE_MAP(CScriptToolSettingsDlg, CBaseDlg)
   ON_EN_KILLFOCUS(IDC_EDIT_SETSCRIPTTOOL_BUTHEIGHT, OnEnKillfocusButHeight)
   ON_EN_KILLFOCUS(IDC_EDIT_SETSCRIPTTOOL_LIST, OnEnKillfocusScriptList)
   ON_EN_KILLFOCUS(IDC_EDIT_SETSCRIPTTOOL_BUTWIDTH, OnEnKillfocusButWidth)
-    ON_BN_CLICKED(IDC_BUT_SETSCRIPTTOOL_APPLY, &CScriptToolSettingsDlg::OnButApply)
+  ON_BN_CLICKED(IDC_BUT_SETSCRIPTTOOL_APPLY, OnButApply)
 END_MESSAGE_MAP()
 
 BOOL CScriptToolSettingsDlg::OnInitDialog()
 {
   CBaseDlg::OnInitDialog();
-
-  m_iButHeight = mMacroProcessor->GetToolButHeight();
-  m_iButWidth = mMacroProcessor->GetToolButWidth();
-  m_strName = mMacroProcessor->GetToolName();
-  mMacroProcessor->ToolButtonListToString(m_strListScripts);
+  if (mToolbarID >= mMacroProcessor->GetNumToolbars()) {
+    GetDlgItem(IDC_BUT_SETSCRIPTTOOL_APPLY)->EnableWindow(false);
+    mToolbarID = mMacroProcessor->GetNumToolbars();
+    m_iButHeight = 0;
+    m_iButWidth = 0;
+    m_strName.Format("Scripts %d", mToolbarID + 1);
+    mMacroProcessor->ToolbarNameTaken(m_strName, mToolbarID, m_strName);
+    m_strListScripts = "1-10";
+  } else {
+    m_iButHeight = mMacroProcessor->GetToolButHeight(mToolbarID);
+    m_iButWidth = mMacroProcessor->GetToolButWidth(mToolbarID);
+    m_strName = mMacroProcessor->GetToolName(mToolbarID);
+    mMacroProcessor->ToolButtonListToString(mToolbarID, m_strListScripts);
+  }
   UpdateData(false);
   SetDefID(45678);    // Disable OK from being default button for non-modal
   return TRUE;
@@ -80,7 +89,7 @@ void CScriptToolSettingsDlg::OnOK()
 // right here
 void CScriptToolSettingsDlg::OnCancel()
 {
-  //DestroyWindow();
+  //LEOTODO make placement?
   CBaseDlg::OnCancel();
 }
 
@@ -91,24 +100,30 @@ BOOL CScriptToolSettingsDlg::PreTranslateMessage(MSG *pMsg)
   return CDialog::PreTranslateMessage(pMsg);
 }
 
-// Apply dialog entries to toolbar, check that the list entered into edit box can be parsed
+//Apply dialog entries to toolbar, check that the list entered into edit box can be parsed
 int CScriptToolSettingsDlg::UpdateSettings()
 {
   CString message;
-  int err;
+  int err = 0;
+  IntVec scriptInds;
 
-  mWinApp->mMacroProcessor->SetToolButHeight(m_iButHeight);
-  mWinApp->mMacroProcessor->SetToolButWidth(m_iButWidth);
-  mWinApp->mMacroProcessor->SetToolName(m_strName);
-  err = mMacroProcessor->ParseScriptList(m_strListScripts, mToolButtons, message);
+  if (mMacroProcessor->ToolbarNameTaken(m_strName, mToolbarID, message)) {
+    message.Format("The toolbar name \"%s\" is already in use.", m_strName);
+    AfxMessageBox(message, MB_EXCLAME);
+    return -1;
+  }
+
+  err = mMacroProcessor->ParseScriptList(m_strListScripts, &scriptInds, message);
+  mMacroProcessor->UpdateToolbarLayout(mToolbarID, m_iButHeight, m_iButWidth, m_strName, 
+    scriptInds);
+  for (int ind = 0; ind < (int)mWinApp->mMacroToolbar.size(); ind++) {
+    if (mWinApp->mMacroToolbar[ind]) {
+      mWinApp->mMacroToolbar[ind]->ApplyLayout();
+    }
+  }
   if (err) {
     AfxMessageBox(message, MB_EXCLAME);
   }
-  
-  if (mWinApp->mMacroToolbar)
-    mWinApp->mMacroToolbar->SetLayout(mMacroProcessor->GetNumToolButtons(), m_iButHeight,
-      m_iButWidth, m_strName, mToolButtons);
-
   return err;
 }
 

@@ -32,6 +32,7 @@
 #define MAX_LENS_TO_RELAX 6
 #define TOOL_MENU_INDEX 11
 #define TASKS_MENU_INDEX 7
+#define SCRIPTS_MENU_INDEX 6
 
 //#define TASK_TIMER_INTERVAL 50
 
@@ -162,7 +163,8 @@ struct JeolParams;
 #define MAX_ONE_LINE_SCRIPTS 10
 #define MAX_TEMP_MACROS 5
 #define MAX_TOT_MACROS (MAX_MACROS + MAX_ONE_LINE_SCRIPTS + MAX_TEMP_MACROS)
-#define MIN_TOOLBAR_MACROS 5
+#define MIN_TOOLBAR_MACROS 1
+#define MAX_MACRO_TOOLBARS 20
 #define SCOPE_PANEL_INDEX    3
 #define REMOTE_PANEL_INDEX   4
 #define LOW_DOSE_PANEL_INDEX 8
@@ -681,7 +683,7 @@ public:
     GetSetMember(BOOL, TestGainFactors)
     GetSetMember(BOOL, SkipGainRefWarning)
     SetMember(BOOL, ProcessHere)
-    SetMember(BOOL, ReopenMacroToolbar)
+  void SetReopenMacroToolbar(int i, BOOL inVal);
     NavParams *GetNavParams() { return &mNavParams; };
   NavAcqParams *GetNavAcqParams(int which) { return &mNavAcqParams[which]; };
   CookParams *GetCookParams() { return &mCookParams; };
@@ -867,7 +869,7 @@ public:
   CMacCmd *mMacroProcessor;
   CMacCmd *mBkgdProcessor;
   CMacroEditer *mMacroEditer[MAX_MACROS];
-  CMacroToolbar *mMacroToolbar;
+  std::vector<CMacroToolbar*> mMacroToolbar;
   CComplexTasks *mComplexTasks;
   CBeamAssessor *mBeamAssessor;
   CProcessImage *mProcessImage;
@@ -1039,7 +1041,7 @@ private:
   BOOL mExitWithUnsavedLog;    // Developer's flag to exit without having to say no
   BOOL mTestGainFactors;       // Flag to multiply images by gain factors
   BOOL mSkipGainRefWarning;    // Flag to skip warning about normalized spot
-  BOOL mReopenMacroToolbar;    // Flag to reopen macro toolbar on startup
+  std::vector<BOOL> mReopenMacroToolbar;    // Flag to reopen macro toolbar on startup
   bool mReopenMacroEditor[MAX_MACROS + 1];   // Flags for reopening macro editors
   BOOL mDeferBufWinUpdates;    // Ignore calls to UpdateBufferWindows
   BOOL mContinuousSaveLog;     // Do continuous save of log file

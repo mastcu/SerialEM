@@ -9449,11 +9449,13 @@ int CMacCmd::ImposeToolbarColor()
   }
 
   // Update toolbar if it is open
-  if (mWinApp->mMacroToolbar) {
-    if (macNum >= 0)
-      mWinApp->mMacroToolbar->SetOneMacroLabel(macNum);
-    else
-      mWinApp->mMacroToolbar->UpdateSettings();
+  for (ind = 0; ind < mWinApp->mMacroProcessor->GetNumToolbars(); ind++) {
+    if (mWinApp->mMacroToolbar[ind]) {
+      if (macNum >= 0)
+        mWinApp->mMacroToolbar[ind]->SetOneMacroLabel(macNum);
+      else
+        mWinApp->mMacroToolbar[ind]->UpdateSettings();
+    }
   }
   return 0;
 }
@@ -9490,8 +9492,12 @@ int CMacCmd::ImposeToolbarScriptName()
   if (!mItemInt[2])
     mTempImposedNames.insert((short)macNum);
   ScanForName(macNum);
-  if (mWinApp->mMacroToolbar)
-    mWinApp->mMacroToolbar->SetOneMacroLabel(macNum);
+  
+  for (int ind = 0; ind < mWinApp->mMacroProcessor->GetNumToolbars(); ind++) {
+    if (mWinApp->mMacroToolbar[ind]) {
+      mWinApp->mMacroToolbar[ind]->SetOneMacroLabel(macNum);
+    }
+  }
   return 0;
 }
 

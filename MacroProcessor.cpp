@@ -112,9 +112,12 @@ BEGIN_MESSAGE_MAP(CMacroProcessor, CCmdTarget)
   ON_COMMAND_RANGE(ID_MACRO_RUN1, ID_MACRO_RUN60, sMP->OnMacroRun)
   ON_COMMAND_RANGE(ID_MACRO_FKEYRUN1, ID_MACRO_FKEYRUN12, sMP->OnMacroFKeyRun)
   ON_UPDATE_COMMAND_UI_RANGE(ID_MACRO_RUN1, ID_MACRO_RUN60, sMP->OnUpdateMacroRun)
-  ON_COMMAND(ID_MACRO_TOOLBAR, sMP->OnMacroToolbar)
+  ON_COMMAND_RANGE(ID_OPENTOOLBAR_TOOLBAR1, ID_OPENTOOLBAR_TOOLBAR20, sMP->OnMacroToolbar)
   ON_UPDATE_COMMAND_UI(ID_MACRO_END, sMP->OnUpdateMacroEnd)
-  ON_COMMAND(ID_MACRO_SETLENGTH, sMP->OnSetMacroToolbarLayout)
+  ON_COMMAND_RANGE(ID_EDITTOOLBARLAYOUT_TOOLBAR1, ID_EDITTOOLBARLAYOUT_TOOLBAR20, 
+    sMP->OnSetMacroToolbarLayout)
+  ON_COMMAND_RANGE(ID_DELETETOOLBAR_TOOLBAR1, ID_DELETETOOLBAR_TOOLBAR20, 
+    sMP->OnDeleteToolbar)
   ON_COMMAND(ID_MACRO_VERBOSE, sMP->OnMacroVerbose)
   ON_UPDATE_COMMAND_UI(ID_MACRO_VERBOSE, sMP->OnUpdateMacroVerbose)
   ON_UPDATE_COMMAND_UI(ID_MACRO_READMANY, sMP->OnUpdateMacroReadMany)
@@ -170,6 +173,9 @@ BEGIN_MESSAGE_MAP(CMacroProcessor, CCmdTarget)
   ON_COMMAND(ID_SCRIPT_SETHISTORYLENGTH, OnSetHistoryLength)
   ON_UPDATE_COMMAND_UI(ID_SCRIPT_SETHISTORYLENGTH, OnUpdateSetHistoryLength)
   ON_UPDATE_COMMAND_UI(ID_SCRIPT_CLEARONELINEHISTORY, OnUpdateClearOneLineHistory)
+  ON_COMMAND(ID_SCRIPT_NEWTOOLBAR, OnNewToolbar)
+  ON_UPDATE_COMMAND_UI(ID_SCRIPT_NEWTOOLBAR, OnUpdateNewToolbar)
+  ON_UPDATE_COMMAND_UI(ID_DELETETOOLBAR_TOOLBAR1, OnUpdateDeleteToolbar)
 END_MESSAGE_MAP()
 
 //////////////////////////////////////////////////////////////////////
@@ -243,11 +249,7 @@ CMacroProcessor::CMacroProcessor(int index)
   mCalledFromScrpLang = false;
   mNonMacroDeferring = false;
   mShrMemFile = NULL;
-  mToolPlacement.rcNormalPosition.right = NO_PLACEMENT;
-  mNumToolButtons = 10;
-  mToolButHeight = 0;
-  mToolButWidth = 0;
-  mToolName = "Scripts";
+  InitializeToolbarVecs();
   mNumCamMacRows = 1;
   mNumStatusLines = 0;
   for (i = 0; i < NUM_CM_MESSAGE_LINES; i++)
@@ -323,6 +325,7 @@ void CMacroProcessor::Initialize()
   mProcessImage = mWinApp->mProcessImage;
   mFocusManager = mWinApp->mFocusManager;
   mParamIO = mWinApp->mParamIO;
+  UpdateOpenToolbarMenuItems();
   if (GetDebugOutput('%')) {
     mWinApp->AppendToLog("Commands allowing arithmetic in arguments:");
     for (int i = 0; i < mNumCommands - 1; i++)
@@ -361,34 +364,86 @@ void CMacroProcessor::OnUpdateMacroEdit(CCmdUI* pCmdUI)
   pCmdUI->Enable(!DoingMacro() && !mMacroEditer[index]);
 }
 
-void CMacroProcessor::OnMacroToolbar()
+void CMacroProcessor::OnNewToolbar()
 {
-  if (mWinApp->mMacroToolbar) {
-    mWinApp->mMacroToolbar->BringWindowToTop();
-    return;
+  int ind = mNumToolbars;
+  CScriptToolSettingsDlg dlg(NULL, ind);
+  if (dlg.DoModal() != IDCANCEL) {
+    if (mWinApp->mMacroToolbar.size() <= ind) {
+      mWinApp->mMacroToolbar.resize(ind + 1, NULL);
+    }
+    mWinApp->mMacroToolbar[ind] = new CMacroToolbar(NULL, ind);
+    mWinApp->mMacroToolbar[ind]->Create(IDD_MACROTOOLBAR);
+    mWinApp->SetPlacementFixSize(mWinApp->mMacroToolbar[ind], &mToolPlacement[ind]);
+    mWinApp->mMacroToolbar[ind]->BringWindowToTop();
+    UpdateOpenToolbarMenuItems();
   }
-  mWinApp->mMacroToolbar = new CMacroToolbar();
-  mWinApp->mMacroToolbar->Create(IDD_MACROTOOLBAR);
-  mWinApp->SetPlacementFixSize(mWinApp->mMacroToolbar, &mToolPlacement);
   mWinApp->RestoreViewFocus();
 }
 
-void CMacroProcessor::OnSetMacroToolbarLayout()
+void CMacroProcessor::OnUpdateNewToolbar(CCmdUI *pCmdUI)
 {
-  CString str;
-  CScriptToolSettingsDlg dlg;
-  if (dlg.DoModal() != IDOK)
-    return;
-  
-  //LEOTODO delete soon
-  /*mToolButHeight = dlg.m_iButHeight;
-  mToolButWidth = dlg.m_iButWidth;
-  mToolName = dlg.m_strName;
-  mNumToolButtons = (int)mToolButtons.size();
+  pCmdUI->Enable(mNumToolbars < MAX_MACRO_TOOLBARS);
+}
 
-  if (mWinApp->mMacroToolbar)
-    mWinApp->mMacroToolbar->SetLayout(mNumToolButtons, mToolButHeight, mToolButWidth, 
-      mToolName, &mToolButtons);*/
+void CMacroProcessor::OnMacroToolbar(UINT nID)
+{
+  int ind = nID - ID_OPENTOOLBAR_TOOLBAR1;
+  if (ind < 0 || ind >= mNumToolbars)
+    return;
+  if (mWinApp->mMacroToolbar.size() <= ind) {
+    mWinApp->mMacroToolbar.resize(ind + 1, NULL);
+  }
+  if (mWinApp->mMacroToolbar[ind]) {
+    mWinApp->mMacroToolbar[ind]->BringWindowToTop();
+    return;
+  }
+  mWinApp->mMacroToolbar[ind] = new CMacroToolbar(NULL, ind);
+  mWinApp->mMacroToolbar[ind]->Create(IDD_MACROTOOLBAR);
+  mWinApp->SetPlacementFixSize(mWinApp->mMacroToolbar[ind], &mToolPlacement[ind]);
+  mWinApp->RestoreViewFocus();
+}
+
+void CMacroProcessor::OnSetMacroToolbarLayout(UINT nID)
+{
+  int index = nID - ID_EDITTOOLBARLAYOUT_TOOLBAR1;
+
+  CString str;
+  CScriptToolSettingsDlg dlg(NULL, index);
+
+  if (dlg.DoModal() != IDCANCEL)
+    UpdateOpenToolbarMenuItems();
+}
+
+void CMacroProcessor::OnDeleteToolbar(UINT nID)
+{
+  int ind = nID - ID_DELETETOOLBAR_TOOLBAR1;
+  if (ind < 0 || ind >= mNumToolbars)
+    return;
+  if (mWinApp->mMacroToolbar[ind]) {
+    mWinApp->mMacroToolbar[ind]->DestroyWindow();
+    mWinApp->mMacroToolbar[ind] = NULL;
+  }
+  mWinApp->mMacroToolbar.erase(mWinApp->mMacroToolbar.begin() + ind);
+  mToolButtons.erase(mToolButtons.begin() + ind);
+  mToolName.erase(mToolName.begin() + ind);
+  mToolButHeight.erase(mToolButHeight.begin() + ind);
+  mToolButWidth.erase(mToolButWidth.begin() + ind);
+  mNumToolButtons.erase(mNumToolButtons.begin() + ind);
+  mToolPlacement.erase(mToolPlacement.begin() + ind);
+  mNumToolbars--;
+
+  //Update toolbar IDs in case the deleted one was not the last
+  for (int i = 0; i < mNumToolbars; i++) {
+    if (mWinApp->mMacroToolbar[i])
+      mWinApp->mMacroToolbar[i]->SetToolbarID(i);
+  }
+  UpdateOpenToolbarMenuItems();
+}
+
+void CMacroProcessor::OnUpdateDeleteToolbar(CCmdUI *pCmdUI)
+{
+  pCmdUI->Enable(mNumToolbars > 1);
 }
 
 void CMacroProcessor::OnScriptSetpanelrows()
@@ -654,10 +709,10 @@ int CMacroProcessor::LoadNewScriptPackage(CString & filename, bool saveCurrent)
 // Take care of all components that need to change when there are potentially new scripts
 void CMacroProcessor::UpdateAllForNewScripts(bool oneLinersToo)
 {
-  if (mWinApp->mMacroToolbar) {
-    mWinApp->mMacroToolbar->SetLayout(mNumToolButtons, mToolButHeight, mToolButWidth,
-      mToolName, &mToolButtons);
-    mWinApp->mMacroToolbar->UpdateSettings();
+  for (int i = 0; i < mNumToolbars; i++) {
+    if (mWinApp->mMacroToolbar[i]) {
+      mWinApp->mMacroToolbar[i]->UpdateSettings();
+    }
   }
   mWinApp->mCameraMacroTools.UpdateSettings();
   mWinApp->UpdateAllEditers();
@@ -701,9 +756,9 @@ void CMacroProcessor::OnUpdateRunSerialemSnapshot(CCmdUI *pCmdUI)
   pCmdUI->Enable(!mWinApp->DoingTasks() && !mCamera->CameraBusy());
 }
 
-void CMacroProcessor::OpenMacroToolbar(void)
+void CMacroProcessor::OpenMacroToolbar(int ind)
 {
-  OnMacroToolbar();
+  OnMacroToolbar(ID_OPENTOOLBAR_TOOLBAR1 + ind);
 }
 
 void CMacroProcessor::ToolbarMacroRun(UINT nID)
@@ -711,34 +766,55 @@ void CMacroProcessor::ToolbarMacroRun(UINT nID)
   OnMacroRun(nID);
 }
 
-WINDOWPLACEMENT * CMacroProcessor::GetToolPlacement(void)
+void CMacroProcessor::SetToolPlacement(int ind, WINDOWPLACEMENT wp)
 {
-  if (mWinApp->mMacroToolbar)
-    mWinApp->mMacroToolbar->GetWindowPlacement(&mToolPlacement);
-  return &mToolPlacement;
+  if (ind >= (int)mToolPlacement.size())
+    mToolPlacement.resize(ind + 1);
+  mToolPlacement[ind] = wp;
 }
 
-void CMacroProcessor::ToolbarClosing(void)
+WINDOWPLACEMENT *CMacroProcessor::GetToolPlacement(int ind)
 {
-  mWinApp->mMacroToolbar->GetWindowPlacement(&mToolPlacement);
-  mWinApp->mMacroToolbar = NULL;
+  if (ind < 0 || ind >= MAX_MACRO_TOOLBARS)
+    return NULL;
+
+  if (ind >= (int)mToolPlacement.size()) {
+    WINDOWPLACEMENT wp = {};
+    wp.length = sizeof(WINDOWPLACEMENT);
+    wp.rcNormalPosition.right = NO_PLACEMENT;
+
+    mToolPlacement.resize(ind + 1, wp);
+  }
+
+  return &mToolPlacement[ind];
+}
+
+void CMacroProcessor::ToolbarClosing(int toolID)
+{
+  if (mWinApp->mMacroToolbar[toolID]) {
+    mWinApp->mMacroToolbar[toolID]->GetWindowPlacement(&mToolPlacement[toolID]);
+    mWinApp->mMacroToolbar[toolID] = NULL;
+  }
 }
 
 // Convert the list of toolbar buttons to a string of script indexes and ranges
-int CMacroProcessor::ToolButtonListToString(CString &listStr)
+int CMacroProcessor::ToolButtonListToString(int toolInd, CString &listStr)
 {
   int num;
   char *str;
   listStr = "";
 
-  num = (int)mToolButtons.size();
+  if (toolInd >= mNumToolbars)
+    return 1;
+
+  num = (int)mToolButtons[toolInd].size();
   if (!num) {
-    num = mNumToolButtons;
+    num = mNumToolButtons[toolInd];
     B3DCLAMP(num, MIN_TOOLBAR_MACROS, MAX_MACROS);
     listStr.Format("1-%d", num);
   } else {
-    UtilSortUniqueIntVec(mToolButtons);
-    str = listToString(&mToolButtons[0], num);
+    UtilSortUniqueIntVec(mToolButtons[toolInd]);
+    str = listToString(&mToolButtons[toolInd][0], num);
     listStr = str;
     free(str);
   }
@@ -782,6 +858,121 @@ int CMacroProcessor::ParseScriptList(CString listStr, IntVec *scriptInds, CStrin
   }
 
   return 0;
+}
+
+// Check if an existing toolbar has given name, and generate a unique default if so.
+// Ignore curInd, the index where the current tool name will replaced
+bool CMacroProcessor::ToolbarNameTaken(CString name, int curInd, CString &uniqueName)
+{
+  bool used, taken = false;
+  uniqueName = name;
+
+  for (int i = 0; i < (int)mToolName.size(); i++) {
+    if (i != curInd && strcmp(mToolName[i], name) == 0) {
+      taken = true;
+      break;
+    }
+  }
+
+  if (taken) {
+    CString newName = "Scripts";
+    for (int n = 1; n <= MAX_MACRO_TOOLBARS; n++) {
+      if (n > 1)
+        newName.Format("Scripts %d", n);
+      used = false;
+      for (int i = 0; i < (int)mToolName.size(); i++) {
+        if (i != curInd && strcmp(mToolName[i], newName) == 0) {
+          used = true;
+          break;
+        }
+      }
+      if (!used) {
+        uniqueName = newName;
+        break;
+      }
+    }
+  }
+  return taken;
+}
+
+// Update the menu items for opening and editing toolbars
+void CMacroProcessor::UpdateOpenToolbarMenuItems()
+{
+  int pos1, pos2, pos3;
+  CMenu *openMenu = NULL, *editMenu = NULL, *delMenu = NULL;
+  CMenu *menu = mWinApp->m_pMainWnd->GetMenu()->GetSubMenu(SCRIPTS_MENU_INDEX);
+
+  mWinApp->mMainFrame->FindMenuPos(menu, ID_OPENTOOLBAR_TOOLBAR1, openMenu, pos1);
+  mWinApp->mMainFrame->FindMenuPos(menu, ID_EDITTOOLBARLAYOUT_TOOLBAR1, editMenu, pos2);
+  mWinApp->mMainFrame->FindMenuPos(menu, ID_DELETETOOLBAR_TOOLBAR1, delMenu, pos3);
+
+  if (!openMenu || !editMenu || !delMenu)
+    return;
+
+  // Remove all existing toolbar menu items
+  for (int ind = 0; ind < MAX_MACRO_TOOLBARS; ind++) {
+    openMenu->DeleteMenu(ID_OPENTOOLBAR_TOOLBAR1 + ind, MF_BYCOMMAND);
+    editMenu->DeleteMenu(ID_EDITTOOLBARLAYOUT_TOOLBAR1 + ind, MF_BYCOMMAND);
+    delMenu->DeleteMenu(ID_DELETETOOLBAR_TOOLBAR1 + ind, MF_BYCOMMAND);
+  }
+
+  // Recreate menu items for existing toolbars
+  for (int ind = 0; ind < mNumToolbars; ind++) {
+    openMenu->AppendMenu(MF_STRING, ID_OPENTOOLBAR_TOOLBAR1 + ind, 
+      (LPCTSTR)mToolName[ind]);
+    editMenu->AppendMenu(MF_STRING, ID_EDITTOOLBARLAYOUT_TOOLBAR1 + ind, 
+      (LPCTSTR)mToolName[ind]);
+    delMenu->AppendMenu(MF_STRING, ID_DELETETOOLBAR_TOOLBAR1 + ind,
+      (LPCTSTR)mToolName[ind]);
+  }
+
+  mWinApp->m_pMainWnd->DrawMenuBar();
+}
+
+// Edit or append a toolbar layout in the list of toolbars
+int CMacroProcessor::UpdateToolbarLayout(int &ind, int butHeight, int butWidth, 
+  CString toolName, IntVec inds)
+{
+  if (ind < 0 || ind >= MAX_MACRO_TOOLBARS)
+    return 1;
+  if (mNumToolbars > (int)mWinApp->mMacroToolbar.size()) {
+    mWinApp->mMacroToolbar.resize(mNumToolbars, NULL); //LEOTODO needed?
+  }
+
+  if (ind >= mNumToolbars) {
+    ind = mNumToolbars;
+    mNumToolbars++;
+    mNumToolButtons.push_back((int)inds.size());
+    mToolButHeight.push_back(butHeight);
+    mToolButWidth.push_back(butWidth);
+    mToolName.push_back(toolName);
+    mToolButtons.push_back(inds);
+    
+    // Default starting placement: Slightly shift from last toolbar placement if possible
+    WINDOWPLACEMENT wp = {};
+    wp.length = sizeof(WINDOWPLACEMENT);
+    wp.rcNormalPosition.right = NO_PLACEMENT;
+    if (ind > 0 && mToolPlacement[ind - 1].rcNormalPosition.right != NO_PLACEMENT) {
+      wp = *(FindToolbarPlacement(ind - 1));
+      wp.rcNormalPosition.left += 20;
+      wp.rcNormalPosition.top += 20;
+    }
+    mToolPlacement.push_back(wp);
+  } else {
+    mNumToolButtons[ind] = (int)inds.size();
+    mToolButHeight[ind] = butHeight;
+    mToolButWidth[ind] = butWidth;
+    mToolName[ind] = toolName;
+    mToolButtons[ind] = inds;
+  }
+  return 0;
+}
+
+WINDOWPLACEMENT *CMacroProcessor::FindToolbarPlacement(int index)
+{
+  if (mWinApp->mMacroToolbar[index])
+    mWinApp->mMacroToolbar[index]->GetWindowPlacement(&mToolPlacement[index]);
+  return &mToolPlacement[index];
 }
 
 WINDOWPLACEMENT *CMacroProcessor::FindEditerPlacement(int index)
@@ -2054,6 +2245,116 @@ void CMacroProcessor::AbortMacro(bool ending)
   SuspendMacro(ending ? -1 : 1);
 }
 
+void CMacroProcessor::SetNumToolButtons(int i, int inVal)
+{
+  if (i < 0 || i >= MAX_MACRO_TOOLBARS)
+    return;
+  if (i >= (int)mNumToolButtons.size())
+    mNumToolButtons.resize(i + 1);
+  mNumToolButtons[i] = inVal;
+}
+
+void CMacroProcessor::SetToolButHeight(int i, int inVal)
+{
+  if (i < 0 || i >= MAX_MACRO_TOOLBARS)
+    return;
+  if (i >= (int)mToolButHeight.size())
+    mToolButHeight.resize(i + 1);
+  mToolButHeight[i] = inVal;
+}
+
+void CMacroProcessor::SetToolButWidth(int i, int inVal)
+{
+  if (i < 0 || i >= MAX_MACRO_TOOLBARS)
+    return;
+  if (i >= (int)mToolButWidth.size())
+    mToolButWidth.resize(i + 1);
+  mToolButWidth[i] = inVal;
+}
+
+void CMacroProcessor::SetToolName(int i, CString inVal)
+{
+  if (i < 0 || i >= MAX_MACRO_TOOLBARS)
+    return;
+  if (i >= (int)mToolName.size())
+    mToolName.resize(i + 1);
+  mToolName[i] = inVal;
+}
+
+IntVec *CMacroProcessor::GetToolButtons(int i)
+{
+  if (i < 0 || i >= (int)mToolButtons.size())
+    return NULL;
+  return &mToolButtons[i];
+}
+
+void CMacroProcessor::SetToolButtons(int i, IntVec inVal)
+{
+  if (i < 0 || i >= MAX_MACRO_TOOLBARS)
+    return;
+  if (i >= (int)mToolButtons.size())
+    mToolButtons.resize(i + 1);
+  mToolButtons[i] = inVal;
+}
+
+void CMacroProcessor::InitializeToolbarVecs()
+{
+  WINDOWPLACEMENT wp = {};
+  wp.length = sizeof(WINDOWPLACEMENT);
+  wp.rcNormalPosition.right = NO_PLACEMENT;
+
+  mToolPlacement.assign(1, wp);
+  mNumToolButtons.assign(1, 10);
+  mToolButHeight.assign(1, 0);
+  mToolButWidth.assign(1, 0);
+  mToolName.assign(1, "Scripts");
+  mToolButtons.assign(1, IntVec());
+
+  mNumToolbars = 1;
+}
+
+int CMacroProcessor::EnsureValidToolbars(CString &mess)
+{
+  int min = MAX_MACRO_TOOLBARS, num, num1, num2, num3, num4;
+  int err = 0;
+  num = (int)mNumToolButtons.size();
+  num1 = (int)mToolButHeight.size();
+  num2 = (int)mToolButWidth.size();
+  num3 = (int)mToolName.size();
+  num4 = (int)mToolButtons.size();
+  min = B3DMIN(min, B3DMIN(num, B3DMIN(num1, B3DMIN(num2, B3DMIN(num3, num4)))));
+  mNumToolbars = min;
+
+  // Clean up extra toolbar windows
+  if ((int)mWinApp->mMacroToolbar.size() >= mNumToolbars) {
+    for (int i = mNumToolbars; i < (int)mWinApp->mMacroToolbar.size(); i++) {
+      if (mWinApp->mMacroToolbar[i])
+        mWinApp->mMacroToolbar[i]->DestroyWindow();
+    }
+  }
+  mWinApp->mMacroToolbar.resize(mNumToolbars, NULL);
+
+  if (min != num || min != num1 || min != num2 || min != num3 || min != num4) {
+    mess.Format("Script toolbar settings are inconsistent; only the first %d toolbars "
+      "will be used", mNumToolbars);
+    mNumToolButtons.resize(mNumToolbars);
+    mToolButHeight.resize(mNumToolbars);
+    mToolButWidth.resize(mNumToolbars);
+    mToolName.resize(mNumToolbars);
+    mToolButtons.resize(mNumToolbars);
+
+    // Fix the tool placement
+    WINDOWPLACEMENT wp = {};
+    wp.length = sizeof(WINDOWPLACEMENT);
+    wp.rcNormalPosition.right = NO_PLACEMENT;
+    mToolPlacement.resize(mNumToolbars, wp);
+    
+    err = 1;
+  }
+  UpdateOpenToolbarMenuItems();
+  return err;
+}
+
 // Suspend or permanently end the script
 void CMacroProcessor::SuspendMacro(int abort)
 {
@@ -2531,8 +2832,10 @@ void CMacroProcessor::RemoveImposedName(int macroNumber)
   mImposedNameMap.erase(macroNumber);
   if (mTempImposedNames.count(macroNumber))
     mTempImposedNames.erase(macroNumber);
-  if (mWinApp->mMacroToolbar)
-    mWinApp->mMacroToolbar->SetOneMacroLabel(macroNumber);
+  for (int i = 0; i < mNumToolbars; i++) {
+    if (mWinApp->mMacroToolbar[i])
+      mWinApp->mMacroToolbar[i]->SetOneMacroLabel(macroNumber);
+  }
 }
 
 // Convert one or three entries to a color

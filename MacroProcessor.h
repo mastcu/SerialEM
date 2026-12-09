@@ -177,11 +177,19 @@ public:
   GetMember(BOOL, LastCompleted)
     GetMember(BOOL, LastAborted)
     GetMember(BOOL, OpenDE12Cover);
-  GetSetMember(int, NumToolButtons);
-  GetSetMember(int, ToolButHeight);
-  GetSetMember(int, ToolButWidth);
-  GetSetMember(CString, ToolName);
-  IntVec *GetToolButtons() { return &mToolButtons; };
+  int GetNumToolButtons(int i) { return mNumToolButtons[i]; };
+  void SetNumToolButtons(int i, int inVal);
+  int GetToolButHeight(int i) { return mToolButHeight[i]; };
+  void SetToolButHeight(int i, int inVal);
+  int GetToolButWidth(int i) { return mToolButWidth[i]; };
+  void SetToolButWidth(int i, int inVal);
+  CString GetToolName(int i) { return mToolName[i]; };
+  void SetToolName(int i, CString inVal);
+  IntVec *GetToolButtons(int i);
+  void SetToolButtons(int i, IntVec inVal);
+  GetSetMember(int, NumToolbars);
+  void InitializeToolbarVecs();
+  int EnsureValidToolbars(CString &mess);
   GetMember(int, NumCamMacRows);
   GetMember(int, NumStatusLines);
   GetSetMember(int, AutoIndentSize);
@@ -270,8 +278,9 @@ protected:
   afx_msg void OnMacroRun(UINT nID);
   afx_msg void OnMacroFKeyRun(UINT nID);
   afx_msg void OnUpdateMacroRun(CCmdUI* pCmdUI);
-  afx_msg void OnMacroToolbar();
-  afx_msg void OnSetMacroToolbarLayout();
+  afx_msg void OnMacroToolbar(UINT nID);
+  afx_msg void OnSetMacroToolbarLayout(UINT nID);
+  afx_msg void OnDeleteToolbar(UINT nID);
 
 
   DECLARE_MESSAGE_MAP()
@@ -366,12 +375,13 @@ protected:
   int mCallIndex[MAX_CALL_DEPTH];   // Current index into macro for given call level
   MacroFunction *mCallFunction[MAX_CALL_DEPTH];  // Pointer to function being called
   BOOL mAlreadyChecked[MAX_TOT_MACROS]; // Flag that this macro was already checked
-  WINDOWPLACEMENT mToolPlacement;
-  int mNumToolButtons;    // Number of tool bottons to show
-  int mToolButHeight;     // Height of tool buttons
-  int mToolButWidth;      // Width of tool buttons
-  IntVec mToolButtons;  //Set of scripts indices to be shown in the toolbar
-  CString mToolName;      // Name of the toolbar
+  std::vector<WINDOWPLACEMENT> mToolPlacement;
+  IntVec mNumToolButtons;    // Number of tool bottons to show
+  IntVec mToolButHeight;     // Height of tool buttons
+  IntVec mToolButWidth;      // Width of tool buttons
+  std::vector<IntVec> mToolButtons;  //Set of scripts indices to be shown in the toolbar
+  std::vector<CString> mToolName;      // Name of the toolbar
+  int mNumToolbars;         // Number of toolbars defined
   int mNumCamMacRows;     // Number of rows of buttons in camera-macro tool panel
   int mNumStatusLines;   // Number of message lines in camera-macro tool panel
   WINDOWPLACEMENT mEditerPlacement[MAX_MACROS];
@@ -605,10 +615,11 @@ public:
     double val3 = EXTRA_NO_VALUE, double val4 = EXTRA_NO_VALUE,
     double val5 = EXTRA_NO_VALUE, double val6 = EXTRA_NO_VALUE);
   void ToolbarMacroRun(UINT nID);
-  WINDOWPLACEMENT * GetToolPlacement(void);
+  void SetToolPlacement(int index, WINDOWPLACEMENT wp);
+  WINDOWPLACEMENT *GetToolPlacement(int ind = 0);
   WINDOWPLACEMENT * GetEditerPlacement(void) { return &mEditerPlacement[0]; };
   WINDOWPLACEMENT * GetOneLinePlacement(void);
-  void ToolbarClosing(void);
+  void ToolbarClosing(int toolID);
   void OneLineClosing(void);
   int CheckBlockNesting(int macroNum, int startLevel, int &tryLevel);
   int SkipToBlockEnd(int type, CString line, int *numPops = NULL, int *delTryLevel = NULL);
@@ -618,10 +629,15 @@ public:
   int EvaluateBooleanClause(CString * strItems, int maxItems, CString line, BOOL &truth);
   void ReplaceWithResult(double result, CString * strItems, int index, int & numItems,
     int numDrop, CString format = "");
-  void OpenMacroToolbar(void);
-  int ToolButtonListToString(CString &listStr);
+  void OpenMacroToolbar(int ind);
+  int ToolButtonListToString(int toolInd, CString &listStr);
   int ParseScriptList(CString listStr, IntVec *scriptInds, CString &err);
+  bool ToolbarNameTaken(CString name, int curInd, CString &uniqueName);
+  void UpdateOpenToolbarMenuItems();
+  int UpdateToolbarLayout(int &ind, int butHeight, int butWidth, CString toolName, 
+    IntVec inds);
   void SetComplexPane(void);
+  WINDOWPLACEMENT *FindToolbarPlacement(int index);
   WINDOWPLACEMENT *FindEditerPlacement(int index);
   BOOL MacroRunnable(int index);
   afx_msg void OnUpdateMacroEnd(CCmdUI *pCmdUI);
@@ -777,6 +793,9 @@ public:
   afx_msg void OnSetHistoryLength();
   afx_msg void OnUpdateSetHistoryLength(CCmdUI *pCmdUI);
   afx_msg void OnUpdateClearOneLineHistory(CCmdUI *pCmdUI);
+  afx_msg void OnNewToolbar();
+  afx_msg void OnUpdateNewToolbar(CCmdUI *pCmdUI);
+  afx_msg void OnUpdateDeleteToolbar(CCmdUI *pCmdUI);
 };
 
 #include "MacroCommands.h"

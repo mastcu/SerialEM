@@ -288,7 +288,7 @@ CSerialEMApp::CSerialEMApp()
     mMacroName[i] = "";
     mLongMacroName[i] = "";
   }
-  mMacroToolbar = NULL;
+  mMacroToolbar.assign(1, NULL);
 
   // Settings to be overridden by settings file
   for (i = 0; i < MAX_CONSETS; i++) {
@@ -804,7 +804,7 @@ CSerialEMApp::CSerialEMApp()
   mBottomFrameWidth = 0;
   mReopenLog =  false;
   mExitWithUnsavedLog = false;
-  mReopenMacroToolbar = false;
+  mReopenMacroToolbar.assign(1, FALSE);
   for (i = 0; i <= MAX_MACROS; i++)
     mReopenMacroEditor[i] = false;
   mReopenDlgsFromExit = false;
@@ -1567,8 +1567,10 @@ BOOL CSerialEMApp::InitInstance()
   mMailer->Initialize();
   mPiezoControl->Initialize();
   if (!mMinimizedStartup) {
-    if (mReopenMacroToolbar)
-      mMacroProcessor->OpenMacroToolbar();
+    for (int i = 0; i < (int)mReopenMacroToolbar.size(); i++) {
+      if (mReopenMacroToolbar[i])
+        mMacroProcessor->OpenMacroToolbar(i);
+    }
     OpenOrCloseMacroEditors();
   }
 
@@ -4380,8 +4382,10 @@ void CSerialEMApp::UpdateAllEditers(void)
 void CSerialEMApp::UpdateMacroButtons(void)
 {
   mCameraMacroTools.Update();
-  if (mMacroToolbar)
-    mMacroToolbar->Update();
+  for (int i = 0; i < (int)mMacroToolbar.size(); i++) {
+    if (mMacroToolbar[i])
+      mMacroToolbar[i]->Update();
+  }
 }
 
 // Central call to update control panel when settings might change
@@ -5724,7 +5728,9 @@ void CSerialEMApp::FixInitialPlacements(bool startMinimized)
   FIX_PLACEMENT(mNavHelper->GetStatePlacement());
   FIX_PLACEMENT(mDocWnd->GetReadDlgPlacement());
   FIX_PLACEMENT(GetStageToolPlacement());
-  FIX_PLACEMENT(mMacroProcessor->GetToolPlacement());
+  for (ind = 0; ind < mMacroProcessor->GetNumToolbars(); ind++) {
+    FIX_PLACEMENT(mMacroProcessor->GetToolPlacement(ind));
+  }
   FIX_PLACEMENT(GetLogPlacement());
   FIX_PLACEMENT(mMacroProcessor->GetOneLinePlacement());
   for (ind = 0; ind < MAX_MACROS; ind++) {
@@ -6189,6 +6195,16 @@ void CSerialEMApp::ClearAllMacros(void)
       mMacroProcessor->mOneLineScript->m_strOneLine[set - MAX_MACROS] = "";
   }
   mMacroProcessor->TransferOneLiners(false);
+}
+
+// Set the flag to reopen the toolbar at index [i], resizing the vector if needed
+void CSerialEMApp::SetReopenMacroToolbar(int i, BOOL inVal)
+{
+  if (i < 0 || i >= MAX_MACRO_TOOLBARS)
+    return;
+  if (i >= (int)mReopenMacroToolbar.size())
+    mReopenMacroToolbar.resize(i + 1);
+  mReopenMacroToolbar[i] = inVal;
 }
 
 // Try to detect whether program terminated without leaving a low dose are and offer

@@ -705,6 +705,51 @@ void CMainFrame::RemoveItemsFromOneMenu(CMenu *menu, int level)
   }
 }
 
+// Find the position of a menu item with a given ID, returning the menu and position
+bool CMainFrame::FindMenuPos(CMenu *pBaseMenu, UINT nID, CMenu *&pMenu, int &mpos)
+{
+  int myPos;
+  if (pBaseMenu == NULL)
+  {
+    pMenu = NULL;
+    mpos = -1;
+    return true;
+  }
+  for (myPos = pBaseMenu->GetMenuItemCount() - 1; myPos >= 0; myPos--)
+  {
+    int Status = pBaseMenu->GetMenuState(myPos, MF_BYPOSITION);
+    CMenu *mNewMenu;
+
+    if (Status == 0xFFFFFFFF)
+    {
+      pMenu = NULL;
+      mpos = -1;
+      return true;
+    }
+    
+    if (pBaseMenu->GetMenuItemID(myPos) == nID)
+    {
+      pMenu = pBaseMenu;
+      mpos = myPos;
+      return true;
+    }
+
+    // Maybe a subMenu?
+    mNewMenu = pBaseMenu->GetSubMenu(myPos);
+
+    // This function will return NULL if there is NO SubMenu
+    if (mNewMenu != NULL)
+    {
+      // recursive!
+      bool found = FindMenuPos(mNewMenu, nID, pMenu, mpos);
+      if (found)
+        return true;
+    }
+    
+  }
+  return false;
+}
+
 // Functions to start and check a timer if an interval is set
 // 3/12/21: This still works!
 #ifdef TASK_TIMER_INTERVAL

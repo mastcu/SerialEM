@@ -231,6 +231,7 @@ int CParameterIO::ReadSettings(CString strFileName, bool readingSys)
   markerShiftArr->RemoveAll();
   navHelper->ClearAdjustingXforms();
   mWinApp->mAutoTuning->ClearComaVsISCalsInSettings();
+  mWinApp->mMacroProcessor->InitializeToolbarVecs();
 
   mWinApp->mCamera->SetFrameAliDefaults(faParam, "4K default set", 4, 0.06f, 1);
   mWinApp->SetAbsoluteDlgIndex(false);
@@ -1113,18 +1114,25 @@ int CParameterIO::ReadSettings(CString strFileName, bool readingSys)
           index++;
         }
       } else if (NAME_IS("MacroToolbarButtons")) {
-        mWinApp->mMacroProcessor->SetNumToolButtons(itemInt[1]);
-        if (!itemEmpty[2])
-          mWinApp->mMacroProcessor->SetToolButHeight(itemInt[2]);
-        if (!itemEmpty[3])
-          mWinApp->mMacroProcessor->SetToolButWidth(itemInt[3]);
+        if (itemEmpty[4]) {
+
+          // Old settings files will have only number of buttons and button height
+          mWinApp->mMacroProcessor->SetNumToolButtons(0, itemInt[1]);
+          mWinApp->mMacroProcessor->SetToolButHeight(0, itemInt[2]);
+        } else {
+          mWinApp->mMacroProcessor->SetNumToolButtons(itemInt[1], itemInt[2]);
+          mWinApp->mMacroProcessor->SetToolButHeight(itemInt[1], itemInt[3]);
+          mWinApp->mMacroProcessor->SetToolButWidth(itemInt[1], itemInt[4]);
+        }
+
       } else if (NAME_IS("MacroToolbarName")) {
-        StripItems(strLine, 1, strCopy);
-        mWinApp->mMacroProcessor->SetToolName(strCopy);
+        StripItems(strLine, 2, strCopy);
+        mWinApp->mMacroProcessor->SetToolName(itemInt[1], strCopy);
       } else if (NAME_IS("MacroToolbarButtonList")) {
-        StripItems(strLine, 1, strCopy, false, 2);
-        mWinApp->mMacroProcessor->ParseScriptList(strCopy,
-          mWinApp->mMacroProcessor->GetToolButtons(), message);
+        StripItems(strLine, 2, strCopy, false, 2);
+        IntVec inds;
+        mWinApp->mMacroProcessor->ParseScriptList(strCopy, &inds, message);
+        mWinApp->mMacroProcessor->SetToolButtons(itemInt[1], inds);
 
       } else if (NAME_IS("ShowChanInMultiView")) {
         for (index = 0; index < MAX_STEM_CHANNELS; index++)
@@ -1232,8 +1240,13 @@ int CParameterIO::ReadSettings(CString strFileName, bool readingSys)
             place = mWinApp->mMacroProcessor->GetOneLinePlacement();
             mWinApp->SetReopenMacroEditor(MAX_MACROS, itemInt[1] != 0);
           } else if (NAME_IS("MacroToolPlacement")) {
-            mWinApp->SetReopenMacroToolbar(itemInt[1] != 0);
-            place = mWinApp->mMacroProcessor->GetToolPlacement();
+            int toolID = 0;
+            if (!itemEmpty[11]) {
+              index = 1;
+              toolID = itemInt[1];
+            }
+            mWinApp->SetReopenMacroToolbar(toolID, itemInt[index + 1] != 0);
+            place = mWinApp->mMacroProcessor->GetToolPlacement(toolID);
           } else if (NAME_IS("LogPlacement")) {
             mWinApp->SetReopenLog(itemInt[1] != 0);
             place = mWinApp->GetLogPlacement();
@@ -1270,7 +1283,6 @@ int CParameterIO::ReadSettings(CString strFileName, bool readingSys)
             SET_PLACEMENT("ReadDlgPlacement", mDocWnd->mReadFileDlg);
             SET_PLACEMENT("StageToolPlacement", mWinApp->mStageMoveTool);
             SET_PLACEMENT("OneLinePlacement", mWinApp->mMacroProcessor->mOneLineScript);
-            SET_PLACEMENT("MacroToolPlacement", mWinApp->mMacroToolbar);
             if (NAME_IS("HoleFinderPlacement") &&
               navHelper->mHoleFinderDlg->IsOpen())
               navHelper->mHoleFinderDlg->SetWindowPlacement(place);
@@ -1657,6 +1669,9 @@ int CParameterIO::ReadSettings(CString strFileName, bool readingSys)
   }
 
   mWinApp->mMacroProcessor->TransferOneLiners(false);
+  if (mWinApp->mMacroProcessor->EnsureValidToolbars(message)) {
+    AfxMessageBox(message, MB_EXCLAME);
+  }
 
   // Keep track if reading the imaging states file fails
   strLine = mDocWnd->GetCurStatesPath();
@@ -1751,7 +1766,6 @@ void CParameterIO::WriteSettings(CString strFileName)
   WINDOWPLACEMENT *statePlace = navHelper->GetStatePlacement();
   WINDOWPLACEMENT *meterPlace = mWinApp->mScopeStatus.GetMeterPlacement();
   WINDOWPLACEMENT *dosePlace = mWinApp->mScopeStatus.GetDosePlacement();
-  WINDOWPLACEMENT *toolPlace = mWinApp->mMacroProcessor->GetToolPlacement();
   WINDOWPLACEMENT *oneLinePlace = mWinApp->mMacroProcessor->GetOneLinePlacement();
   WINDOWPLACEMENT *readPlace = mDocWnd->GetReadDlgPlacement();
   WINDOWPLACEMENT *stageToolPlace = mWinApp->GetStageToolPlacement();
@@ -2355,7 +2369,26 @@ void CParameterIO::WriteSettings(CString strFileName)
     // Multi grid Dlg is closed before, and reopen flag is already set if it was open
     WritePlacement("MultiGridPlacement", mWinApp->GetReopenMultiGridDlg() ? 1 : 0,
       navHelper->GetMultiGridPlacement());
-    WritePlacement("MacroToolPlacement", mWinApp->mMacroToolbar ? 1 : 0, toolPlace);
+    
+    // Write all script toolbar settings
+    for (i = 0; i < mWinApp->mMacroProcessor->GetNumToolbars(); i++) {
+      oneState.Format("MacroToolbarName %d %s\n", i,
+        mWinApp->mMacroProcessor->GetToolName(i));
+      mFile->WriteString(oneState);
+      oneState.Format("MacroToolPlacement %d", i);
+      WritePlacement((LPCTSTR)oneState, mWinApp->mMacroToolbar[i] != NULL ? 1 : 0,
+        mWinApp->mMacroProcessor->FindToolbarPlacement(i));
+      oneState.Format("MacroToolbarButtons %d %d %d %d\n", i,
+        mWinApp->mMacroProcessor->GetNumToolButtons(i),
+        mWinApp->mMacroProcessor->GetToolButHeight(i),
+        mWinApp->mMacroProcessor->GetToolButWidth(i));
+      mFile->WriteString(oneState);
+      if (!mWinApp->mMacroProcessor->ToolButtonListToString(i, macCopy)) {
+        oneState.Format("MacroToolbarButtonList %d %s\n", i, macCopy);
+        mFile->WriteString(oneState);
+      }
+    }
+
     WritePlacement("OneLinePlacement", mWinApp->mMacroProcessor->mOneLineScript ? 1 : 0,
       oneLinePlace);
     for (i = 0; i < MAX_MACROS; i++) {
@@ -2363,20 +2396,6 @@ void CParameterIO::WriteSettings(CString strFileName)
       WritePlacement((LPCTSTR)oneState, mWinApp->mMacroEditer[i] != NULL ? 1 : 0,
         mWinApp->mMacroProcessor->FindEditerPlacement(i));
     }
-    oneState.Format("MacroToolbarButtons %d %d %d\n",
-      mWinApp->mMacroProcessor->GetNumToolButtons(),
-      mWinApp->mMacroProcessor->GetToolButHeight(),
-      mWinApp->mMacroProcessor->GetToolButWidth());
-    mFile->WriteString(oneState);
-
-    oneState.Format("MacroToolbarName %s\n", mWinApp->mMacroProcessor->GetToolName());
-    mFile->WriteString(oneState);
-
-    if (!mWinApp->mMacroProcessor->ToolButtonListToString(macCopy)) {
-      oneState.Format("MacroToolbarButtonList %s\n", macCopy);
-      mFile->WriteString(oneState);
-    }
-
     WriteIndexedInts("ShowChanInMultiView", chanInMultiView, MAX_STEM_CHANNELS);
 
     // Save low dose params, not including those in states

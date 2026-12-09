@@ -10,7 +10,7 @@ class CScriptToolSettingsDlg : public CBaseDlg
 	DECLARE_DYNAMIC(CScriptToolSettingsDlg)
 
 public:
-	CScriptToolSettingsDlg(CWnd* pParent = nullptr);   // standard constructor
+	CScriptToolSettingsDlg(CWnd* pParent = nullptr, int toolID = 0);  //modified constructor
 	virtual ~CScriptToolSettingsDlg();
 
 // Dialog Data
@@ -22,15 +22,15 @@ protected:
 	virtual void DoDataExchange(CDataExchange* pDX);    // DDX/DDV support
 	virtual BOOL OnInitDialog();
 	virtual void OnOK();
-	virtual void OnCancel(); //Might not be needed for this LEOTODO
+	virtual void OnCancel();
 	BOOL PreTranslateMessage(MSG *pMsg);
 
 	DECLARE_MESSAGE_MAP()
 
 private:
-  IntVec *mToolButtons; // set of script numbers to be shown in the toolbar
 	int UpdateSettings();
   CMacCmd *mMacroProcessor;
+	int mToolbarID;
 
 public:
 	CString m_strName;												// The name of the toolbar
