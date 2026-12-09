@@ -369,7 +369,7 @@ void CMacroProcessor::OnNewToolbar()
   int ind = mNumToolbars;
   CScriptToolSettingsDlg dlg(NULL, ind);
   if (dlg.DoModal() != IDCANCEL) {
-    if (mWinApp->mMacroToolbar.size() <= ind) {
+    if ((int)mWinApp->mMacroToolbar.size() <= ind) {
       mWinApp->mMacroToolbar.resize(ind + 1, NULL);
     }
     mWinApp->mMacroToolbar[ind] = new CMacroToolbar(NULL, ind);
@@ -391,7 +391,7 @@ void CMacroProcessor::OnMacroToolbar(UINT nID)
   int ind = nID - ID_OPENTOOLBAR_TOOLBAR1;
   if (ind < 0 || ind >= mNumToolbars)
     return;
-  if (mWinApp->mMacroToolbar.size() <= ind) {
+  if ((int)mWinApp->mMacroToolbar.size() <= ind) {
     mWinApp->mMacroToolbar.resize(ind + 1, NULL);
   }
   if (mWinApp->mMacroToolbar[ind]) {
@@ -420,17 +420,22 @@ void CMacroProcessor::OnDeleteToolbar(UINT nID)
   int ind = nID - ID_DELETETOOLBAR_TOOLBAR1;
   if (ind < 0 || ind >= mNumToolbars)
     return;
+  if (SEMMessageBox("Are you sure you want to delete the script toolbar\n\"" +
+    mToolName[ind] + "\"?", MB_YESNO) == IDNO)
+    return;
+
   if (mWinApp->mMacroToolbar[ind]) {
     mWinApp->mMacroToolbar[ind]->DestroyWindow();
     mWinApp->mMacroToolbar[ind] = NULL;
   }
-  mWinApp->mMacroToolbar.erase(mWinApp->mMacroToolbar.begin() + ind);
-  mToolButtons.erase(mToolButtons.begin() + ind);
-  mToolName.erase(mToolName.begin() + ind);
-  mToolButHeight.erase(mToolButHeight.begin() + ind);
-  mToolButWidth.erase(mToolButWidth.begin() + ind);
-  mNumToolButtons.erase(mNumToolButtons.begin() + ind);
-  mToolPlacement.erase(mToolPlacement.begin() + ind);
+  VEC_REMOVE_AT(mWinApp->mMacroToolbar, ind);
+  VEC_REMOVE_AT(mToolButtons, ind);
+  VEC_REMOVE_AT(mToolName, ind);
+  VEC_REMOVE_AT(mToolButHeight, ind);
+  VEC_REMOVE_AT(mToolButWidth, ind);
+  VEC_REMOVE_AT(mNumToolButtons, ind);
+  VEC_REMOVE_AT(mToolPlacement, ind);
+
   mNumToolbars--;
 
   //Update toolbar IDs in case the deleted one was not the last
