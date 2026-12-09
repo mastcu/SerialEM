@@ -12125,7 +12125,7 @@ void CNavigatorDlg::AcquireNextTask(int param)
     if (mAcquireEnded || (err = FindAndSetupNextAcquireArea()) != 0) {
       if (mAcquireEnded && !err && mWinApp->mMultiGridTasks->GetDoingMulGridSeq() &&
         !mWinApp->mMultiGridTasks->GetSuspendedMulGrid() && mAcquireEnded != 3)
-        mWinApp->mMultiGridTasks->SuspendMulGridSeq();
+        mWinApp->mMultiGridTasks->SuspendMulGridSeq(true);
       if (mAcquireEnded < 0) {
         mAcquireEnded = 0;
         mPausedAcquire = true;
@@ -12255,6 +12255,7 @@ int CNavigatorDlg::EndAcquireWithMessage(void)
         report.Format("%d files were left open for reuse\n\nDo you want to close them?",
           mNumAcqFilesLeftOpen);
         if (mWinApp->mMultiGridTasks->GetDoingMulGridSeq() ||
+          mWinApp->mMultiGridTasks->GetSuspendedMulGrid() ||
           AfxMessageBox(report, MB_QUESTION) == IDYES) {
           for (ind = mDocWnd->GetNumStores() - 1; ind >= 0; ind--) {
             montp = mDocWnd->GetStoreMontParam(ind);

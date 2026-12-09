@@ -3373,7 +3373,7 @@ FONT 8, "Microsoft Sans Serif", 400, 0, 0x0
 BEGIN
     CONTROL         "",IDC_SPIN_STAGE_UP_DOWN,"msctls_updown32",UDS_ARROWKEYS,31,59,11,16
     PUSHBUTTON      "-",IDC_BUTOPEN,6,0,9,7
-    PUSHBUTTON      "?",IDC_BUTHELP,106,0,9,7
+    PUSHBUTTON      "?",IDC_BUTHELP,105,0,9,7
     PUSHBUTTON      "F",IDC_BUTFLOATDOCK,19,0,9,7
     CTEXT           "Microscope Control",IDC_STATTOPLINE,33,0,64,8
     RTEXT           "Mag",IDC_STAT_MAG,73,60,19,8

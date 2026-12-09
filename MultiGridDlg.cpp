@@ -1101,6 +1101,7 @@ void CMultiGridDlg::UpdateEnables()
   bool acqStatesEnabled = !tasks && (mSelectedGrid >= 0 || !m_bSetFinalByGrid) &&
     mNumUsedSlots > 0;
   CString filename;
+
   EnableDlgItem(IDC_BUT_MG_GET_NAMES, (FEIscope || mCartInfo->GetSize() > 0) && !tasks &&
     !locked);
   EnableDlgItem(IDC_BUT_MG_CLEAR, mNumUsedSlots > 0 && !tasks && !locked);
@@ -1148,8 +1149,9 @@ void CMultiGridDlg::UpdateEnables()
     (!mSingleGridMode || !m_strPrefix.IsEmpty())) || (suspended && !justTasks));
   SetDlgItemText(IDC_BUT_START_RUN, suspended ? "End Run" : "Start Run");
   SetDlgItemText(IDC_BUT_RUN_UNDONE, suspended ? "Resume Run" : "Run Undone");
-  EnableDlgItem(IDC_BUT_RUN_UNDONE, (mEnableRunUndone || suspended) && !justTasks &&
-    !mSettingOrder);
+  EnableDlgItem(IDC_BUT_RUN_UNDONE, (mEnableRunUndone || 
+    (suspended && mWinApp->mCameraMacroTools.IsMulgridResumeOnAndEnabled())) && 
+    !justTasks && !mSettingOrder);
   EnableDlgItem(IDC_EDIT_OVERLAP, m_bUseMontOverlap && !tasks);
   for (ind = 0; ind < sizeof(noTaskList) / sizeof(int); ind++)
     EnableDlgItem(noTaskList[ind], !tasks);

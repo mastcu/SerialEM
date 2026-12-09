@@ -689,10 +689,11 @@ void CMultiGridTasks::ReopenMainLog(int idVal)
 /*
  * Externally called suspend routine
  */
-void CMultiGridTasks::SuspendMulGridSeq()
+void CMultiGridTasks::SuspendMulGridSeq(bool stoppedInNav)
 {
   if (!mDoingMulGridSeq)
     return;
+  mStoppedInNavRun = stoppedInNav;
   CommonMulGridStop(true);
 }
 
@@ -743,6 +744,7 @@ int CMultiGridTasks::ResumeMulGridSeq(int resumeType)
       mSeqIndex--;
     mDoingMontage = mStoppedInLMMont;
     mStartedNavAcquire = mStoppedInNavRun;
+    mWinApp->RemoveIdleTask(TASK_MULGRID_SEQ, MG_RUN_SEQUENCE);
     mWinApp->AddIdleTask(TASK_MULGRID_SEQ, MG_RUN_SEQUENCE, 0);
     return 0;;
   }
@@ -771,7 +773,7 @@ void CMultiGridTasks::UserResumeMulGridSeq()
     return;
   }
   if (mStoppedAtGridEnd) {
-    resume = 1;
+    resume = 3;
   } else {
     mess.Format("The last multi-grid operation run was \"%s\"\n"
       "The next operation will be \"%s\".  Select:\n\n"
@@ -3490,14 +3492,13 @@ void CMultiGridTasks::DoNextSequenceAction(int resume)
   // First check for error or stop in the last action
   if (mSeqIndex >= 0 && !resume) {
     action = mActSequence[mSeqIndex];
-
     if (!mExternalFailedStr.IsEmpty() || mExtErrorOccurred >= 0) {
       SEMTrace('q', "NextAction  ext %d", mExtErrorOccurred);
       mStoppedInLMMont = mStoppedInNavRun = false;
       if (mExtErrorOccurred > 1) {
         mStoppedInLMMont = action == MGACT_TAKE_LMM;
         mStoppedInNavRun = action == MGACT_TAKE_MMM || action == MGACT_FINAL_ACQ;
-        SuspendMulGridSeq();
+        SuspendMulGridSeq(mStoppedInNavRun);
         if (mStoppedInLMMont || mStoppedInNavRun)
           return;
         action = -1;
@@ -4467,10 +4468,10 @@ void CMultiGridTasks::DoNextSequenceAction(int resume)
     // skip function
   case MGACT_GRID_DONE:
     if (mEndWhenGridDone) {
-      if (mCurrentGrid == mNumGridsToRun - 1) {
+      if (mCurrentGrid >= mNumGridsToRun - 1) {
         StopMulGridSeq();
       } else {
-        SuspendMulGridSeq();
+        SuspendMulGridSeq(false);
         mStoppedAtGridEnd = true;
       }
       return;
@@ -4483,6 +4484,7 @@ void CMultiGridTasks::DoNextSequenceAction(int resume)
   }
 
   // Add idle task with specific busy check or generic stage/camera check
+  mWinApp->RemoveIdleTask(TASK_MULGRID_SEQ, MG_RUN_SEQUENCE);
   if (addIdleTask == 1) {
     mWinApp->AddIdleTask(TASK_MULGRID_SEQ, MG_RUN_SEQUENCE, timeout);
   } else if (addIdleTask == 2) {
@@ -4491,7 +4493,7 @@ void CMultiGridTasks::DoNextSequenceAction(int resume)
 }
 
 /*
- * Skip to a selected action, used only ot skip ot next grid
+ * Skip to a selected action, used only to skip to next grid
  */
 int CMultiGridTasks::SkipToAction(int mgAct)
 {
@@ -4506,7 +4508,7 @@ int CMultiGridTasks::SkipToAction(int mgAct)
 }
 
 /*
- * Skip to next grid after printing the errStr in red; stpo if error or end flag set
+ * Skip to next grid after printing the errStr in red; stop if error or end flag set
  */
 int CMultiGridTasks::SkipToNextGrid(CString &errStr)
 {
@@ -4519,7 +4521,12 @@ int CMultiGridTasks::SkipToNextGrid(CString &errStr)
     return 1;
   }
   if (mEndWhenGridDone) {
-    StopMulGridSeq();
+    if (mCurrentGrid >= mNumGridsToRun - 1) {
+      StopMulGridSeq();
+    } else {
+      SuspendMulGridSeq(false);
+      mStoppedAtGridEnd = true;
+    }
     return 1;
   }
 
@@ -4537,7 +4544,7 @@ void CMultiGridTasks::FinishWithGrid()
   double timePerGrid;
   CString str;
   RestoreImposedParams();
-  mCurrentGrid++;
+  mCurrentGrid = B3DMIN(mCurrentGrid + 1, mNumGridsToRun);
   timePerGrid = SEMTickInterval(mRunStartTime) / mCurrentGrid;
   if (mCurrentGrid < mNumGridsToRun) {
     mRemainingTime = timePerGrid * (mNumGridsToRun - 1 - mCurrentGrid);
@@ -4593,8 +4600,17 @@ CString CMultiGridTasks::FullGridFilePath(int gridInd, CString suffix)
   int jcdInd;
   if (gridInd < 0)
     jcdInd = -(gridInd + 1);
-  else
+  else if (gridInd >= mNumGridsToRun) {
+    PrintfToLog("WARNING: FullGridFilePath called with run grid index out of range, %d",
+      gridInd);
+    return "none";
+  } else
     jcdInd = mJcdIndsToRun[gridInd];
+  if (jcdInd >= (int)mCartInfo->GetSize()) {
+    PrintfToLog("WARNING: FullGridFilePath called with overall grid index out of range, %d",
+      jcdInd);
+    return "none";
+  }
   jcd = mCartInfo->GetAt(jcdInd);
   str = mWorkingDir;
   str2 = RootnameFromUsername(jcd);

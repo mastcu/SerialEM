@@ -391,7 +391,7 @@ public:
   GetSetMember(float, MaxAutoAdjHoleRatio);
   GetSetMember(int, MinAutoAdjCropSize);
   GetMember(bool, CurStateSetApertures);
-  SetMember(bool, SkipAperturesNextState);
+  GetSetMember(bool, SkipAperturesNextState);
   GetSetMember(int, ParTSSetupGroupID);
   GetSetMember(int, ParTSRefiningISMag);
   GetSetMember(BOOL, SkipLDBlankInAcquire);

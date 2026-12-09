@@ -3,7 +3,10 @@ This is a record of changes to SerialEM since it was first publicly released.
 * marks changes or enhancements noticeable to the user, or items of particular
 significance, for the stable release version
 ============================================================================
-10/31/26:  SEM_4-3-0beta16
+12/9/26: Fixed some problems with pause and resume of multigrid and of
+Navigator when running multigrid.
+
+12/9/26: SEM_4-3-0beta16
 12/8/26: Added property FalconWaitForFrames for testing whether starting a new
 shot before previous frames are saved is giving problems.
 
