@@ -3,6 +3,9 @@ This is a record of changes to SerialEM since it was first publicly released.
 * marks changes or enhancements noticeable to the user, or items of particular
 significance, for the stable release version
 ============================================================================
+12/10/26: Added ability to run a script in place of taking Record or Montage
+in tilt series.
+
 12/9/26: Fixed some problems with pause and resume of multigrid and of
 Navigator when running multigrid.
 
