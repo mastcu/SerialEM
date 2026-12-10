@@ -9508,6 +9508,40 @@ int CMacCmd::ImposeToolbarScriptName()
   return 0;
 }
 
+// OpenScriptToolbar, CloseScriptToolbar
+int CMacCmd::OpenScriptToolbar(void)
+{
+  int index;
+  CString str;
+  bool numOK = false;
+
+  SubstituteLineStripItems(mStrLine, 1, mStrCopy);
+  mStrCopy.Trim(); //LEOTODO needed? test
+  index = mWinApp->mMacroProcessor->FindToolbarFromName(mStrCopy);
+  if (index < 0) {
+    const char *namePtr = (LPCTSTR)mStrCopy;
+    char *endPtr;
+    index = strtol(namePtr, &endPtr, 10) - 1;
+    numOK = endPtr - namePtr == mStrCopy.GetLength();
+  }
+
+  if (index < 0 || index >= mWinApp->mMacroProcessor->GetNumToolbars()) {
+    if (numOK) {
+      str.Format("at index %d", index + 1);
+    } else {
+      str.Format("with name % s", mStrCopy);
+    }
+    ABORT_LINE("There is no script toolbar " + str + " for line:\n\n");
+  }
+
+  if (CMD_IS(CLOSESCRIPTTOOLBAR)) {
+    mWinApp->mMacroProcessor->CloseMacroToolbar(index);
+  } else {
+    mWinApp->mMacroProcessor->OpenMacroToolbar(index);
+  }
+  return 0;
+}
+
 // CompareNoCase, CompareStrings
 int CMacCmd::CompareNoCase(void)
 {

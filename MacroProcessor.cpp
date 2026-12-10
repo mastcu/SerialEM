@@ -795,11 +795,11 @@ WINDOWPLACEMENT *CMacroProcessor::GetToolPlacement(int ind)
   return &mToolPlacement[ind];
 }
 
-void CMacroProcessor::ToolbarClosing(int toolID)
+void CMacroProcessor::ToolbarClosing(int index)
 {
-  if (mWinApp->mMacroToolbar[toolID]) {
-    mWinApp->mMacroToolbar[toolID]->GetWindowPlacement(&mToolPlacement[toolID]);
-    mWinApp->mMacroToolbar[toolID] = NULL;
+  if (mWinApp->mMacroToolbar[index]) {
+    mWinApp->mMacroToolbar[index]->GetWindowPlacement(&mToolPlacement[index]);
+    mWinApp->mMacroToolbar[index] = NULL;
   }
 }
 
@@ -864,34 +864,39 @@ int CMacroProcessor::ParseScriptList(CString listStr, IntVec &scriptInds, CStrin
   return 0;
 }
 
-// Check if an existing toolbar has given name, and generate a unique default if so.
-// Ignore curInd, the index where the current tool name will replaced
-bool CMacroProcessor::ToolbarNameTaken(CString name, int curInd, CString &uniqueName)
+// Return the index of the toolbar with the specified name (case-insensitive), or -1 if
+// no match found. Can ignore a particular index if that one is being replaced.
+int CMacroProcessor::FindToolbarFromName(CString name, int ignore)
 {
-  bool used, taken = false;
-  uniqueName = name;
-
+  name.Trim();
+  CString toolName;
   for (int i = 0; i < (int)mToolName.size(); i++) {
-    if (i != curInd && strcmp(mToolName[i], name) == 0) {
-      taken = true;
-      break;
+    toolName = mToolName[i];
+    toolName.Trim();
+    if (i != ignore && name.CompareNoCase(toolName) == 0) {
+      return i;
     }
   }
+  return -1;
+}
 
+// Check if an existing toolbar has given name, and trims the name for readability.
+// the toolbar at index curInd is ignored; used to replace the name of an existing toolbar
+// the formatted name, or a unique default if name was taken, is placed in newName
+bool CMacroProcessor::ToolbarNameTaken(CString &name, int curInd, CString &newName)
+{
+  bool taken;
+
+  name.Trim();
+  newName = name;
+  taken = FindToolbarFromName(name, curInd) >= 0;
   if (taken) {
-    CString newName = "Scripts";
+    CString testName = "Scripts";
     for (int n = 1; n <= MAX_MACRO_TOOLBARS; n++) {
       if (n > 1)
-        newName.Format("Scripts %d", n);
-      used = false;
-      for (int i = 0; i < (int)mToolName.size(); i++) {
-        if (i != curInd && strcmp(mToolName[i], newName) == 0) {
-          used = true;
-          break;
-        }
-      }
-      if (!used) {
-        uniqueName = newName;
+        testName.Format("Scripts %d", n);
+      if (FindToolbarFromName(testName, curInd) < 0) {
+        newName = testName;
         break;
       }
     }
@@ -1099,6 +1104,17 @@ WINDOWPLACEMENT *CMacroProcessor::GetOneLinePlacement(void)
   if (mOneLineScript)
     mOneLineScript->GetWindowPlacement(&mOneLinePlacement);
   return &mOneLinePlacement;
+}
+
+void CMacroProcessor::CloseMacroToolbar(int ind)
+{
+  if (ind < 0 || ind >= mNumToolbars)
+    return;
+  if (mWinApp->mMacroToolbar[ind]) {
+    mWinApp->mMacroToolbar[ind]->GetWindowPlacement(&mToolPlacement[ind]);
+    mWinApp->mMacroToolbar[ind]->DestroyWindow();
+    mWinApp->mMacroToolbar[ind] = NULL;
+  }
 }
 
 void CMacroProcessor::OneLineClosing(void)

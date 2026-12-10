@@ -620,7 +620,8 @@ public:
   WINDOWPLACEMENT *GetToolPlacement(int ind = 0);
   WINDOWPLACEMENT * GetEditerPlacement(void) { return &mEditerPlacement[0]; };
   WINDOWPLACEMENT * GetOneLinePlacement(void);
-  void ToolbarClosing(int toolID);
+  void CloseMacroToolbar(int index);
+  void ToolbarClosing(int index);
   void OneLineClosing(void);
   int CheckBlockNesting(int macroNum, int startLevel, int &tryLevel);
   int SkipToBlockEnd(int type, CString line, int *numPops = NULL, int *delTryLevel = NULL);
@@ -633,7 +634,8 @@ public:
   void OpenMacroToolbar(int ind);
   int ToolButtonListToString(int toolInd, CString &listStr);
   int ParseScriptList(CString listStr, IntVec &scriptInds, CString &err);
-  bool ToolbarNameTaken(CString name, int curInd, CString &uniqueName);
+  int FindToolbarFromName(CString name, int ignore = -1);
+  bool ToolbarNameTaken(CString &name, int curInd, CString &newName);
   void UpdateOpenToolbarMenuItems();
   int UpdateToolbarLayout(int &ind, int butHeight, int butWidth, CString toolName, 
     IntVec inds);

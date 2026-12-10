@@ -58,6 +58,8 @@ END_MESSAGE_MAP()
 BOOL CScriptToolSettingsDlg::OnInitDialog()
 {
   CBaseDlg::OnInitDialog();
+
+  CString name;
   CWnd *wnd = GetDlgItem(IDC_BUT_SETSCRIPTTOOL_APPLY);
   if (mToolbarID >= mMacroProcessor->GetNumToolbars()) {
     if (wnd)
@@ -66,7 +68,8 @@ BOOL CScriptToolSettingsDlg::OnInitDialog()
     m_iButHeight = 0;
     m_iButWidth = 0;
     m_strName.Format("Scripts %d", mToolbarID + 1);
-    mMacroProcessor->ToolbarNameTaken(m_strName, mToolbarID, m_strName);
+    name = m_strName;
+    mMacroProcessor->ToolbarNameTaken(name, mToolbarID, m_strName);
     m_strListScripts = "1-10";
   } else {
     if (wnd) {
@@ -109,17 +112,17 @@ BOOL CScriptToolSettingsDlg::PreTranslateMessage(MSG *pMsg)
 //Apply dialog entries to toolbar, check that the list entered into edit box can be parsed
 int CScriptToolSettingsDlg::UpdateSettings()
 {
-  CString message;
+  CString str;
   int err = 0;
   IntVec scriptInds;
 
-  if (mMacroProcessor->ToolbarNameTaken(m_strName, mToolbarID, message)) {
-    message.Format("The toolbar name \"%s\" is already in use.", m_strName);
-    AfxMessageBox(message, MB_EXCLAME);
+  if (mMacroProcessor->ToolbarNameTaken(m_strName, mToolbarID, str)) {
+    str.Format("The toolbar name \"%s\" is already in use.", m_strName);
+    AfxMessageBox(str, MB_EXCLAME);
     return -1;
   }
 
-  err = mMacroProcessor->ParseScriptList(m_strListScripts, scriptInds, message);
+  err = mMacroProcessor->ParseScriptList(m_strListScripts, scriptInds, str);
   mMacroProcessor->UpdateToolbarLayout(mToolbarID, m_iButHeight, m_iButWidth, m_strName, 
     scriptInds);
 
@@ -135,7 +138,7 @@ int CScriptToolSettingsDlg::UpdateSettings()
   }
 
   if (err) {
-    AfxMessageBox(message, MB_EXCLAME);
+    AfxMessageBox(str, MB_EXCLAME);
   }
   return err;
 }
