@@ -122,11 +122,18 @@ int CScriptToolSettingsDlg::UpdateSettings()
   err = mMacroProcessor->ParseScriptList(m_strListScripts, scriptInds, message);
   mMacroProcessor->UpdateToolbarLayout(mToolbarID, m_iButHeight, m_iButWidth, m_strName, 
     scriptInds);
-  for (int ind = 0; ind < (int)mWinApp->mMacroToolbar.size(); ind++) {
-    if (mWinApp->mMacroToolbar[ind]) {
-      mWinApp->mMacroToolbar[ind]->ApplyLayout();
-    }
+
+  //If modifying an existing toolbar, apply the layout
+  if (mToolbarID < (int)mWinApp->mMacroToolbar.size() && 
+    mWinApp->mMacroToolbar[mToolbarID]) {
+    mWinApp->mMacroToolbar[mToolbarID]->ApplyLayout();
+
+    // Update height and width in case a value below the minimum was entered and changed
+    m_iButHeight = mMacroProcessor->GetToolButHeight(mToolbarID);
+    m_iButWidth = mMacroProcessor->GetToolButWidth(mToolbarID);
+    UpdateData(false);
   }
+
   if (err) {
     AfxMessageBox(message, MB_EXCLAME);
   }

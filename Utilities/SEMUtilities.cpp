@@ -1330,6 +1330,21 @@ void UtilSortUniqueIntVec(std::vector<int> &vec, bool ascending)
     std::reverse(vec.begin(), vec.end());
 }
 
+int UtilRemoveDuplicatesIntVec(std::vector<int> &vec)
+{
+  std::set<int> seen;
+  std::vector<int>::iterator newEnd = std::remove_if(vec.begin(), vec.end(),
+    [&seen](const int &val) {
+      if (seen.find(val) != std::end(seen))
+        return true;
+      seen.insert(val);
+      return false;
+    }
+  );
+  vec.erase(newEnd, vec.end());
+  return (int)vec.size();
+}
+
 // Sleep for specified, processing messages
 BOOL SleepMsg(DWORD dwTime_ms)
 {

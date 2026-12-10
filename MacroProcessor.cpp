@@ -819,7 +819,7 @@ int CMacroProcessor::ToolButtonListToString(int toolInd, CString &listStr)
     B3DCLAMP(num, MIN_TOOLBAR_MACROS, MAX_MACROS);
     listStr.Format("1-%d", num);
   } else {
-    UtilSortUniqueIntVec(mToolButtons[toolInd]);
+    num = UtilRemoveDuplicatesIntVec(mToolButtons[toolInd]);
     str = listToString(&mToolButtons[toolInd][0], num);
     listStr = str;
     free(str);
@@ -851,13 +851,13 @@ int CMacroProcessor::ParseScriptList(CString listStr, IntVec &scriptInds, CStrin
     if (toSkip[index] > 0 && toSkip[index] <= MAX_MACROS)
       scriptInds.push_back(toSkip[index]);
   }
-  UtilSortUniqueIntVec(scriptInds);
+  num = UtilRemoveDuplicatesIntVec(scriptInds);
 
   free(toSkip);
 
-  if (scriptInds.size() > MAX_MACROS || scriptInds.size() < MIN_TOOLBAR_MACROS) {
+  if (num > MAX_MACROS || num < MIN_TOOLBAR_MACROS) {
     err.Format("List contains %d scripts, but there must be between %d and %d.",
-      scriptInds.size(), MIN_TOOLBAR_MACROS, MAX_MACROS);
+      num, MIN_TOOLBAR_MACROS, MAX_MACROS);
     return 1;
   }
 
@@ -920,14 +920,14 @@ void CMacroProcessor::UpdateOpenToolbarMenuItems()
     delMenu->DeleteMenu(ID_DELETETOOLBAR_TOOLBAR1 + ind, MF_BYCOMMAND);
   }
 
+  CString name;
+
   // Recreate menu items for existing toolbars
   for (int ind = 0; ind < mNumToolbars; ind++) {
-    openMenu->AppendMenu(MF_STRING, ID_OPENTOOLBAR_TOOLBAR1 + ind, 
-      (LPCTSTR)mToolName[ind]);
-    editMenu->AppendMenu(MF_STRING, ID_EDITTOOLBARLAYOUT_TOOLBAR1 + ind, 
-      (LPCTSTR)mToolName[ind]);
-    delMenu->AppendMenu(MF_STRING, ID_DELETETOOLBAR_TOOLBAR1 + ind,
-      (LPCTSTR)mToolName[ind]);
+    name.Format("%d: %s", ind + 1, mToolName[ind]);
+    openMenu->AppendMenu(MF_STRING, ID_OPENTOOLBAR_TOOLBAR1 + ind, (LPCTSTR)name);
+    editMenu->AppendMenu(MF_STRING, ID_EDITTOOLBARLAYOUT_TOOLBAR1 + ind, (LPCTSTR)name);
+    delMenu->AppendMenu(MF_STRING, ID_DELETETOOLBAR_TOOLBAR1 + ind, (LPCTSTR)name);
   }
 
   mWinApp->m_pMainWnd->DrawMenuBar();

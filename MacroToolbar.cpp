@@ -238,7 +238,7 @@ void CMacroToolbar::ApplyLayout(int num, int butHeight, int butWidth, CString to
     mMacroProcessor->SetToolButHeight(mToolbarID, butHeight);
   }
   if (!butWidth)
-    butWidth = mButHeightOrig;
+    butWidth = mButWidthOrig;
   if (butWidth < B3DNINT(0.8 * mButWidthOrig)) {
     butWidth = B3DNINT(0.8 * mButWidthOrig);
     mMacroProcessor->SetToolButWidth(mToolbarID, butWidth);
@@ -291,12 +291,18 @@ void CMacroToolbar::ApplyLayout(int num, int butHeight, int butWidth, CString to
   width = B3DMAX(maxExtent + deltaForBut, butWidth);
   pos = 0;
   for (ind = 0; ind < MAX_MACROS; ind++) {
-    if (inds && VEC_FIND((*inds), ind + 1) < inds->end()) {
-      toolInd = pos;
-      pos++;
-    } else {
-      toolInd = num + ind - pos;
+
+    // Default tool index for a button not in the toolbar. Will be replaced if the current
+    // script is in the script list [inds]
+    toolInd = num + ind - pos;
+    if (inds) {
+      IntVec::iterator it = std::find(inds->begin(), inds->end(), ind + 1);
+      if (it < inds->end()) {
+        toolInd = (int)std::distance(inds->begin(), it);
+        pos++;
+      }
     }
+
     button = (CButton *)GetDlgItem(ID_MACRO_RUN1 + ind);
     button->SetWindowPos(NULL, mLeftPos, mTopPos + toolInd * (butHeight + gutter),
       width, butHeight, SWP_NOZORDER | SWP_NOACTIVATE);

@@ -82,6 +82,7 @@ CString FormattedNumber(double value, const char *suffix, int minDec, int maxDec
 CString UtilFormattedMag(int mag, int addX);
 CString UtilFormatFloatVec(std::vector<float> &vec);
 void UtilSortUniqueIntVec(std::vector<int> &vec, bool ascending = true);
+int UtilRemoveDuplicatesIntVec(std::vector<int> &vec);
 BOOL SleepMsg(DWORD dwTime_ms);
 SOCKET UtilConnectSocket(CString &ipAddress, int port, CString &errStr,
   const char *className, const char *description);

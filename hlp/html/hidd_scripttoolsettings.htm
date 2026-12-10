@@ -23,15 +23,16 @@
           will be adjusted to accomodate the longest script name in the toolbar.</P>
       <P><strong>List of script Indexes</strong></P>
       <P>Provide a list of script numbers to be displayed in the toolbar. Individual numbers
-          can be separated by a comma or spaces. The indexes can be entered in an arbitrary 
-          order, but they will be displayed in numerical order in the actual toolbar. 
-          Additionally, a range of values can be entered by specifying the starting and 
+          can be separated by a comma or spaces. The toolbar will display buttons mapped to each 
+          script in the order set here. 
+          Furthermore, a range of indexes can be entered by specifying the starting and 
           ending value of the range with a hyphen between them (e.g. &quot;1-10&quot; for 
           scripts 1 through 10). Ranges in reverse numerical order are allowed. Any invalid 
-          indexes (i.e. negative or exceeding the maximum number of scripts) will be ignored.</P>
-      <P>For example, entering the list</P>
-      <P style="margin-left: 40px">1, 2, 13, 6-8</P>
-      <P>would create a toolbar with 6 buttons for scripts 1, 2, 6, 7, 8, and 13 (in that order).</P>
+          indexes (i.e. negative or exceeding the maximum number of scripts) or duplicates will be ignored.</P>
+      <P>For example, the following text</P>
+      <P style="margin-left: 40px">1, 10-8, 3-5, 7, 2</P>
+      <P>would create a toolbar with 9 buttons for scripts 1, 10, 9, 8, 3, 4, 5, 7, 2 (in that 
+          order).</P>
       <P><strong>Apply</strong></P>
       <P>If you are editing an existing script toolbar, the <strong>Apply</strong> button 
           will apply the current Script Toolbar Settings dialog entries to the toolbar 
