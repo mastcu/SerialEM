@@ -502,6 +502,11 @@
 			<param name="Local" value="html/hidd_dectris_advanced.htm">
 			</OBJECT>
 			<A HREF="html/hidd_dectris_advanced.htm">DECTRIS Advanced Settings dialog</A><BR>
+		<LI><OBJECT type="text/sitemap">
+			<param name="Name" value="Script Toolbar Settings dialog">
+			<param name="Local" value="html/hidd_scripttoolsettings.htm">
+			</OBJECT>
+			<A HREF="html/hidd_scripttoolsettings.htm">Script Toolbar Settings dialog</A><BR>
 	</UL>
 </UL>
 </HTML>

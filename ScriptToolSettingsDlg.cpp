@@ -58,8 +58,10 @@ END_MESSAGE_MAP()
 BOOL CScriptToolSettingsDlg::OnInitDialog()
 {
   CBaseDlg::OnInitDialog();
+  CWnd *wnd = GetDlgItem(IDC_BUT_SETSCRIPTTOOL_APPLY);
   if (mToolbarID >= mMacroProcessor->GetNumToolbars()) {
-    GetDlgItem(IDC_BUT_SETSCRIPTTOOL_APPLY)->EnableWindow(false);
+    if (wnd)
+      wnd->EnableWindow(false);
     mToolbarID = mMacroProcessor->GetNumToolbars();
     m_iButHeight = 0;
     m_iButWidth = 0;
@@ -67,6 +69,10 @@ BOOL CScriptToolSettingsDlg::OnInitDialog()
     mMacroProcessor->ToolbarNameTaken(m_strName, mToolbarID, m_strName);
     m_strListScripts = "1-10";
   } else {
+    if (wnd) {
+      wnd->EnableWindow(mToolbarID < (int)mWinApp->mMacroToolbar.size() &&
+        mWinApp->mMacroToolbar[mToolbarID] != NULL);
+    }
     m_iButHeight = mMacroProcessor->GetToolButHeight(mToolbarID);
     m_iButWidth = mMacroProcessor->GetToolButWidth(mToolbarID);
     m_strName = mMacroProcessor->GetToolName(mToolbarID);
@@ -113,7 +119,7 @@ int CScriptToolSettingsDlg::UpdateSettings()
     return -1;
   }
 
-  err = mMacroProcessor->ParseScriptList(m_strListScripts, &scriptInds, message);
+  err = mMacroProcessor->ParseScriptList(m_strListScripts, scriptInds, message);
   mMacroProcessor->UpdateToolbarLayout(mToolbarID, m_iButHeight, m_iButWidth, m_strName, 
     scriptInds);
   for (int ind = 0; ind < (int)mWinApp->mMacroToolbar.size(); ind++) {

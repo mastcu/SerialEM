@@ -1134,8 +1134,11 @@ int CParameterIO::ReadSettings(CString strFileName, bool readingSys)
       } else if (NAME_IS("MacroToolbarButtonList")) {
         StripItems(strLine, 2, strCopy, false, 2);
         IntVec inds;
-        mWinApp->mMacroProcessor->ParseScriptList(strCopy, &inds, message);
-        mWinApp->mMacroProcessor->SetToolButtons(itemInt[1], inds);
+        if (mWinApp->mMacroProcessor->ParseScriptList(strCopy, inds, message)) {
+          AfxMessageBox(message + "\n\nin settings file "
+            + strFileName + " :\n\n" + strLine, MB_EXCLAME);
+        } else
+          mWinApp->mMacroProcessor->SetToolButtons(itemInt[1], inds);
 
       } else if (NAME_IS("ShowChanInMultiView")) {
         for (index = 0; index < MAX_STEM_CHANNELS; index++)

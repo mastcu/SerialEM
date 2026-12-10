@@ -7,7 +7,8 @@
 //
 // Generated from the TEXTINCLUDE 2 resource.
 //
-#include "afxres.h"
+#include "afxres.h"
+
 /////////////////////////////////////////////////////////////////////////////
 #undef APSTUDIO_READONLY_SYMBOLS
 
@@ -6346,6 +6347,16 @@ BEGIN
     IDC_EDIT_SAMPLE_ITEMS   "Maximum number of items to acquire from each map"
     IDC_EDIT_SAMPLE_MAPS    "Maximum number of maps to sample from"
     IDC_BUTMORE2            "Open or close additional option section"
+    IDC_EDIT_SETSCRIPTTOOL_NAME 
+                            "Identifying name to display in the toolbar title and scripts menu"
+    IDC_EDIT_SETSCRIPTTOOL_LIST 
+                            "List of indexes for the scripts to be shown in the toolbar"
+    IDC_EDIT_SETSCRIPTTOOL_BUTWIDTH 
+                            "Width of the script toolbar buttons in pixels"
+    IDC_EDIT_SETSCRIPTTOOL_BUTHEIGHT 
+                            "Height of the script toolbar buttons in pixels"
+    IDC_BUT_SETSCRIPTTOOL_APPLY 
+                            "Apply the current toolbar layout without closing the dialog"
 END
 
 STRINGTABLE
@@ -8895,6 +8906,75 @@ BEGIN
                             "Search scale and rotation for each piece in Realign to imported montage"
     ID_SPECIALIZEDMISC_SAVECURRENTDIRECTORYFORTEXTFILES 
                             "Save directory where text files (except settings) are accessed between sessions"
+    ID_SCRIPT_NEWTOOLBAR    "Create a new toolbar with a set of script buttons"
+    ID_OPENTOOLBAR_TOOLBAR1 "Open the chosen script toolbar"
+    ID_OPENTOOLBAR_TOOLBAR2 "Open the chosen script toolbar"
+    ID_OPENTOOLBAR_TOOLBAR3 "Open the chosen script toolbar"
+    ID_OPENTOOLBAR_TOOLBAR4 "Open the chosen script toolbar"
+    ID_OPENTOOLBAR_TOOLBAR5 "Open the chosen script toolbar"
+    ID_OPENTOOLBAR_TOOLBAR6 "Open the chosen script toolbar"
+    ID_OPENTOOLBAR_TOOLBAR7 "Open the chosen script toolbar"
+    ID_OPENTOOLBAR_TOOLBAR8 "Open the chosen script toolbar"
+    ID_OPENTOOLBAR_TOOLBAR9 "Open the chosen script toolbar"
+    ID_OPENTOOLBAR_TOOLBAR10 "Open the chosen script toolbar"
+    ID_OPENTOOLBAR_TOOLBAR11 "Open the chosen script toolbar"
+    ID_OPENTOOLBAR_TOOLBAR12 "Open the chosen script toolbar"
+    ID_OPENTOOLBAR_TOOLBAR13 "Open the chosen script toolbar"
+    ID_OPENTOOLBAR_TOOLBAR14 "Open the chosen script toolbar"
+    ID_OPENTOOLBAR_TOOLBAR15 "Open the chosen script toolbar"
+    ID_OPENTOOLBAR_TOOLBAR16 "Open the chosen script toolbar"
+    ID_OPENTOOLBAR_TOOLBAR17 "Open the chosen script toolbar"
+    ID_OPENTOOLBAR_TOOLBAR18 "Open the chosen script toolbar"
+    ID_OPENTOOLBAR_TOOLBAR19 "Open the chosen script toolbar"
+    ID_OPENTOOLBAR_TOOLBAR20 "Open the chosen script toolbar"
+END
+
+STRINGTABLE
+BEGIN
+    ID_EDITTOOLBARLAYOUT_TOOLBAR1 "Edit name, button size and layout of the chosen script toolbar"
+    ID_EDITTOOLBARLAYOUT_TOOLBAR2 "Edit name, button size and layout of the chosen script toolbar"
+    ID_EDITTOOLBARLAYOUT_TOOLBAR3 "Edit name, button size and layout of the chosen script toolbar"
+    ID_EDITTOOLBARLAYOUT_TOOLBAR4 "Edit name, button size and layout of the chosen script toolbar"
+    ID_EDITTOOLBARLAYOUT_TOOLBAR5 "Edit name, button size and layout of the chosen script toolbar"
+    ID_EDITTOOLBARLAYOUT_TOOLBAR6 "Edit name, button size and layout of the chosen script toolbar"
+    ID_EDITTOOLBARLAYOUT_TOOLBAR7 "Edit name, button size and layout of the chosen script toolbar"
+    ID_EDITTOOLBARLAYOUT_TOOLBAR8 "Edit name, button size and layout of the chosen script toolbar"
+    ID_EDITTOOLBARLAYOUT_TOOLBAR9 "Edit name, button size and layout of the chosen script toolbar"
+    ID_EDITTOOLBARLAYOUT_TOOLBAR10 "Edit name, button size and layout of the chosen script toolbar"
+    ID_EDITTOOLBARLAYOUT_TOOLBAR11 "Edit name, button size and layout of the chosen script toolbar"
+    ID_EDITTOOLBARLAYOUT_TOOLBAR12 "Edit name, button size and layout of the chosen script toolbar"
+    ID_EDITTOOLBARLAYOUT_TOOLBAR13 "Edit name, button size and layout of the chosen script toolbar"
+    ID_EDITTOOLBARLAYOUT_TOOLBAR14 "Edit name, button size and layout of the chosen script toolbar"
+    ID_EDITTOOLBARLAYOUT_TOOLBAR15 "Edit name, button size and layout of the chosen script toolbar"
+    ID_EDITTOOLBARLAYOUT_TOOLBAR16 "Edit name, button size and layout of the chosen script toolbar"
+    ID_EDITTOOLBARLAYOUT_TOOLBAR17 "Edit name, button size and layout of the chosen script toolbar"
+    ID_EDITTOOLBARLAYOUT_TOOLBAR18 "Edit name, button size and layout of the chosen script toolbar"
+    ID_EDITTOOLBARLAYOUT_TOOLBAR19 "Edit name, button size and layout of the chosen script toolbar"
+    ID_EDITTOOLBARLAYOUT_TOOLBAR20 "Edit name, button size and layout of the chosen script toolbar"
+END
+
+STRINGTABLE
+BEGIN
+    ID_DELETETOOLBAR_TOOLBAR1 "Delete the chosen script toolbar"
+    ID_DELETETOOLBAR_TOOLBAR2 "Delete the chosen script toolbar"
+    ID_DELETETOOLBAR_TOOLBAR3 "Delete the chosen script toolbar"
+    ID_DELETETOOLBAR_TOOLBAR4 "Delete the chosen script toolbar"
+    ID_DELETETOOLBAR_TOOLBAR5 "Delete the chosen script toolbar"
+    ID_DELETETOOLBAR_TOOLBAR6 "Delete the chosen script toolbar"
+    ID_DELETETOOLBAR_TOOLBAR7 "Delete the chosen script toolbar"
+    ID_DELETETOOLBAR_TOOLBAR8 "Delete the chosen script toolbar"
+    ID_DELETETOOLBAR_TOOLBAR9 "Delete the chosen script toolbar"
+    ID_DELETETOOLBAR_TOOLBAR10 "Delete the chosen script toolbar"
+    ID_DELETETOOLBAR_TOOLBAR11 "Delete the chosen script toolbar"
+    ID_DELETETOOLBAR_TOOLBAR12 "Delete the chosen script toolbar"
+    ID_DELETETOOLBAR_TOOLBAR13 "Delete the chosen script toolbar"
+    ID_DELETETOOLBAR_TOOLBAR14 "Delete the chosen script toolbar"
+    ID_DELETETOOLBAR_TOOLBAR15 "Delete the chosen script toolbar"
+    ID_DELETETOOLBAR_TOOLBAR16 "Delete the chosen script toolbar"
+    ID_DELETETOOLBAR_TOOLBAR17 "Delete the chosen script toolbar"
+    ID_DELETETOOLBAR_TOOLBAR18 "Delete the chosen script toolbar"
+    ID_DELETETOOLBAR_TOOLBAR19 "Delete the chosen script toolbar"
+    ID_DELETETOOLBAR_TOOLBAR20 "Delete the chosen script toolbar"
 END
 
 #endif    // English (United States) resources
@@ -8920,7 +9000,8 @@ LANGUAGE 9, 1
 #include "res\SerialEM.rc2"  // non-Microsoft Visual C++ edited resources
 #include "afxres.rc"         // Standard components
 #include "XFolderDialog\XFolderDialog.rc"
-#endif
+#endif
+
 /////////////////////////////////////////////////////////////////////////////
 #endif    // not APSTUDIO_INVOKED
 

@@ -285,7 +285,7 @@ void CMacroToolbar::ApplyLayout(int num, int butHeight, int butWidth, CString to
   
   // Resize window first
   width = B3DMAX(maxExtent + deltaForBut + deltaForWin, width);
-  SetWindowPos(NULL, 0, 0, width, height, SWP_NOMOVE);
+  SetWindowPos(NULL, 0, 0, width, height, SWP_NOMOVE | SWP_NOZORDER | SWP_NOACTIVATE);
 
   // Resize buttons: need to do them all to get ones past the end out of the way
   width = B3DMAX(maxExtent + deltaForBut, butWidth);
@@ -299,10 +299,9 @@ void CMacroToolbar::ApplyLayout(int num, int butHeight, int butWidth, CString to
     }
     button = (CButton *)GetDlgItem(ID_MACRO_RUN1 + ind);
     button->SetWindowPos(NULL, mLeftPos, mTopPos + toolInd * (butHeight + gutter),
-      width, butHeight, SWP_NOZORDER);
+      width, butHeight, SWP_NOZORDER | SWP_NOACTIVATE);
   }
   Invalidate();
-  mWinApp->RestoreViewFocus();
 }
 
 void CMacroToolbar::OnCancel()

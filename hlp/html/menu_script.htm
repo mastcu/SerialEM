@@ -93,12 +93,24 @@
           <TD class="auto-style1">Resumes script at place where it stopped.</TD>
         </TR>
         <TR VALIGN="top">
-          <TD class="auto-style2"><A HREF="#hid_macro_toolbar">Toolbar</A></TD>
-          <TD class="auto-style1">Opens a toolbar with buttons for all scripts.</TD>
+          <TD class="auto-style2"><a href="#hid_script_newtoolbar">New Toolbar...</a></TD>
+          <TD class="auto-style1">Opens a dialog to specify settings for a new script toolbar.</TD>
         </TR>
         <TR VALIGN="top">
-          <TD class="auto-style2"><A HREF="#hid_macro_setlength">Set Height</A></TD>
-          <TD class="auto-style1">Sets the number of buttons and button height in the script toolbar.</TD>
+          <TD class="auto-style2"><A HREF="#hid_opentoolbar_toolbar1">Open Toolbar</A></TD>
+          <TD class="auto-style1">Reveals a submenu from which an existing toolbar can be selected for 
+              opening.</TD>
+        </TR>
+        <TR VALIGN="top">
+          <TD class="auto-style2"><A HREF="#hid_edittoolbarlayout_toolbar1">Edit Toolbar Layout</A></TD>
+          <TD class="auto-style1">Reveals a submenu from which an existing toolbar can be selected to 
+              edit.</TD>
+        </TR>
+        
+        <TR VALIGN="top">
+          <TD class="auto-style2"><a href="#hid_deletetoolbar_toolbar1">Delete Toolbar</a></TD>
+          <TD class="auto-style1">Reveals a submenu from which an existing toolbar can be selected for 
+              deletion.</TD>
         </TR>
         
         <TR VALIGN="top">
@@ -307,25 +319,33 @@
         In some cases a script that stops because of an error condition can be resumed 
         from the point at which it stopped; the program will resume from either the 
         current or next command as appropriate for the type of error.</P>
-      <P><A NAME="hid_macro_toolbar"></A><B>Toolbar command (Script menu)</B></P>
-      <P>This command opens a small panel with buttons for all scripts, or as many are 
-        specified with the Set Length command. The buttons are wide enough to allow 
+      <P><A NAME="hid_script_newtoolbar"></A><strong>New Toolbar command (Script Menu)</strong></P>
+      <P>Use this command to create a new script toolbar, which is a small panel with buttons for 
+          individual scripts. When creating a new toolbar, a <a href="hidd_scripttoolsettings.htm">
+          Script Toolbar Settings dialog</a> will open in which you can specify the toolbar name, 
+          button size in pixels, and list of script buttons to be shown. Initially, the toolbar will have 
+          10 buttons for scripts 1 through 10. The buttons can be wide enough to allow 
         somewhat longer script names than in the <A HREF="hidd_camera_macro.htm">Camera 
-          &amp; Script Control Panel</A>. Individual buttons will be enabled when a 
-        script is available to run or when it is open in an editing window. You
-        can open an editor window for any existing script by holding down the
-        Ctrl key while pressing the button.  If you lose 
-        the toolbar behind other windows, invoke this menu command again to raise it. 
-        The program will remember this window's position and whether it is open 
-        between sessions.</P>
-      <P><A NAME="hid_macro_setlength"></A><B>Set Height command (Script menu)</B></P>
-      <P>Use this command to set the number of buttons in the script toolbar, and their 
-        height in pixels.&nbsp; Initially, the toolbar will have 10 buttons.&nbsp; The 
-        button height can be increased if the buttons seem too narrow to select 
-        reliably, or decreased to fit more buttons on the screen.&nbsp; Enter a height of 0 to 
-        return to the initial height.&nbsp; The spacing between buttons may also be 
-        decreased when the height is decreased, especially when </P>
-       <P><A NAME="hid_script_setpanelrows"></A><B>Set Cam Panel Rows command (Script menu)</B></P>
+          &amp; Script Control Panel</A>. Individual buttons will be enabled when a script is 
+          available to run or when it is open in an editing window. You can open an editor window 
+          for any existing script by holding down the Ctrl key while pressing the button.</P>
+      <P><A NAME="hid_opentoolbar_toolbar1"></A><B>Open Toolbar command (Script menu)</B></P>
+      <P>This command reveals a submenu containing all defined script toolbars. Clicking a 
+          particular toolbar from the submenu will open it. If you lose the toolbar behind other 
+          windows, invoke this menu command again to raise it. The program will remember this 
+          window's position and whether it is open between sessions.</P>
+      <P><A NAME="hid_edittoolbarlayout_toolbar1"></A><B>Edit Toolbar Layout command (Script menu)</B></P>
+      <P>This command reveals a submenu containing all defined script toolbars. Clicking a 
+          particular toolbar from the submenu will open a <a href="hidd_scripttoolsettings.htm">
+          Script Toolbar Settings dialog</a> in which you can modify the settings and layout of the 
+          particular toolbar. </P>
+       <P><A NAME="hid_deletetoolbar_toolbar1"><strong></strong></A><strong>Delete Toolbar command 
+           (Script Menu)</strong></P>
+      <P>This command reveals a submenu containing all defined script toolbars. Clicking a 
+          particular toolbar from the submenu will prompt you for confirmation to delete the chosen 
+          toolbar. Upon deletion, that toolbar will be closed if it was open and you will no longer 
+          see it in the Open/Edit/Delete Toolbar submenus.</P>
+      <P><B>Set Cam Panel Rows command (Script menu)</B></P>
     <p>Use this command to set the number of rows of script buttons and spinners in 
       the <a href="hidd_camera_macro.htm">Camera &amp; Script control panel</a>.&nbsp; It 
       is possible to have up to 12 buttons in 4 rows.&nbsp; Enter a value between 1 

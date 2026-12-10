@@ -632,7 +632,7 @@ public:
     int numDrop, CString format = "");
   void OpenMacroToolbar(int ind);
   int ToolButtonListToString(int toolInd, CString &listStr);
-  int ParseScriptList(CString listStr, IntVec *scriptInds, CString &err);
+  int ParseScriptList(CString listStr, IntVec &scriptInds, CString &err);
   bool ToolbarNameTaken(CString name, int curInd, CString &uniqueName);
   void UpdateOpenToolbarMenuItems();
   int UpdateToolbarLayout(int &ind, int butHeight, int butWidth, CString toolName, 

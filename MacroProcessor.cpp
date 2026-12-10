@@ -407,8 +407,9 @@ void CMacroProcessor::OnMacroToolbar(UINT nID)
 void CMacroProcessor::OnSetMacroToolbarLayout(UINT nID)
 {
   int index = nID - ID_EDITTOOLBARLAYOUT_TOOLBAR1;
-
-  CString str;
+  if (mWinApp->mMacroToolbar[index]) {
+    mWinApp->mMacroToolbar[index]->BringWindowToTop();
+  }
   CScriptToolSettingsDlg dlg(NULL, index);
 
   if (dlg.DoModal() != IDCANCEL)
@@ -828,11 +829,10 @@ int CMacroProcessor::ToolButtonListToString(int toolInd, CString &listStr)
 
 // Parse a string of numbers and ranges into a vector of script indices. Indices are 
 // sorted in ascending order, duplicates are removed, and only valid indices are kept
-int CMacroProcessor::ParseScriptList(CString listStr, IntVec *scriptInds, CString &err)
+int CMacroProcessor::ParseScriptList(CString listStr, IntVec &scriptInds, CString &err)
 {
   CString message;
   int num, index;
-  IntVec backup = *scriptInds;
 
   err = "";
   message = listStr;
@@ -842,23 +842,22 @@ int CMacroProcessor::ParseScriptList(CString listStr, IntVec *scriptInds, CStrin
     message = message.Left(num);
   int *toSkip = parselist((LPCTSTR)message, &num);
   if (!toSkip) {
-    err = "Bad characters for interpreting entry as a list in " + listStr;
+    err = "Bad characters for interpreting entry as a list in\n" + listStr;
     return -1;
   }
 
-  scriptInds->clear();
+  scriptInds.clear();
   for (index = 0; index < num; index++) {
     if (toSkip[index] > 0 && toSkip[index] <= MAX_MACROS)
-      scriptInds->push_back(toSkip[index]);
+      scriptInds.push_back(toSkip[index]);
   }
-  UtilSortUniqueIntVec(*scriptInds);
+  UtilSortUniqueIntVec(scriptInds);
 
   free(toSkip);
 
-  if (scriptInds->size() > MAX_MACROS || scriptInds->size() < MIN_TOOLBAR_MACROS) {
+  if (scriptInds.size() > MAX_MACROS || scriptInds.size() < MIN_TOOLBAR_MACROS) {
     err.Format("List contains %d scripts, but there must be between %d and %d.",
-      scriptInds->size(), MIN_TOOLBAR_MACROS, MAX_MACROS);
-    scriptInds->assign(backup.begin(), backup.end());
+      scriptInds.size(), MIN_TOOLBAR_MACROS, MAX_MACROS);
     return 1;
   }
 
@@ -941,7 +940,7 @@ int CMacroProcessor::UpdateToolbarLayout(int &ind, int butHeight, int butWidth,
   if (ind < 0 || ind >= MAX_MACRO_TOOLBARS)
     return 1;
   if (mNumToolbars > (int)mWinApp->mMacroToolbar.size()) {
-    mWinApp->mMacroToolbar.resize(mNumToolbars, NULL); //LEOTODO needed?
+    mWinApp->mMacroToolbar.resize(mNumToolbars, NULL);
   }
 
   if (ind >= mNumToolbars) {
