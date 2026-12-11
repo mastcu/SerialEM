@@ -1,8 +1,8 @@
-// CScriptToolSettingsDlg.cpp : implementation file
+// CMacroToolbarSettingsDlg.cpp : implementation file
 //
 
 #include "StdAfx.h"
-#include "ScriptToolSettingsDlg.h"
+#include "MacroToolbarSettingsDlg.h"
 #include "ParameterIO.h"
 #include "MacroProcessor.h"
 #include "MacroToolbar.h"
@@ -13,12 +13,12 @@
 #endif
 
 
-// CScriptToolSettingsDlg dialog
+// CMacroToolbarSettingsDlg dialog
 
-IMPLEMENT_DYNAMIC(CScriptToolSettingsDlg, CBaseDlg)
+IMPLEMENT_DYNAMIC(CMacroToolbarSettingsDlg, CBaseDlg)
 
-CScriptToolSettingsDlg::CScriptToolSettingsDlg(CWnd* pParent /*=nullptr*/, int toolID)
-	: CBaseDlg(IDD_SCRIPTTOOLSETTINGS, pParent)
+CMacroToolbarSettingsDlg::CMacroToolbarSettingsDlg(CWnd* pParent /*=nullptr*/, int toolID)
+	: CBaseDlg(IDD_MACROTOOLSETTINGS, pParent)
   , m_strName(_T(""))
   , m_iButHeight(0)
   , m_strListScripts(_T(""))
@@ -28,39 +28,39 @@ CScriptToolSettingsDlg::CScriptToolSettingsDlg(CWnd* pParent /*=nullptr*/, int t
   mToolbarID = toolID;
 }
 
-CScriptToolSettingsDlg::~CScriptToolSettingsDlg()
+CMacroToolbarSettingsDlg::~CMacroToolbarSettingsDlg()
 {
 }
 
-void CScriptToolSettingsDlg::DoDataExchange(CDataExchange* pDX)
+void CMacroToolbarSettingsDlg::DoDataExchange(CDataExchange* pDX)
 {
   CBaseDlg::DoDataExchange(pDX);
-  DDX_Text(pDX, IDC_EDIT_SETSCRIPTTOOL_NAME, m_strName);
-  DDX_Text(pDX, IDC_EDIT_SETSCRIPTTOOL_BUTHEIGHT, m_iButHeight);
-  DDX_MM_INT(pDX, IDC_EDIT_SETSCRIPTTOOL_BUTHEIGHT, m_iButHeight, 0, 1000,
+  DDX_Text(pDX, IDC_EDIT_SETMACROTOOL_NAME, m_strName);
+  DDX_Text(pDX, IDC_EDIT_SETMACROTOOL_BUTHEIGHT, m_iButHeight);
+  DDX_MM_INT(pDX, IDC_EDIT_SETMACROTOOL_BUTHEIGHT, m_iButHeight, 0, 1000,
     "Height of script toolbar buttons");
-  DDX_Control(pDX, IDC_EDIT_SETSCRIPTTOOL_LIST, m_butListScripts);
-  DDX_Text(pDX, IDC_EDIT_SETSCRIPTTOOL_LIST, m_strListScripts);
-  DDX_Text(pDX, IDC_EDIT_SETSCRIPTTOOL_BUTWIDTH, m_iButWidth);
-  DDX_MM_INT(pDX, IDC_EDIT_SETSCRIPTTOOL_BUTWIDTH, m_iButWidth, 0, 1000,
+  DDX_Control(pDX, IDC_EDIT_SETMACROTOOL_LIST, m_butListScripts);
+  DDX_Text(pDX, IDC_EDIT_SETMACROTOOL_LIST, m_strListScripts);
+  DDX_Text(pDX, IDC_EDIT_SETMACROTOOL_BUTWIDTH, m_iButWidth);
+  DDX_MM_INT(pDX, IDC_EDIT_SETMACROTOOL_BUTWIDTH, m_iButWidth, 0, 1000,
     "Width of script toolbar buttons");
 }
 
 
-BEGIN_MESSAGE_MAP(CScriptToolSettingsDlg, CBaseDlg)
-  ON_EN_KILLFOCUS(IDC_EDIT_SETSCRIPTTOOL_NAME, OnEnKillfocusToolName)
-  ON_EN_KILLFOCUS(IDC_EDIT_SETSCRIPTTOOL_BUTHEIGHT, OnEnKillfocusButHeight)
-  ON_EN_KILLFOCUS(IDC_EDIT_SETSCRIPTTOOL_LIST, OnEnKillfocusScriptList)
-  ON_EN_KILLFOCUS(IDC_EDIT_SETSCRIPTTOOL_BUTWIDTH, OnEnKillfocusButWidth)
-  ON_BN_CLICKED(IDC_BUT_SETSCRIPTTOOL_APPLY, OnButApply)
+BEGIN_MESSAGE_MAP(CMacroToolbarSettingsDlg, CBaseDlg)
+  ON_EN_KILLFOCUS(IDC_EDIT_SETMACROTOOL_NAME, OnEnKillfocusToolName)
+  ON_EN_KILLFOCUS(IDC_EDIT_SETMACROTOOL_BUTHEIGHT, OnEnKillfocusButHeight)
+  ON_EN_KILLFOCUS(IDC_EDIT_SETMACROTOOL_LIST, OnEnKillfocusScriptList)
+  ON_EN_KILLFOCUS(IDC_EDIT_SETMACROTOOL_BUTWIDTH, OnEnKillfocusButWidth)
+  ON_BN_CLICKED(IDC_BUT_SETMACROTOOL_APPLY, OnButApply)
 END_MESSAGE_MAP()
 
-BOOL CScriptToolSettingsDlg::OnInitDialog()
+BOOL CMacroToolbarSettingsDlg::OnInitDialog()
 {
   CBaseDlg::OnInitDialog();
 
   CString name;
-  CWnd *wnd = GetDlgItem(IDC_BUT_SETSCRIPTTOOL_APPLY);
+  CWnd *wnd = GetDlgItem(IDC_BUT_SETMACROTOOL_APPLY);
   if (mToolbarID >= mMacroProcessor->GetNumToolbars()) {
     if (wnd)
       wnd->EnableWindow(false);
@@ -86,7 +86,7 @@ BOOL CScriptToolSettingsDlg::OnInitDialog()
   return TRUE;
 }
 
-void CScriptToolSettingsDlg::OnOK()
+void CMacroToolbarSettingsDlg::OnOK()
 {
   UpdateData(true);
   if (UpdateSettings())
@@ -96,13 +96,13 @@ void CScriptToolSettingsDlg::OnOK()
 
 // Inform managing module of closing, or store placement and NULL out pointer
 // right here
-void CScriptToolSettingsDlg::OnCancel()
+void CMacroToolbarSettingsDlg::OnCancel()
 {
   //LEOTODO make placement?
   CBaseDlg::OnCancel();
 }
 
-BOOL CScriptToolSettingsDlg::PreTranslateMessage(MSG *pMsg)
+BOOL CMacroToolbarSettingsDlg::PreTranslateMessage(MSG *pMsg)
 {
   if (pMsg->message == WM_KEYDOWN && pMsg->wParam == VK_RETURN)
     SetFocus();
@@ -110,7 +110,7 @@ BOOL CScriptToolSettingsDlg::PreTranslateMessage(MSG *pMsg)
 }
 
 //Apply dialog entries to toolbar, check that the list entered into edit box can be parsed
-int CScriptToolSettingsDlg::UpdateSettings()
+int CMacroToolbarSettingsDlg::UpdateSettings()
 {
   CString str;
   int err = 0;
@@ -143,35 +143,35 @@ int CScriptToolSettingsDlg::UpdateSettings()
   return err;
 }
 
-// CScriptToolSettingsDlg message handlers
+// CMacroToolbarSettingsDlg message handlers
 
-void CScriptToolSettingsDlg::OnEnKillfocusToolName()
+void CMacroToolbarSettingsDlg::OnEnKillfocusToolName()
 {
   UpdateData(true);
   mWinApp->RestoreViewFocus();
 }
 
-void CScriptToolSettingsDlg::OnEnKillfocusButHeight()
-{
-  UpdateData(true);
-  mWinApp->RestoreViewFocus();
-}
-
-
-void CScriptToolSettingsDlg::OnEnKillfocusScriptList()
+void CMacroToolbarSettingsDlg::OnEnKillfocusButHeight()
 {
   UpdateData(true);
   mWinApp->RestoreViewFocus();
 }
 
 
-void CScriptToolSettingsDlg::OnEnKillfocusButWidth()
+void CMacroToolbarSettingsDlg::OnEnKillfocusScriptList()
 {
   UpdateData(true);
   mWinApp->RestoreViewFocus();
 }
 
-void CScriptToolSettingsDlg::OnButApply()
+
+void CMacroToolbarSettingsDlg::OnEnKillfocusButWidth()
+{
+  UpdateData(true);
+  mWinApp->RestoreViewFocus();
+}
+
+void CMacroToolbarSettingsDlg::OnButApply()
 {
   UpdateData(true);
   UpdateSettings();

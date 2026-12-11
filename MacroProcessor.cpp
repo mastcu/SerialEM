@@ -43,7 +43,7 @@
 #include "ExternalTools.h"
 #include "PythonServer.h"
 #include "BaseSocket.h"
-#include "ScriptToolSettingsDlg.h"
+#include "MacroToolbarSettingsDlg.h"
 #include "Utilities\KGetOne.h"
 #include "Shared\iimage.h"
 #include "Shared\b3dutil.h"
@@ -367,7 +367,7 @@ void CMacroProcessor::OnUpdateMacroEdit(CCmdUI* pCmdUI)
 void CMacroProcessor::OnNewToolbar()
 {
   int ind = mNumToolbars;
-  CScriptToolSettingsDlg dlg(NULL, ind);
+  CMacroToolbarSettingsDlg dlg(NULL, ind);
   if (dlg.DoModal() != IDCANCEL) {
     if ((int)mWinApp->mMacroToolbar.size() <= ind) {
       mWinApp->mMacroToolbar.resize(ind + 1, NULL);
@@ -410,7 +410,7 @@ void CMacroProcessor::OnSetMacroToolbarLayout(UINT nID)
   if (mWinApp->mMacroToolbar[index]) {
     mWinApp->mMacroToolbar[index]->BringWindowToTop();
   }
-  CScriptToolSettingsDlg dlg(NULL, index);
+  CMacroToolbarSettingsDlg dlg(NULL, index);
 
   if (dlg.DoModal() != IDCANCEL)
     UpdateOpenToolbarMenuItems();

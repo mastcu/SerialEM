@@ -120,7 +120,7 @@ html\hidd_remotecontrol.htm
 html\hid_ht_nowhere.htm
 html\nohelp.htm
 html\hidd_detoolpanel.htm
-html\hidd_scripttoolsettings.htm
+html\hidd_macrotoolsettings.htm
 
 [ALIAS]
 HIDR_MAINFRAME = html\main_index.htm

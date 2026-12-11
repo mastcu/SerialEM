@@ -915,7 +915,7 @@
     <ClInclude Include="BaseServer.h" />
     <ClInclude Include="CEOSFilter.h" />
     <ClInclude Include="ComaVsISCalDlg.h" />
-    <ClInclude Include="ScriptToolSettingsDlg.h" />
+    <ClInclude Include="MacroToolbarSettingsDlg.h" />
     <ClInclude Include="CtfAcquireParamDlg.h" />
     <ClInclude Include="CtffindParamDlg.h" />
     <ClInclude Include="DectrisSettingsDlg.h" />
@@ -1352,7 +1352,7 @@ makehm /h /a afxhh.h IDW_,HIDW_,0x50000 "%(Filename)%(Extension)" &gt;&gt; "hlp\
     <None Include="hlp\html\hidd_screenshot.htm">
       <DeploymentContent>true</DeploymentContent>
     </None>
-    <None Include="hlp\html\hidd_scripttoolsettings.htm">
+    <None Include="hlp\html\hidd_macrotoolsettings.htm">
       <DeploymentContent>true</DeploymentContent>
     </None>
     <None Include="hlp\html\hidd_shift_to_marker.htm">
@@ -1790,7 +1790,7 @@ echo.
     <ClCompile Include="BaseServer.cpp" />
     <ClCompile Include="CEOSFilter.cpp" />
     <ClCompile Include="ComaVsISCalDlg.cpp" />
-    <ClCompile Include="ScriptToolSettingsDlg.cpp" />
+    <ClCompile Include="MacroToolbarSettingsDlg.cpp" />
     <ClCompile Include="CtfAcquireParamDlg.cpp" />
     <ClCompile Include="CtffindParamDlg.cpp" />
     <ClCompile Include="DectrisSettingsDlg.cpp" />

@@ -3,19 +3,19 @@
 #include "StdAfx.h"
 #include "SerialEM.h"
 
-// CScriptToolSettingsDlg dialog
+// CMacroToolbarSettingsDlg dialog
 
-class CScriptToolSettingsDlg : public CBaseDlg
+class CMacroToolbarSettingsDlg : public CBaseDlg
 {
-	DECLARE_DYNAMIC(CScriptToolSettingsDlg)
+	DECLARE_DYNAMIC(CMacroToolbarSettingsDlg)
 
 public:
-	CScriptToolSettingsDlg(CWnd* pParent = nullptr, int toolID = 0);  //modified constructor
-	virtual ~CScriptToolSettingsDlg();
+	CMacroToolbarSettingsDlg(CWnd* pParent = nullptr, int toolID = 0);  //modified constructor
+	virtual ~CMacroToolbarSettingsDlg();
 
 // Dialog Data
 #ifdef AFX_DESIGN_TIME
-	enum { IDD = IDD_SCRIPTTOOLSETTINGS };
+	enum { IDD = IDD_MACROTOOLSETTINGS };
 #endif
 
 protected:

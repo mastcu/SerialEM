@@ -1330,6 +1330,7 @@ void UtilSortUniqueIntVec(std::vector<int> &vec, bool ascending)
     std::reverse(vec.begin(), vec.end());
 }
 
+// Remove duplicate values from a std vector of integers without reordering
 int UtilRemoveDuplicatesIntVec(std::vector<int> &vec)
 {
   std::set<int> seen;
