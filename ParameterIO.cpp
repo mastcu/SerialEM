@@ -1251,22 +1251,30 @@ int CParameterIO::ReadSettings(CString strFileName, bool readingSys)
               index = 1;
               toolID = itemInt[1];
             }
-            mWinApp->SetReopenMacroToolbar(toolID, itemInt[index + 1] != 0);
-            place = mWinApp->mMacroProcessor->GetToolPlacement(toolID);
+            place = NULL;
+            if (toolID < 0 || toolID >= MAX_MACRO_TOOLBARS) {
+              AfxMessageBox("Invalid script toolbar placement index in settings file "
+                + strFileName + " :\n" + strLine, MB_EXCLAME);
+            } else {
+              mWinApp->SetReopenMacroToolbar(toolID, itemInt[index + 1] != 0);
+              place = mWinApp->mMacroProcessor->GetToolPlacement(toolID);
+            }
           } else if (NAME_IS("LogPlacement")) {
             mWinApp->SetReopenLog(itemInt[1] != 0);
             place = mWinApp->GetLogPlacement();
           } 
-          place->showCmd = itemInt[index + 2];
-          place->ptMaxPosition.x = itemInt[index + 3];
-          place->ptMaxPosition.y = itemInt[index + 4];
-          place->ptMinPosition.x = itemInt[index + 5];
-          place->ptMinPosition.y = itemInt[index + 6];
-          place->rcNormalPosition.left = itemInt[index + 7];
-          place->rcNormalPosition.top = itemInt[index + 8];
-          place->rcNormalPosition.right = itemInt[index + 9];
-          place->rcNormalPosition.bottom = itemInt[index + 10];
-          ConstrainWindowPlacement(place, !startingProg);
+          if (place) {
+            place->showCmd = itemInt[index + 2];
+            place->ptMaxPosition.x = itemInt[index + 3];
+            place->ptMaxPosition.y = itemInt[index + 4];
+            place->ptMinPosition.x = itemInt[index + 5];
+            place->ptMinPosition.y = itemInt[index + 6];
+            place->rcNormalPosition.left = itemInt[index + 7];
+            place->rcNormalPosition.top = itemInt[index + 8];
+            place->rcNormalPosition.right = itemInt[index + 9];
+            place->rcNormalPosition.bottom = itemInt[index + 10];
+            ConstrainWindowPlacement(place, !startingProg);
+          }
           if (NAME_IS("MacroEditerPlacement")) {
             for (index = 1; index < MAX_MACROS; index++)
               place[index] = place[0];
@@ -2385,8 +2393,11 @@ void CParameterIO::WriteSettings(CString strFileName)
         mWinApp->mMacroProcessor->GetToolName(i));
       mFile->WriteString(oneState);
       oneState.Format("MacroToolPlacement %d", i);
-      WritePlacement((LPCTSTR)oneState, mWinApp->mMacroToolbar[i] != NULL ? 1 : 0,
-        mWinApp->mMacroProcessor->FindToolbarPlacement(i));
+      WINDOWPLACEMENT *place = mWinApp->mMacroProcessor->FindToolbarPlacement(i);
+      if (place) {
+        WritePlacement((LPCTSTR)oneState, mWinApp->mMacroToolbar[i] != NULL ? 1 : 0, 
+          place);
+      }
       oneState.Format("MacroToolbarButtons %d %d %d %d\n", i,
         mWinApp->mMacroProcessor->GetNumToolButtons(i),
         mWinApp->mMacroProcessor->GetToolButHeight(i),

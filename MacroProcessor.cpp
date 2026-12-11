@@ -774,6 +774,8 @@ void CMacroProcessor::ToolbarMacroRun(UINT nID)
 
 void CMacroProcessor::SetToolPlacement(int ind, WINDOWPLACEMENT wp)
 {
+  if (ind < 0 || ind >= MAX_MACRO_TOOLBARS)
+    return;
   if (ind >= (int)mToolPlacement.size())
     mToolPlacement.resize(ind + 1);
   mToolPlacement[ind] = wp;
@@ -962,9 +964,12 @@ int CMacroProcessor::UpdateToolbarLayout(int &ind, int butHeight, int butWidth,
     wp.length = sizeof(WINDOWPLACEMENT);
     wp.rcNormalPosition.right = NO_PLACEMENT;
     if (ind > 0 && mToolPlacement[ind - 1].rcNormalPosition.right != NO_PLACEMENT) {
-      wp = *(FindToolbarPlacement(ind - 1));
-      wp.rcNormalPosition.left += 20;
-      wp.rcNormalPosition.top += 20;
+      WINDOWPLACEMENT *place = FindToolbarPlacement(ind - 1);
+      if (place) {
+        wp = *place;
+        wp.rcNormalPosition.left += 20;
+        wp.rcNormalPosition.top += 20;
+      }
     }
     mToolPlacement.push_back(wp);
   } else {
@@ -979,6 +984,8 @@ int CMacroProcessor::UpdateToolbarLayout(int &ind, int butHeight, int butWidth,
 
 WINDOWPLACEMENT *CMacroProcessor::FindToolbarPlacement(int index)
 {
+  if (index < 0 || index >= (int)mToolPlacement.size())
+    return NULL;
   if (mWinApp->mMacroToolbar[index])
     mWinApp->mMacroToolbar[index]->GetWindowPlacement(&mToolPlacement[index]);
   return &mToolPlacement[index];
@@ -2354,6 +2361,12 @@ int CMacroProcessor::EnsureValidToolbars(CString &mess)
   }
   mWinApp->mMacroToolbar.resize(mNumToolbars, NULL);
 
+  // Fix the tool placement
+  WINDOWPLACEMENT wp = {};
+  wp.length = sizeof(WINDOWPLACEMENT);
+  wp.rcNormalPosition.right = NO_PLACEMENT;
+  mToolPlacement.resize(mNumToolbars, wp);
+
   if (min != num || min != num1 || min != num2 || min != num3 || min != num4) {
     mess.Format("Script toolbar settings are inconsistent; only the first %d toolbars "
       "will be used", mNumToolbars);
@@ -2362,13 +2375,6 @@ int CMacroProcessor::EnsureValidToolbars(CString &mess)
     mToolButWidth.resize(mNumToolbars);
     mToolName.resize(mNumToolbars);
     mToolButtons.resize(mNumToolbars);
-
-    // Fix the tool placement
-    WINDOWPLACEMENT wp = {};
-    wp.length = sizeof(WINDOWPLACEMENT);
-    wp.rcNormalPosition.right = NO_PLACEMENT;
-    mToolPlacement.resize(mNumToolbars, wp);
-    
     err = 1;
   }
   UpdateOpenToolbarMenuItems();
