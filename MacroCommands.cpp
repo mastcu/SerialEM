@@ -9516,7 +9516,7 @@ int CMacCmd::OpenScriptToolbar(void)
   bool numOK = false;
 
   SubstituteLineStripItems(mStrLine, 1, mStrCopy);
-  mStrCopy.Trim(); //LEOTODO needed? test
+  mStrCopy.Trim();
   index = mWinApp->mMacroProcessor->FindToolbarFromName(mStrCopy);
   if (index < 0) {
     const char *namePtr = (LPCTSTR)mStrCopy;
@@ -9529,7 +9529,7 @@ int CMacCmd::OpenScriptToolbar(void)
     if (numOK) {
       str.Format("at index %d", index + 1);
     } else {
-      str.Format("with name % s", mStrCopy);
+      str.Format("with name %s", mStrCopy);
     }
     ABORT_LINE("There is no script toolbar " + str + " for line:\n\n");
   }

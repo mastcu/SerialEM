@@ -98,7 +98,6 @@ void CMacroToolbarSettingsDlg::OnOK()
 // right here
 void CMacroToolbarSettingsDlg::OnCancel()
 {
-  //LEOTODO make placement?
   CBaseDlg::OnCancel();
 }
 
@@ -123,6 +122,11 @@ int CMacroToolbarSettingsDlg::UpdateSettings()
   }
 
   err = mMacroProcessor->ParseScriptList(m_strListScripts, scriptInds, str);
+  if (err) {
+    AfxMessageBox(str, MB_EXCLAME);
+    return err;
+  }
+
   mMacroProcessor->UpdateToolbarLayout(mToolbarID, m_iButHeight, m_iButWidth, m_strName, 
     scriptInds);
 
@@ -137,9 +141,6 @@ int CMacroToolbarSettingsDlg::UpdateSettings()
     UpdateData(false);
   }
 
-  if (err) {
-    AfxMessageBox(str, MB_EXCLAME);
-  }
   return err;
 }
 
