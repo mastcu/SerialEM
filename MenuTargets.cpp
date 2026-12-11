@@ -2799,11 +2799,12 @@ void CMenuTargets::OnTiltseriesSetMacroToRun()
   macNum = dlg.mMacroIndex + 1;
   mTSController->SetMacroToRun(macNum);
   macNum = mTSController->GetStepAfterMacro();
-  B3DCLAMP(macNum, 1, TSMACRO_PRE_RECORD);
-  if (!KGetOneInt("steps are: 1 for track before focus, 2 for focusing, 3 for track after"
-    ", 4 for Record", "Enter number of step that the script will be run before:", macNum))
+  B3DCLAMP(macNum, 1, TSMACRO_REPLACE_REC);
+  if (!KGetOneInt("Steps are: 1 for track before focus, 2 for focusing, 3 for track after"
+    ", 4 for Record", "Enter number of step that the script will be run before, "
+    "or 5 to run instead of Record:", macNum))
     return;
-  B3DCLAMP(macNum, 1, TSMACRO_PRE_RECORD);
+  B3DCLAMP(macNum, 1, TSMACRO_REPLACE_REC);
   mTSController->SetStepAfterMacro(macNum);
 }
 

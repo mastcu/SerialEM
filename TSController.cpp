@@ -446,6 +446,7 @@ CTSController::CTSController()
   mTableOfSteps[TSMACRO_PRE_TRACK2 - 1] = POST_FOCUS_TRACKING;
   mTableOfSteps[TSMACRO_PRE_FOCUS - 1] = AUTOFOCUS;
   mTableOfSteps[TSMACRO_PRE_RECORD - 1] = RECORD_OR_MONTAGE;
+  mTableOfSteps[TSMACRO_REPLACE_REC - 1] = RECORD_OR_MONTAGE;
   mFixedNumFrames = false;
   mTermOnHighExposure = false;
   mMaxExposureIncrease = 3.;
@@ -2257,10 +2258,14 @@ void CTSController::NextAction(int param)
         mWinApp->SetNextLogColorStyle(VERBOSE_COLOR_IND, 0);
         PrintfToLog("Running script # %d", mMacroToRun);
       }
-        mRunningMacro = true;
-        mWinApp->mMacroProcessor->Run(mMacroToRun - 1);
-        mWinApp->AddIdleTask(TASK_TILT_SERIES, 0, 0);
-        return;
+      mRunningMacro = true;
+      if (mStepAfterMacro == TSMACRO_REPLACE_REC) {
+        mShotAngle = angle;
+        mCurRecordDose = AddToDoseSum(RECORD_CONSET);
+      }
+      mWinApp->mMacroProcessor->Run(mMacroToRun - 1);
+      mWinApp->AddIdleTask(TASK_TILT_SERIES, 0, 0);
+      return;
     }
     if (mRunningMacro && !mWinApp->mMacroProcessor->GetLastCompleted()) {
       ErrorStop();
@@ -3565,6 +3570,8 @@ BOOL CTSController::NextActionIsReally(int nextIndex, int action, int testStep)
     return mNeedDeferredSum;
 
   case RECORD_OR_MONTAGE:
+    if (mDoRunMacro && mStepAfterMacro == TSMACRO_REPLACE_REC)
+      return false;
   case SAVE_RECORD_SHOT:
     return true;
 
@@ -5463,6 +5470,8 @@ void CTSController::Resume()
   bool found = false;
   bool skipOK = mActIndex < mActOrder[BIDIR_INVERT_FILE] ||
     mActIndex >= mActOrder[TILT_IF_NEEDED];
+  bool saveRunMacro = mDoRunMacro;
+  mDoRunMacro = false;
 
   // Invalidate the reference if trial area moved
   CheckLDTrialMoved();
@@ -5513,6 +5522,7 @@ void CTSController::Resume()
   }
 
   // Set other flags and do dialog
+  mDoRunMacro = saveRunMacro;
   resumeDlg.m_bMontaging = mMontaging;
   resumeDlg.m_bRecordInA = mImBufs->mCaptured == 1 &&
     mImBufs->mConSetUsed == RECORD_CONSET && mImBufs->GetSaveCopyFlag() > 0;
