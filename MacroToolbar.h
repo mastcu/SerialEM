@@ -24,6 +24,7 @@ protected:
   virtual BOOL OnInitDialog();
   afx_msg void OnMacroRun(UINT nID);
   afx_msg void OnPaint();
+  afx_msg void OnNcLButtonDown(UINT nHitTest, CPoint point);
 
 	DECLARE_MESSAGE_MAP()
 
@@ -40,6 +41,7 @@ public:
   GetSetMember(int, ToolbarID);
   void UpdateSettings(void);
   void Update(void);
+  CString GetScriptDisplayName(int index);
   void SetOneMacroLabel(int num);
   void ApplyLayout(int num = -1, int butHeight = -1, int butWidth = -1, 
     CString toolName = "", IntVec *inds = NULL);

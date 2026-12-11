@@ -9503,6 +9503,7 @@ int CMacCmd::ImposeToolbarScriptName()
   for (int ind = 0; ind < mWinApp->mMacroProcessor->GetNumToolbars(); ind++) {
     if (mWinApp->mMacroToolbar[ind]) {
       mWinApp->mMacroToolbar[ind]->SetOneMacroLabel(macNum);
+      mWinApp->mMacroToolbar[ind]->ApplyLayout();
     }
   }
   return 0;

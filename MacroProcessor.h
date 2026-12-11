@@ -188,6 +188,7 @@ public:
   IntVec *GetToolButtons(int i);
   void SetToolButtons(int i, IntVec inVal);
   GetSetMember(int, NumToolbars);
+  GetSetMember(int, ShowIndexesInToolbar);
   void InitializeToolbarVecs();
   int EnsureValidToolbars(CString &mess);
   GetMember(int, NumCamMacRows);
@@ -383,6 +384,7 @@ protected:
   std::vector<IntVec> mToolButtons;  //Set of scripts indices to be shown in the toolbar
   std::vector<CString> mToolName;      // Name of the toolbar
   int mNumToolbars;         // Number of toolbars defined
+  int mShowIndexesInToolbar; //Flag to show script index for each toolbar button
   int mNumCamMacRows;     // Number of rows of buttons in camera-macro tool panel
   int mNumStatusLines;   // Number of message lines in camera-macro tool panel
   WINDOWPLACEMENT mEditerPlacement[MAX_MACROS];
@@ -622,6 +624,7 @@ public:
   WINDOWPLACEMENT * GetOneLinePlacement(void);
   void CloseMacroToolbar(int index);
   void ToolbarClosing(int index);
+  void SetToolbarLayout(int index);
   void OneLineClosing(void);
   int CheckBlockNesting(int macroNum, int startLevel, int &tryLevel);
   int SkipToBlockEnd(int type, CString line, int *numPops = NULL, int *delTryLevel = NULL);
@@ -799,6 +802,8 @@ public:
   afx_msg void OnNewToolbar();
   afx_msg void OnUpdateNewToolbar(CCmdUI *pCmdUI);
   afx_msg void OnUpdateDeleteToolbar(CCmdUI *pCmdUI);
+  afx_msg void OnShowIndexesInToolbar();
+  afx_msg void OnUpdateShowIndexesInToolbar(CCmdUI *pCmdUI);
 };
 
 #include "MacroCommands.h"

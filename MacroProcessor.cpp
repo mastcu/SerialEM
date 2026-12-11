@@ -101,6 +101,7 @@ static CMacroProcessor *sMP = NULL;
 BEGIN_MESSAGE_MAP(CMacroProcessor, CCmdTarget)
   //{{AFX_MSG_MAP(CMacroProcessor)
   ON_COMMAND(ID_MACRO_END, sMP->OnMacroEnd)
+  ON_UPDATE_COMMAND_UI(ID_MACRO_END, sMP->OnUpdateMacroEnd)
   ON_COMMAND(ID_MACRO_STOP, sMP->OnMacroStop)
   ON_COMMAND(ID_MACRO_RESUME, sMP->OnMacroResume)
   ON_UPDATE_COMMAND_UI(ID_MACRO_RESUME, sMP->OnUpdateMacroResume)
@@ -112,12 +113,16 @@ BEGIN_MESSAGE_MAP(CMacroProcessor, CCmdTarget)
   ON_COMMAND_RANGE(ID_MACRO_RUN1, ID_MACRO_RUN60, sMP->OnMacroRun)
   ON_COMMAND_RANGE(ID_MACRO_FKEYRUN1, ID_MACRO_FKEYRUN12, sMP->OnMacroFKeyRun)
   ON_UPDATE_COMMAND_UI_RANGE(ID_MACRO_RUN1, ID_MACRO_RUN60, sMP->OnUpdateMacroRun)
+  ON_COMMAND(ID_SCRIPT_NEWTOOLBAR, sMP->OnNewToolbar)
+  ON_UPDATE_COMMAND_UI(ID_SCRIPT_NEWTOOLBAR, sMP->OnUpdateNewToolbar)
   ON_COMMAND_RANGE(ID_OPENTOOLBAR_TOOLBAR1, ID_OPENTOOLBAR_TOOLBAR20, sMP->OnMacroToolbar)
-  ON_UPDATE_COMMAND_UI(ID_MACRO_END, sMP->OnUpdateMacroEnd)
   ON_COMMAND_RANGE(ID_EDITTOOLBARLAYOUT_TOOLBAR1, ID_EDITTOOLBARLAYOUT_TOOLBAR20, 
     sMP->OnSetMacroToolbarLayout)
   ON_COMMAND_RANGE(ID_DELETETOOLBAR_TOOLBAR1, ID_DELETETOOLBAR_TOOLBAR20, 
     sMP->OnDeleteToolbar)
+  ON_UPDATE_COMMAND_UI(ID_DELETETOOLBAR_TOOLBAR1, sMP->OnUpdateDeleteToolbar)
+  ON_COMMAND(ID_SCRIPT_SHOWINDEXESINTOOLBAR, sMP->OnShowIndexesInToolbar)
+  ON_UPDATE_COMMAND_UI(ID_SCRIPT_SHOWINDEXESINTOOLBAR, sMP->OnUpdateShowIndexesInToolbar)
   ON_COMMAND(ID_MACRO_VERBOSE, sMP->OnMacroVerbose)
   ON_UPDATE_COMMAND_UI(ID_MACRO_VERBOSE, sMP->OnUpdateMacroVerbose)
   ON_UPDATE_COMMAND_UI(ID_MACRO_READMANY, sMP->OnUpdateMacroReadMany)
@@ -173,9 +178,6 @@ BEGIN_MESSAGE_MAP(CMacroProcessor, CCmdTarget)
   ON_COMMAND(ID_SCRIPT_SETHISTORYLENGTH, OnSetHistoryLength)
   ON_UPDATE_COMMAND_UI(ID_SCRIPT_SETHISTORYLENGTH, OnUpdateSetHistoryLength)
   ON_UPDATE_COMMAND_UI(ID_SCRIPT_CLEARONELINEHISTORY, OnUpdateClearOneLineHistory)
-  ON_COMMAND(ID_SCRIPT_NEWTOOLBAR, OnNewToolbar)
-  ON_UPDATE_COMMAND_UI(ID_SCRIPT_NEWTOOLBAR, OnUpdateNewToolbar)
-  ON_UPDATE_COMMAND_UI(ID_DELETETOOLBAR_TOOLBAR1, OnUpdateDeleteToolbar)
 END_MESSAGE_MAP()
 
 //////////////////////////////////////////////////////////////////////
@@ -250,6 +252,7 @@ CMacroProcessor::CMacroProcessor(int index)
   mNonMacroDeferring = false;
   mShrMemFile = NULL;
   InitializeToolbarVecs();
+  mShowIndexesInToolbar = 0;
   mNumCamMacRows = 1;
   mNumStatusLines = 0;
   for (i = 0; i < NUM_CM_MESSAGE_LINES; i++)
@@ -407,13 +410,7 @@ void CMacroProcessor::OnMacroToolbar(UINT nID)
 void CMacroProcessor::OnSetMacroToolbarLayout(UINT nID)
 {
   int index = nID - ID_EDITTOOLBARLAYOUT_TOOLBAR1;
-  if (mWinApp->mMacroToolbar[index]) {
-    mWinApp->mMacroToolbar[index]->BringWindowToTop();
-  }
-  CMacroToolbarSettingsDlg dlg(NULL, index);
-
-  if (dlg.DoModal() != IDCANCEL)
-    UpdateOpenToolbarMenuItems();
+  SetToolbarLayout(index);
 }
 
 void CMacroProcessor::OnDeleteToolbar(UINT nID)
@@ -450,6 +447,17 @@ void CMacroProcessor::OnDeleteToolbar(UINT nID)
 void CMacroProcessor::OnUpdateDeleteToolbar(CCmdUI *pCmdUI)
 {
   pCmdUI->Enable(mNumToolbars > 1);
+}
+
+void CMacroProcessor::OnShowIndexesInToolbar()
+{
+  mShowIndexesInToolbar = mShowIndexesInToolbar == 0 ? 1 : 0;
+  UpdateAllForNewScripts(false);
+}
+
+void CMacroProcessor::OnUpdateShowIndexesInToolbar(CCmdUI *pCmdUI)
+{
+  pCmdUI->SetCheck(mShowIndexesInToolbar);
 }
 
 void CMacroProcessor::OnScriptSetpanelrows()
@@ -803,6 +811,18 @@ void CMacroProcessor::ToolbarClosing(int index)
     mWinApp->mMacroToolbar[index]->GetWindowPlacement(&mToolPlacement[index]);
     mWinApp->mMacroToolbar[index] = NULL;
   }
+}
+
+// External call to edit the layout of the toolbar at given toolbar index
+void CMacroProcessor::SetToolbarLayout(int index)
+{
+  if (mWinApp->mMacroToolbar[index]) {
+    mWinApp->mMacroToolbar[index]->BringWindowToTop();
+  }
+  CMacroToolbarSettingsDlg dlg(NULL, index);
+
+  if (dlg.DoModal() != IDCANCEL)
+    UpdateOpenToolbarMenuItems();
 }
 
 // Convert the list of toolbar buttons to a string of script indexes and ranges

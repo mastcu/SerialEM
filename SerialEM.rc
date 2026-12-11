@@ -7,8 +7,7 @@
 //
 // Generated from the TEXTINCLUDE 2 resource.
 //
-#include "afxres.h"
-
+#include "afxres.h"
 /////////////////////////////////////////////////////////////////////////////
 #undef APSTUDIO_READONLY_SYMBOLS
 
@@ -631,6 +630,7 @@ BEGIN
             MENUITEM "Toolbar 19",                  ID_DELETETOOLBAR_TOOLBAR19
             MENUITEM "Toolbar 20",                  ID_DELETETOOLBAR_TOOLBAR20
         END
+        MENUITEM "Show Indexes in Toolbar ",    ID_SCRIPT_SHOWINDEXESINTOOLBAR
         MENUITEM SEPARATOR
         MENUITEM "Set Cam Panel Rows",          ID_SCRIPT_SETPANELROWS
         MENUITEM "&Controls...",                ID_MACRO_CONTROLS
@@ -8908,6 +8908,10 @@ BEGIN
                             "Save directory where text files (except settings) are accessed between sessions"
     ID_SCRIPT_NEWTOOLBAR    "Create a new toolbar with a set of script buttons"
     ID_OPENTOOLBAR_TOOLBAR1 "Open the chosen script toolbar"
+END
+
+STRINGTABLE
+BEGIN
     ID_OPENTOOLBAR_TOOLBAR2 "Open the chosen script toolbar"
     ID_OPENTOOLBAR_TOOLBAR3 "Open the chosen script toolbar"
     ID_OPENTOOLBAR_TOOLBAR4 "Open the chosen script toolbar"
@@ -8924,37 +8928,57 @@ BEGIN
     ID_OPENTOOLBAR_TOOLBAR15 "Open the chosen script toolbar"
     ID_OPENTOOLBAR_TOOLBAR16 "Open the chosen script toolbar"
     ID_OPENTOOLBAR_TOOLBAR17 "Open the chosen script toolbar"
+END
+
+STRINGTABLE
+BEGIN
     ID_OPENTOOLBAR_TOOLBAR18 "Open the chosen script toolbar"
     ID_OPENTOOLBAR_TOOLBAR19 "Open the chosen script toolbar"
     ID_OPENTOOLBAR_TOOLBAR20 "Open the chosen script toolbar"
+    ID_EDITTOOLBARLAYOUT_TOOLBAR1 
+                            "Edit name, button size and layout of the chosen script toolbar"
+    ID_EDITTOOLBARLAYOUT_TOOLBAR2 
+                            "Edit name, button size and layout of the chosen script toolbar"
+    ID_EDITTOOLBARLAYOUT_TOOLBAR3 
+                            "Edit name, button size and layout of the chosen script toolbar"
+    ID_EDITTOOLBARLAYOUT_TOOLBAR4 
+                            "Edit name, button size and layout of the chosen script toolbar"
+    ID_EDITTOOLBARLAYOUT_TOOLBAR5 
+                            "Edit name, button size and layout of the chosen script toolbar"
+    ID_EDITTOOLBARLAYOUT_TOOLBAR6 
+                            "Edit name, button size and layout of the chosen script toolbar"
+    ID_EDITTOOLBARLAYOUT_TOOLBAR7 
+                            "Edit name, button size and layout of the chosen script toolbar"
+    ID_EDITTOOLBARLAYOUT_TOOLBAR8 
+                            "Edit name, button size and layout of the chosen script toolbar"
+    ID_EDITTOOLBARLAYOUT_TOOLBAR9 
+                            "Edit name, button size and layout of the chosen script toolbar"
+    ID_EDITTOOLBARLAYOUT_TOOLBAR10 
+                            "Edit name, button size and layout of the chosen script toolbar"
+    ID_EDITTOOLBARLAYOUT_TOOLBAR11 
+                            "Edit name, button size and layout of the chosen script toolbar"
+    ID_EDITTOOLBARLAYOUT_TOOLBAR12 
+                            "Edit name, button size and layout of the chosen script toolbar"
+    ID_EDITTOOLBARLAYOUT_TOOLBAR13 
+                            "Edit name, button size and layout of the chosen script toolbar"
 END
 
 STRINGTABLE
 BEGIN
-    ID_EDITTOOLBARLAYOUT_TOOLBAR1 "Edit name, button size and layout of the chosen script toolbar"
-    ID_EDITTOOLBARLAYOUT_TOOLBAR2 "Edit name, button size and layout of the chosen script toolbar"
-    ID_EDITTOOLBARLAYOUT_TOOLBAR3 "Edit name, button size and layout of the chosen script toolbar"
-    ID_EDITTOOLBARLAYOUT_TOOLBAR4 "Edit name, button size and layout of the chosen script toolbar"
-    ID_EDITTOOLBARLAYOUT_TOOLBAR5 "Edit name, button size and layout of the chosen script toolbar"
-    ID_EDITTOOLBARLAYOUT_TOOLBAR6 "Edit name, button size and layout of the chosen script toolbar"
-    ID_EDITTOOLBARLAYOUT_TOOLBAR7 "Edit name, button size and layout of the chosen script toolbar"
-    ID_EDITTOOLBARLAYOUT_TOOLBAR8 "Edit name, button size and layout of the chosen script toolbar"
-    ID_EDITTOOLBARLAYOUT_TOOLBAR9 "Edit name, button size and layout of the chosen script toolbar"
-    ID_EDITTOOLBARLAYOUT_TOOLBAR10 "Edit name, button size and layout of the chosen script toolbar"
-    ID_EDITTOOLBARLAYOUT_TOOLBAR11 "Edit name, button size and layout of the chosen script toolbar"
-    ID_EDITTOOLBARLAYOUT_TOOLBAR12 "Edit name, button size and layout of the chosen script toolbar"
-    ID_EDITTOOLBARLAYOUT_TOOLBAR13 "Edit name, button size and layout of the chosen script toolbar"
-    ID_EDITTOOLBARLAYOUT_TOOLBAR14 "Edit name, button size and layout of the chosen script toolbar"
-    ID_EDITTOOLBARLAYOUT_TOOLBAR15 "Edit name, button size and layout of the chosen script toolbar"
-    ID_EDITTOOLBARLAYOUT_TOOLBAR16 "Edit name, button size and layout of the chosen script toolbar"
-    ID_EDITTOOLBARLAYOUT_TOOLBAR17 "Edit name, button size and layout of the chosen script toolbar"
-    ID_EDITTOOLBARLAYOUT_TOOLBAR18 "Edit name, button size and layout of the chosen script toolbar"
-    ID_EDITTOOLBARLAYOUT_TOOLBAR19 "Edit name, button size and layout of the chosen script toolbar"
-    ID_EDITTOOLBARLAYOUT_TOOLBAR20 "Edit name, button size and layout of the chosen script toolbar"
-END
-
-STRINGTABLE
-BEGIN
+    ID_EDITTOOLBARLAYOUT_TOOLBAR14 
+                            "Edit name, button size and layout of the chosen script toolbar"
+    ID_EDITTOOLBARLAYOUT_TOOLBAR15 
+                            "Edit name, button size and layout of the chosen script toolbar"
+    ID_EDITTOOLBARLAYOUT_TOOLBAR16 
+                            "Edit name, button size and layout of the chosen script toolbar"
+    ID_EDITTOOLBARLAYOUT_TOOLBAR17 
+                            "Edit name, button size and layout of the chosen script toolbar"
+    ID_EDITTOOLBARLAYOUT_TOOLBAR18 
+                            "Edit name, button size and layout of the chosen script toolbar"
+    ID_EDITTOOLBARLAYOUT_TOOLBAR19 
+                            "Edit name, button size and layout of the chosen script toolbar"
+    ID_EDITTOOLBARLAYOUT_TOOLBAR20 
+                            "Edit name, button size and layout of the chosen script toolbar"
     ID_DELETETOOLBAR_TOOLBAR1 "Delete the chosen script toolbar"
     ID_DELETETOOLBAR_TOOLBAR2 "Delete the chosen script toolbar"
     ID_DELETETOOLBAR_TOOLBAR3 "Delete the chosen script toolbar"
@@ -8963,6 +8987,10 @@ BEGIN
     ID_DELETETOOLBAR_TOOLBAR6 "Delete the chosen script toolbar"
     ID_DELETETOOLBAR_TOOLBAR7 "Delete the chosen script toolbar"
     ID_DELETETOOLBAR_TOOLBAR8 "Delete the chosen script toolbar"
+END
+
+STRINGTABLE
+BEGIN
     ID_DELETETOOLBAR_TOOLBAR9 "Delete the chosen script toolbar"
     ID_DELETETOOLBAR_TOOLBAR10 "Delete the chosen script toolbar"
     ID_DELETETOOLBAR_TOOLBAR11 "Delete the chosen script toolbar"
@@ -8975,6 +9003,8 @@ BEGIN
     ID_DELETETOOLBAR_TOOLBAR18 "Delete the chosen script toolbar"
     ID_DELETETOOLBAR_TOOLBAR19 "Delete the chosen script toolbar"
     ID_DELETETOOLBAR_TOOLBAR20 "Delete the chosen script toolbar"
+    ID_SCRIPT_SHOWINDEXESINTOOLBAR 
+                            "Show the script index number in front of the script name in each toolbar button"
 END
 
 #endif    // English (United States) resources
@@ -9000,8 +9030,7 @@ LANGUAGE 9, 1
 #include "res\SerialEM.rc2"  // non-Microsoft Visual C++ edited resources
 #include "afxres.rc"         // Standard components
 #include "XFolderDialog\XFolderDialog.rc"
-#endif
-
+#endif
 /////////////////////////////////////////////////////////////////////////////
 #endif    // not APSTUDIO_INVOKED
 

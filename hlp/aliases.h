@@ -327,6 +327,7 @@ hid_deletetoolbar_toolbar17     = SerialEM.chm::/html\menu_script.htm#hid_delete
 hid_deletetoolbar_toolbar18     = SerialEM.chm::/html\menu_script.htm#hid_deletetoolbar_toolbar1
 hid_deletetoolbar_toolbar19     = SerialEM.chm::/html\menu_script.htm#hid_deletetoolbar_toolbar1
 hid_deletetoolbar_toolbar20     = SerialEM.chm::/html\menu_script.htm#hid_deletetoolbar_toolbar1
+hid_script_showindexesintoolbar = SerialEM.chm::/html\menu_script.htm#hid_script_showindexesintoolbar
 hid_macro_controls							= SerialEM.chm::/html\menu_script.htm#hid_macro_controls
 hid_macro_verbose								= SerialEM.chm::/html\menu_script.htm#hid_macro_verbose
 hid_macro_readmany							= SerialEM.chm::/html\menu_script.htm#hid_macro_readmany

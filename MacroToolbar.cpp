@@ -96,6 +96,7 @@ BEGIN_MESSAGE_MAP(CMacroToolbar, CBaseDlg)
   ON_NOTIFY_EX_RANGE( TTN_NEEDTEXT, 0, 0xFFFF, OnToolTipNotify )
   ON_NOTIFY_RANGE(NM_LDOWN, ID_MACRO_RUN1, ID_MACRO_RUN60, OnRunButDraw)
   ON_WM_PAINT()
+  ON_WM_NCLBUTTONDOWN()
 END_MESSAGE_MAP()
 
 
@@ -170,6 +171,32 @@ void CMacroToolbar::Update(void)
   }
 }
 
+// Format the name to be displayed in the toolbar for script at specified index
+CString CMacroToolbar::GetScriptDisplayName(int index)
+{
+  std::map<short, std::string> *namesImposed = mMacroProcessor->GetImposedNameMap();
+  std::map<short, std::string>::iterator iter;
+  CString *names = mWinApp->GetMacroNames();
+  CString label = "", str;
+  
+  if (index < 0 || index >= MAX_MACROS)
+    return label;
+
+  label = names[index];
+  if (namesImposed->count(index)) {
+    iter = namesImposed->find(index);
+    label = iter->second.c_str();
+  } else if (names[index].IsEmpty())
+    label.Format("Script %d", index + 1);
+
+  if (mMacroProcessor->GetShowIndexesInToolbar()) {
+    str = label;
+    label.Format("%d: %s", index + 1, str);
+  }
+
+  return label;
+}
+
 void CMacroToolbar::SetOneMacroLabel(int num)
 {
   UINT nID = ID_MACRO_RUN1 + num;
@@ -177,19 +204,11 @@ void CMacroToolbar::SetOneMacroLabel(int num)
   COLORREF *colors = mMacroProcessor->GetFillColors();
   std::vector<COLORREF> *imposedColors = mMacroProcessor->GetImposedFillColors();
   ShortVec *macsImposed = mMacroProcessor->GetImposedSolidMacros();
-  std::map<short, std::string> *namesImposed = mMacroProcessor->GetImposedNameMap();
-  std::map<short, std::string>::iterator iter;
   CString label;
   int ind;
-  CString *names = mWinApp->GetMacroNames();
-  if (namesImposed->count(num)) {
-    iter = namesImposed->find(num);
-    label = iter->second.c_str();
-  } else if (names[num].IsEmpty())
-    label.Format("Script %d", num + 1);
-  else
-    label = names[num];
-  SetDlgItemText(nID, label);
+  label = GetScriptDisplayName(num);
+  if (!label.IsEmpty())
+    SetDlgItemText(nID, label);
   for (ind = 0; ind < (int)macsImposed->size(); ind++) {
     if (num == macsImposed->at(ind)) {
       color = imposedColors->at(ind);
@@ -211,8 +230,8 @@ void CMacroToolbar::ApplyLayout(int num, int butHeight, int butWidth, CString to
 {
   int ind, gutter, width, height, maxExtent = 0, deltaForBut = 6, deltaForWin = 6;
   int pos, toolInd;
+  CString displayName;
   CButton *button;
-  CString *names = mWinApp->GetMacroNames();
   float scaling = mWinApp->TextExtentScalingForDPI();
   
   // Default values
@@ -273,8 +292,10 @@ void CMacroToolbar::ApplyLayout(int num, int butHeight, int butWidth, CString to
       pos = inds->at(ind) - 1;
     else
       pos = ind;
-    if (!names[pos].IsEmpty()) {
-      CSize size = dc.GetTextExtent(names[pos]);
+
+    displayName = GetScriptDisplayName(pos);
+    if (!displayName.IsEmpty()) {
+      CSize size = dc.GetTextExtent(displayName);
       maxExtent = B3DMAX(maxExtent, (int)ceil(scaling * size.cx));
     }
   }
@@ -363,4 +384,13 @@ void CMacroToolbar::OnPaint()
       DrawButtonOutline(dc, &mRunButtons[i], 2, color, -2);
   }
   CBaseDlg::OnPaint();
+}
+
+void CMacroToolbar::OnNcLButtonDown(UINT nHitTest, CPoint point)
+{
+  if (nHitTest == HTCAPTION && (GetAsyncKeyState(VK_CONTROL) / 2 != 0)) {
+    mMacroProcessor->SetToolbarLayout(mToolbarID);
+    return;
+  }
+  CBaseDlg::OnNcLButtonDown(nHitTest, point);
 }
