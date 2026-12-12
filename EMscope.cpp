@@ -736,7 +736,6 @@ int CEMscope::Initialize()
         mDewarVacCapabilities = mUseIllumAreaForC2 ? 3 : 0;
       if (!mPlugFuncs->GetCartridgeInfo)
         mFEIcanGetLoaderNames = 0;
-      mFEIPluginParams.skipIllumInSTEMSwitch = mUseIllumAreaForC2 ? 0 : 1;
  
     } else if (JEOLscope) {
 
