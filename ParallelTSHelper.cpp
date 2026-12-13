@@ -208,15 +208,15 @@ void CParallelTSHelper::StopParallelTSShift(bool error)
   if (mInitialStateSaved) {
     if (mCamera->Acquiring()) {
       mCamera->SetImageShiftToRestore(mBaseISX, mBaseISY);
-      if (mParTSopts->adjustBeamTilt)
+      if (mParTSopts->adjustBeamTilt && mNavHelper->GetSkipAstigAdjustment() >= 0)
         mCamera->SetBeamTiltToRestore(mBaseBeamTiltX, mBaseBeamTiltY);
-      if (mAdjustBeamTilt)
+      if (mAdjustAstig)
         mCamera->SetAstigToRestore(mBaseAstigX, mBaseAstigY);
     } else {
       mScope->SetImageShift(mBaseISX, mBaseISY);
-      if (mParTSopts->adjustBeamTilt)
+      if (mParTSopts->adjustBeamTilt && mNavHelper->GetSkipAstigAdjustment() >= 0)
         mScope->SetBeamTilt(mBaseBeamTiltX, mBaseBeamTiltY);
-      if (mAdjustBeamTilt)
+      if (mAdjustAstig)
         mScope->SetObjectiveStigmator(mBaseAstigX, mBaseAstigY);
     }
     if (mActionAtTarget == PARALLELTS_ACTION_AUTOFOCUS)
@@ -371,9 +371,10 @@ int CParallelTSHelper::ISToNextTarget(int targetID, CString &err)
   mShiftManager->SetISTimeOut(delay);
 
   if (mParTSopts->adjustBeamTilt) {
-    mWinApp->mAutoTuning->BacklashedBeamTilt(mCenterBeamTiltX + delBTX,
-      mCenterBeamTiltY + delBTY, doBacklash);
-    if (mAdjustBeamTilt)
+    if (mNavHelper->GetSkipAstigAdjustment() >= 0)
+      mWinApp->mAutoTuning->BacklashedBeamTilt(mCenterBeamTiltX + delBTX,
+        mCenterBeamTiltY + delBTY, doBacklash);
+    if (mAdjustAstig)
       mWinApp->mAutoTuning->BacklashedStigmator(mCenterAstigX + delAstigX,
         mCenterAstigY + delAstigY, doBacklash);
   }
@@ -862,7 +863,7 @@ int CParallelTSHelper::SaveInitialState(CString &err)
 
   mScope->GetImageShift(mBaseISX, mBaseISY);
 
-  mAdjustBeamTilt = mParTSopts->adjustBeamTilt && comaVsIS->astigMat.xpx != 0. &&
+  mAdjustAstig = mParTSopts->adjustBeamTilt && comaVsIS->astigMat.xpx != 0. &&
     mNavHelper->GetSkipAstigAdjustment() <= 0;
 
   if (mParTSopts->adjustBeamTilt) {
@@ -873,7 +874,7 @@ int CParallelTSHelper::SaveInitialState(CString &err)
     mCenterBeamTiltX = mBaseBeamTiltX;
     mCenterBeamTiltY = mBaseBeamTiltY;
     
-    if (mAdjustBeamTilt) {
+    if (mAdjustAstig) {
       if (!mScope->GetObjectiveStigmator(mBaseAstigX, mBaseAstigY)) {
         err.Format("Failed to get objective stigmator.");
         return 3;
