@@ -12399,11 +12399,11 @@ void CNavigatorDlg::SkipToNextItemInAcquire(CMapDrawItem *item, const char *fail
 // Restoring beam tilt and astig after acquire
 void CNavigatorDlg::RestoreBeamTiltIfSaved()
 {
-  if (mSavedBeamTiltX < EXTRA_VALUE_TEST)
-    return;
-  mWinApp->mAutoTuning->BacklashedBeamTilt(mSavedBeamTiltX, mSavedBeamTiltY,
-    mScope->GetAdjustForISSkipBacklash() <= 0);
-  mSavedBeamTiltX = EXTRA_NO_VALUE;
+  if (mSavedBeamTiltX > EXTRA_VALUE_TEST) {
+    mWinApp->mAutoTuning->BacklashedBeamTilt(mSavedBeamTiltX, mSavedBeamTiltY,
+      mScope->GetAdjustForISSkipBacklash() <= 0);
+    mSavedBeamTiltX = EXTRA_NO_VALUE;
+  }
   if (mSavedAstigX < EXTRA_VALUE_TEST)
     return;
   mWinApp->mAutoTuning->BacklashedStigmator(mSavedAstigX, mSavedAstigY,
