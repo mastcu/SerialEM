@@ -71,7 +71,7 @@ def quotedOrInComment(line, charInd):
    # Count open/close quotes from start of line
    inQuote = False
    for ind in range(charInd):
-      if line[ind] == '"':
+      if line[ind] == '"' and line[max(0, ind - 1)] != '\\':
          inQuote = not inQuote
    return inQuote
 

@@ -38,7 +38,7 @@ private:
   double mCenterISX, mCenterISY;
   double mTiltDuringFit;
   
-  bool mAdjustBeamTilt;
+  bool mAdjustAstig;    // Flag to adjust astigmatism when adjusting beam tilt
   int mMagIndex;  // The mag at which final images will be acquired
   float mPretilt;
   float mXpitch;

@@ -745,7 +745,7 @@ public:
     mBeamTiltYtoRestore = inY; mNeedToRestoreISandBT |= 2;};
   void SetAstigToRestore(double inX, double inY) { mAstigXtoRestore = inX;
     mAstigYtoRestore = inY; mNeedToRestoreISandBT |= 4; };
-  void SetDefocusToRestore(double focus) { mDefocusToRestore;  mNeedToRestoreISandBT |= 8; };
+  void SetDefocusToRestore(double focus) { mDefocusToRestore = focus;  mNeedToRestoreISandBT |= 8; };
   CamPluginFuncs *GetOneCamPlugFuncs(int ind) { return mPlugFuncs[ind]; };
  private:
   void AdjustSizes(int &DMsizeX, int ccdSizeX, int moduloX,
