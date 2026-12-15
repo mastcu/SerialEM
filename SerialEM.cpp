@@ -81,9 +81,9 @@
 #define new DEBUG_NEW
 #endif
 
-#define VERSION_STRING  "SerialEM Version 4.3.0beta"
-#define TAG_STRING      "(Tagged SEM_4-2-30, 12/15/26)"
-#define DEPRECATED_PYTHON  "3.6-64"
+#define VERSION_STRING  "SerialEM Version 4.3.1"
+#define TAG_STRING      "(Tagged SEM_4-3-1, 12/15/26)"
+#define DEPRECATED_PYTHON  "3.9"
 
 // Offsets for static window inside main frame
 #define STATIC_BORDER_TOP      0

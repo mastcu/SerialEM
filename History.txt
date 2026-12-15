@@ -3,11 +3,10 @@ This is a record of changes to SerialEM since it was first publicly released.
 * marks changes or enhancements noticeable to the user, or items of particular
 significance, for the stable release version
 ============================================================================
+12/15/26: SEM_4-3-1 stable
 12/15/26: SEM_4-2-30
 12/15/26: Added an option to display indexes in script toolbar buttons with
 custom names.
-
-12/15/26: Various enhancements to the expanded script toolbar functionality.
 
 12/14/26: CHANGED SCALING FOR X-LENS TILT TO MILLIRADIANS when running through
 UTAPI.  Adjust scripts or set property XLensTiltInMrad to 0.
@@ -16,7 +15,7 @@ UTAPI.  Adjust scripts or set property XLensTiltInMrad to 0.
 
 12/11/26: Fixed Script - Load Many menu item, broken 8/26/25.
 
-12/11/26: Added the ability to create multiple script toolbars, with added
+* 12/11/26: Added the ability to create multiple script toolbars, with added
 customizability over script button layout and size 
 
 12/10/26: Added ability to run a script in place of taking Record or Montage
@@ -56,14 +55,14 @@ it will be set when setting the map acquire state.
 12/3/26: Fixed some bugs in Parallel Tilt Series Dialog, including ignoring
 the option to run the backlash routine for Preview maps.
 
-12/3/26: Started keeping track of a default or current directory for various
+* 12/3/26: Started keeping track of a default or current directory for various
 text files; see help for Settings - Misc & Specialized Options - Save Default
 Directory for Text Files.
 
 12/3/26: Fixed spot size calibrations missing from ListAllCalibrations by
 calling the listing function for all beam and spot calibrations.
 
-12/3/26: The To Marker button is colored orange when "Move stage for big mouse
+* 12/3/26: The To Marker button is colored orange when "Move stage for big mouse
 shifts" is checked and enabled.
 
 12/1/26: Added Acquire at Items dialog to the list of dialogs that can be
@@ -85,7 +84,7 @@ display and for realign to item (In 4.2).
 the OpenDialog script command, and updated the help for that script command
 which was missing Autocontouring and Hole Combiner. 
 
-11/19/26: Enabled defining and editing the focus position on Search images.
+* 11/19/26: Enabled defining and editing the focus position on Search images.
 
 11/18/26: Removed property VibrationManagerErrorsOK (it was already allowing
 one error message) and made it allow error with second failure message.
@@ -767,10 +766,10 @@ aperture for LM map, broken 12/31/25.
 1/20/26: Fixed setting aperture size on JEOL when there are ApertureSizes
 properties, broken 12/2/25 (In 4.2).
 
-* 1/19/25: Added optional line to Scope Status panel to show the condenser and
+* 1/19/26: Added optional line to Scope Status panel to show the condenser and
 objective apertures, enabled by property ShowApertureStatus.
 
-1/19/25: Added script command to find the nearest Navigator item with a
+1/19/26: Added script command to find the nearest Navigator item with a
 given label or note.
 
 * 1/16/26: In the routine to refine grid map alignment, accessed from multigrid
@@ -894,6 +893,9 @@ scopes with extra apertures.
 11/20.
 
 12/3/25: SEM_4-2-13
+* 12/3/25: Added support for virtual and physical STEM detectors and for 4-D
+STEM acquisition for DECTRIS and DE cameras.
+
 12/3/25: Fixed setting of frame-saving subdirectory when SerialEM is not
 running on DE server computer (In 4.2).
 
