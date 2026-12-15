@@ -3,6 +3,11 @@ This is a record of changes to SerialEM since it was first publicly released.
 * marks changes or enhancements noticeable to the user, or items of particular
 significance, for the stable release version
 ============================================================================
+12/15/26: Added an option to display indexes in script toolbar buttons with
+custom names.
+
+12/15/26: Various enhancements to the expanded script toolbar functionality.
+
 12/11/26: Fixed STEM switching from SerialEM through UTAPI on non-Titan scope.
 
 12/11/26: Fixed Script - Load Many menu item, broken 8/26/25.
