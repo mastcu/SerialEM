@@ -8,6 +8,9 @@ custom names.
 
 12/15/26: Various enhancements to the expanded script toolbar functionality.
 
+12/14/26: CHANGED SCALING FOR X-LENS TILT TO MILLIRADIANS when running through
+UTAPI.  Adjust scripts or set property XLensTiltInMrad to 0.
+
 12/11/26: Fixed STEM switching from SerialEM through UTAPI on non-Titan scope.
 
 12/11/26: Fixed Script - Load Many menu item, broken 8/26/25.

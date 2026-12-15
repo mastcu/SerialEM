@@ -587,8 +587,10 @@ CEMscope::CEMscope()
   mConsolidateLDNorms = false;
   mMaxUtapiService = UTAPI_SUPPORT_END - 1;
   mScanFOVscaling = 1.;
+  mXLensTiltInMrad = 1;
   mFEIPluginParams.disconnectThreshPtr = &mUtapiDisconnectThres;
   mFEIPluginParams.scanFOVscalingPtr = &mScanFOVscaling;
+  mFEIPluginParams.XLensTiltInMradPtr = &mXLensTiltInMrad;
   mAdvancedScriptVersion = 0;
   mPluginVersion = 0;
   mPlugFuncs = NULL;

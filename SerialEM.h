@@ -458,6 +458,7 @@ struct LensRelaxData {
 struct FEIPluginParams {
   int *disconnectThreshPtr;    // Pointers allow these properties to be scriptable
   float *scanFOVscalingPtr;
+  int *XLensTiltInMradPtr;
   int lastMember;     // Address of last member prevents newer plugin from overrunning
 };
 

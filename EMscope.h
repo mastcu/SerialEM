@@ -633,6 +633,7 @@ public:
   GetSetMember(int, JeolUpdateTaskSkips);
   GetSetMember(int, PostProbeBeamDelay);
   GetSetMember(float, ScanFOVscaling);
+  GetSetMember(int, XLensTiltInMrad);
   void SetFakeTiltOffset(float offset);
   float GetFakeTiltOffset();
   static int GetScopeCallFromPlugin() {return mScopeCallFromPlugin ; };
@@ -1086,6 +1087,7 @@ private:
   bool mConsolidateLDNorms;    // Skip normalizing and do all lens norm at end of LD
   int mMaxUtapiService;        // Maximum UTAPI service # in plugin from array of names
   float mScanFOVscaling;       // Scaling for mag computation from scan FOV in UTAPI
+  int mXLensTiltInMrad;        // Scale to mrad if non-zero
   FEIPluginParams mFEIPluginParams;  // Params to pass to plugin to avoid callbacks
   int mAdvancedScriptVersion;  // My internal version number for advanced scripting
   int mPluginVersion;          // Version of plugin or server

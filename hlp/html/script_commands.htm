@@ -4139,7 +4139,10 @@
         <TR>
           <TD class="scriptcommand">ReportXLensDeflector #D</TD>
           <TD>Reports the X and Y values of a deflector associated with the X lens, where <b>#D</b>
-            should be 1 for shift, 2 for tilt, 3 for stigmators.</TD>
+            should be 1 for shift, 2 for tilt, 3 for stigmators.&nbsp; As of SerialEM 4.3.1, tilt
+             is in milliradians when connecting through UTAPI, unless the property XLensTiltInMrad is
+            set to 0.
+          </TD>
         </TR>
         <TR>
           <TD class="scriptcommand">SetXLensDeflector #D #X #Y</TD>
