@@ -80,8 +80,8 @@
 static char THIS_FILE[] = __FILE__;
 #endif
 
-#define VERSION_STRING  "SerialEM Version 4.2.29"
-#define TAG_STRING      "(Tagged SEM_4-2-29, 10/14/26)"
+#define VERSION_STRING  "SerialEM Version 4.2.30"
+#define TAG_STRING      "(Tagged SEM_4-2-30, 12/15/26)"
 #define DEPRECATED_PYTHON  "3.6-64"
 
 // Offsets for static window inside main frame
