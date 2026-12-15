@@ -2775,6 +2775,8 @@
 #define IDC_EDIT_SETMACROTOOL_BUTHEIGHT 3805
 #define IDC_STATIC_SETMACROTOOL_BUTWIDTH 3806
 #define IDC_BUT_SETMACROTOOL_APPLY      3807
+#define IDC_CHECK_SHOWTOOLBARINDEXES    3808
+#define IDC_STATIC_SETMACROTOOL_MINBUT 3809
 #define ID_NEW_IMAGE                    32771
 #define IDM_FILE_SAVEOTHER              32772
 #define IDM_FILE_READ                   32773
@@ -3504,7 +3506,7 @@
 #define _APS_3D_CONTROLS                     1
 #define _APS_NEXT_RESOURCE_VALUE        305
 #define _APS_NEXT_COMMAND_VALUE         33725
-#define _APS_NEXT_CONTROL_VALUE         3808
+#define _APS_NEXT_CONTROL_VALUE         3810
 #define _APS_NEXT_SYMED_VALUE           104
 #endif
 #endif

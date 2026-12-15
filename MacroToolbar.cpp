@@ -19,6 +19,7 @@ CMacroToolbar::CMacroToolbar(CWnd* pParent /*=NULL*/, int toolID)
   mNonModal = true; 
   mMacroProcessor = mWinApp->mMacroProcessor;
   mToolbarID = toolID;
+  mMinButWidth = 0;
 }
 
 CMacroToolbar::~CMacroToolbar()
@@ -115,6 +116,7 @@ BOOL CMacroToolbar::OnInitDialog()
   button->GetWindowRect(&butrect);
   mButWidthOrig = butrect.Width();
   mButHeightOrig = butrect.Height();
+  mMinButWidth = B3DNINT(0.8 * mButWidthOrig);
   mLeftPos = butrect.left - winrect.left - ixOffset;
   mTopPos = (butrect.top - winrect.top) - (winrect.Height() - clientRect.Height()) +
     ixOffset;
@@ -182,18 +184,22 @@ CString CMacroToolbar::GetScriptDisplayName(int index)
   if (index < 0 || index >= MAX_MACROS)
     return label;
 
-  label = names[index];
-  if (namesImposed->count(index)) {
-    iter = namesImposed->find(index);
-    label = iter->second.c_str();
-  } else if (names[index].IsEmpty())
-    label.Format("Script %d", index + 1);
+  label.Format("Script %d", index + 1);
 
-  if (mMacroProcessor->GetShowIndexesInToolbar()) {
-    str = label;
-    label.Format("%d: %s", index + 1, str);
-  }
+  if (namesImposed->count(index) || !names[index].IsEmpty()) {
+    if (namesImposed->count(index)) {
+      iter = namesImposed->find(index);
+      label = iter->second.c_str();
+    } else if (!names[index].IsEmpty())
+      label = names[index];
 
+    //Insert index in front of custom script name if that option is set
+    if (mMacroProcessor->GetShowIndexesInToolbar()) {
+      str = label;
+      label.Format("%d: %s", index + 1, str);
+    }
+  } 
+  
   return label;
 }
 
@@ -252,16 +258,8 @@ void CMacroToolbar::ApplyLayout(int num, int butHeight, int butWidth, CString to
   
   if (!butHeight)
     butHeight = mButHeightOrig;
-  if (butHeight < B3DNINT(0.8 * mButHeightOrig)) {
-    butHeight = B3DNINT(0.8 * mButHeightOrig);
-    mMacroProcessor->SetToolButHeight(mToolbarID, butHeight);
-  }
-  if (!butWidth)
-    butWidth = mButWidthOrig;
-  if (butWidth < B3DNINT(0.8 * mButWidthOrig)) {
-    butWidth = B3DNINT(0.8 * mButWidthOrig);
-    mMacroProcessor->SetToolButWidth(mToolbarID, butWidth);
-  }
+  butHeight = B3DMAX(butHeight, GetMinButHeight());
+  
   B3DCLAMP(num, MIN_TOOLBAR_MACROS, MAX_MACROS);
 
   //Use the button map if provided, otherwise construct default list of buttons
@@ -300,6 +298,10 @@ void CMacroToolbar::ApplyLayout(int num, int butHeight, int butWidth, CString to
     }
   }
   deltaForBut = mWinApp->ScaleValueForDPI(deltaForBut);
+  mMinButWidth = maxExtent + deltaForBut;
+  if (!butWidth)
+    butWidth = mButWidthOrig;
+  butWidth = B3DMAX(mMinButWidth, butWidth);
 
   // account for increased button width by adjusting window width by the same amount
   width = mWinWidthOrig + butWidth - mButWidthOrig;
@@ -309,7 +311,6 @@ void CMacroToolbar::ApplyLayout(int num, int butHeight, int butWidth, CString to
   SetWindowPos(NULL, 0, 0, width, height, SWP_NOMOVE | SWP_NOZORDER | SWP_NOACTIVATE);
 
   // Resize buttons: need to do them all to get ones past the end out of the way
-  width = B3DMAX(maxExtent + deltaForBut, butWidth);
   pos = 0;
   for (ind = 0; ind < MAX_MACROS; ind++) {
 
@@ -326,7 +327,7 @@ void CMacroToolbar::ApplyLayout(int num, int butHeight, int butWidth, CString to
 
     button = (CButton *)GetDlgItem(ID_MACRO_RUN1 + ind);
     button->SetWindowPos(NULL, mLeftPos, mTopPos + toolInd * (butHeight + gutter),
-      width, butHeight, SWP_NOZORDER | SWP_NOACTIVATE);
+      butWidth, butHeight, SWP_NOZORDER | SWP_NOACTIVATE);
   }
   Invalidate();
 }

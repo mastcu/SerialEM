@@ -948,10 +948,17 @@ void CMacroProcessor::UpdateOpenToolbarMenuItems()
   }
 
   CString name;
+  CString defName = "Scripts";
 
   // Recreate menu items for existing toolbars
   for (int ind = 0; ind < mNumToolbars; ind++) {
-    name.Format("%d: %s", ind + 1, mToolName[ind]);
+    if (ind > 0)
+      defName.Format("Scripts %d", ind + 1);
+
+    name = mToolName[ind];
+    if (name != defName)
+      name.Format("%d: %s", ind + 1, mToolName[ind]);
+      
     openMenu->AppendMenu(MF_STRING, ID_OPENTOOLBAR_TOOLBAR1 + ind, (LPCTSTR)name);
     editMenu->AppendMenu(MF_STRING, ID_EDITTOOLBARLAYOUT_TOOLBAR1 + ind, (LPCTSTR)name);
     delMenu->AppendMenu(MF_STRING, ID_DELETETOOLBAR_TOOLBAR1 + ind, (LPCTSTR)name);

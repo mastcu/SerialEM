@@ -23,6 +23,7 @@ CMacroToolbarSettingsDlg::CMacroToolbarSettingsDlg(CWnd* pParent /*=nullptr*/, i
   , m_iButHeight(0)
   , m_strListScripts(_T(""))
   , m_iButWidth(0)
+  , m_bShowToolbarIndexes(FALSE)
 {
   mMacroProcessor = mWinApp->mMacroProcessor;
   mToolbarID = toolID;
@@ -44,6 +45,7 @@ void CMacroToolbarSettingsDlg::DoDataExchange(CDataExchange* pDX)
   DDX_Text(pDX, IDC_EDIT_SETMACROTOOL_BUTWIDTH, m_iButWidth);
   DDX_MM_INT(pDX, IDC_EDIT_SETMACROTOOL_BUTWIDTH, m_iButWidth, 0, 1000,
     "Width of script toolbar buttons");
+  DDX_Check(pDX, IDC_CHECK_SHOWTOOLBARINDEXES, m_bShowToolbarIndexes);
 }
 
 
@@ -53,14 +55,16 @@ BEGIN_MESSAGE_MAP(CMacroToolbarSettingsDlg, CBaseDlg)
   ON_EN_KILLFOCUS(IDC_EDIT_SETMACROTOOL_LIST, OnEnKillfocusScriptList)
   ON_EN_KILLFOCUS(IDC_EDIT_SETMACROTOOL_BUTWIDTH, OnEnKillfocusButWidth)
   ON_BN_CLICKED(IDC_BUT_SETMACROTOOL_APPLY, OnButApply)
+  ON_BN_CLICKED(IDC_CHECK_SHOWTOOLBARINDEXES, OnCheckShowToolbarIndexes)
 END_MESSAGE_MAP()
 
 BOOL CMacroToolbarSettingsDlg::OnInitDialog()
 {
   CBaseDlg::OnInitDialog();
-
   CString name;
   CWnd *wnd = GetDlgItem(IDC_BUT_SETMACROTOOL_APPLY);
+
+  m_bShowToolbarIndexes = mMacroProcessor->GetShowIndexesInToolbar();
   if (mToolbarID >= mMacroProcessor->GetNumToolbars()) {
     if (wnd)
       wnd->EnableWindow(false);
@@ -76,6 +80,7 @@ BOOL CMacroToolbarSettingsDlg::OnInitDialog()
       wnd->EnableWindow(mToolbarID < (int)mWinApp->mMacroToolbar.size() &&
         mWinApp->mMacroToolbar[mToolbarID] != NULL);
     }
+    UpdateMinButSizeText();
     m_iButHeight = mMacroProcessor->GetToolButHeight(mToolbarID);
     m_iButWidth = mMacroProcessor->GetToolButWidth(mToolbarID);
     m_strName = mMacroProcessor->GetToolName(mToolbarID);
@@ -108,6 +113,24 @@ BOOL CMacroToolbarSettingsDlg::PreTranslateMessage(MSG *pMsg)
   return CDialog::PreTranslateMessage(pMsg);
 }
 
+// Update the text displaying the minimum button height and width
+void CMacroToolbarSettingsDlg::UpdateMinButSizeText()
+{
+  CString str;
+  CWnd *wnd;
+  if (mToolbarID < (int)mWinApp->mMacroToolbar.size() &&
+    mWinApp->mMacroToolbar[mToolbarID]) {
+    str.Format("Minimum button height = %d, width = %d",
+      mWinApp->mMacroToolbar[mToolbarID]->GetMinButHeight(),
+      mWinApp->mMacroToolbar[mToolbarID]->GetMinButWidth());
+    SetDlgItemText(IDC_STATIC_SETMACROTOOL_MINBUT, str);
+  } else {
+    wnd = GetDlgItem(IDC_STATIC_SETMACROTOOL_MINBUT);
+    if (wnd)
+      wnd->ShowWindow(SW_HIDE);
+  }
+}
+
 //Apply dialog entries to toolbar, check that the list entered into edit box can be parsed
 int CMacroToolbarSettingsDlg::UpdateSettings()
 {
@@ -134,11 +157,7 @@ int CMacroToolbarSettingsDlg::UpdateSettings()
   if (mToolbarID < (int)mWinApp->mMacroToolbar.size() && 
     mWinApp->mMacroToolbar[mToolbarID]) {
     mWinApp->mMacroToolbar[mToolbarID]->ApplyLayout();
-
-    // Update height and width in case a value below the minimum was entered and changed
-    m_iButHeight = mMacroProcessor->GetToolButHeight(mToolbarID);
-    m_iButWidth = mMacroProcessor->GetToolButWidth(mToolbarID);
-    UpdateData(false);
+    UpdateMinButSizeText();
   }
 
   return err;
@@ -176,5 +195,14 @@ void CMacroToolbarSettingsDlg::OnButApply()
 {
   UpdateData(true);
   UpdateSettings();
+  mWinApp->RestoreViewFocus();
+}
+
+void CMacroToolbarSettingsDlg::OnCheckShowToolbarIndexes()
+{
+  UpdateData(true);
+  mMacroProcessor->SetShowIndexesInToolbar(m_bShowToolbarIndexes);
+  mMacroProcessor->UpdateAllForNewScripts(false);
+  UpdateMinButSizeText();
   mWinApp->RestoreViewFocus();
 }

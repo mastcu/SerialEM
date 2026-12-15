@@ -31,6 +31,7 @@ private:
 	int UpdateSettings();
   CMacCmd *mMacroProcessor;
 	int mToolbarID;
+	void UpdateMinButSizeText();
 
 public:
 	CString m_strName;												// The name of the toolbar
@@ -43,4 +44,6 @@ public:
   int m_iButWidth;
 	afx_msg void OnEnKillfocusButWidth();
 	afx_msg void OnButApply();
+	BOOL m_bShowToolbarIndexes;
+	afx_msg void OnCheckShowToolbarIndexes();
 };

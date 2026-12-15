@@ -31,6 +31,7 @@ protected:
 private:
   int mWinWidthOrig, mButWidthOrig;
   int mButHeightOrig;
+  int mMinButWidth;
   int mGutterHeight;
   int mLeftPos, mTopPos;
   int mBaseWinHeight;
@@ -39,6 +40,8 @@ private:
 
 public:
   GetSetMember(int, ToolbarID);
+  int GetMinButHeight(void) { return B3DNINT(0.8 * mButHeightOrig); };
+  GetMember(int, MinButWidth);
   void UpdateSettings(void);
   void Update(void);
   CString GetScriptDisplayName(int index);
