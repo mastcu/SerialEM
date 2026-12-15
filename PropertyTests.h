@@ -179,6 +179,7 @@ INT_PROP_TEST("JeolUpdateTaskSkips", scope->, JeolUpdateTaskSkips)
 FLOAT_PROP_TEST("FakeTiltOffset", scope->, FakeTiltOffset)
 INT_PROP_TEST("FEINoLiveAddedBinning", camera->, FEINoLiveAddedBinning)
 FLOAT_PROP_TEST("UtapiSTEMMagScaling", scope->, ScanFOVscaling)
+INT_PROP_TEST("XLensTiltInMrad", scope->, XLensTiltInMrad)
 
 #endif
 #ifdef PROP_TEST_SECT2
