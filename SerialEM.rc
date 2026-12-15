@@ -4897,7 +4897,7 @@ BEGIN
     CONTROL         "Show script indexes for all toolbars",IDC_CHECK_SHOWTOOLBARINDEXES,
                     "Button",BS_AUTOCHECKBOX | WS_TABSTOP,7,7,124,10
     CONTROL         "",IDC_STATIC,"Static",SS_BLACKFRAME | SS_SUNKEN,7,20,124,1
-    LTEXT           "Minimum button height = XXX, width = XXX",IDC_STATIC_SETMACROTOOL_MINBUT,7,71,124,8
+    LTEXT           "",IDC_STATIC_SETMACROTOOL_MINBUT,7,71,124,8
 END
 
 

@@ -80,12 +80,12 @@ BOOL CMacroToolbarSettingsDlg::OnInitDialog()
       wnd->EnableWindow(mToolbarID < (int)mWinApp->mMacroToolbar.size() &&
         mWinApp->mMacroToolbar[mToolbarID] != NULL);
     }
-    UpdateMinButSizeText();
     m_iButHeight = mMacroProcessor->GetToolButHeight(mToolbarID);
     m_iButWidth = mMacroProcessor->GetToolButWidth(mToolbarID);
     m_strName = mMacroProcessor->GetToolName(mToolbarID);
     mMacroProcessor->ToolButtonListToString(mToolbarID, m_strListScripts);
   }
+  UpdateMinButSizeText();
   UpdateData(false);
   SetDefID(45678);    // Disable OK from being default button for non-modal
   return TRUE;
