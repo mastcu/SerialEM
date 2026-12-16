@@ -195,6 +195,8 @@ CNavigatorDlg::CNavigatorDlg(CWnd* pParent /*=NULL*/)
   mFocusCycleCounter = -1;
   mSavedBeamTiltX = EXTRA_NO_VALUE;
   mSavedAstigX = EXTRA_NO_VALUE;
+  mSavedXtiltX = EXTRA_NO_VALUE;
+  mSavedAbsFocus = -999.;
   mNavAcquireDlg = NULL;
   mRunScriptAfterNextAcq = -1;
   mFRangeIndex = -1;
@@ -11113,7 +11115,8 @@ void CNavigatorDlg::AcquireNextTask(int param)
   CString report, str;
   bool skippingGroup;
   float hours, target, oldTarget, useBidir, sign;
-  double ISX, ISY, ticks;
+  double ISX, ISY, ticks, delBTX,
+    delBTY, delAstigX, delAstigY, delXtiltX, delXtiltY, startFocus, delFocus;
   BOOL runIt, vppNearestSave;
   CameraParameters *camParams = mWinApp->GetActiveCamParam();
   CMapDrawItem *item, *nextItem, *mapItem, *vecMap, *drawnMap;
@@ -11943,8 +11946,13 @@ void CNavigatorDlg::AcquireNextTask(int param)
     SEMTrace('n', "Doing %s", stepNames[mAcqSteps[mAcqStepIndex]]);
     if (mAcqParm->adjustBTforIS && comaVsIS->magInd > 0) {
       mScope->GetImageShift(ISX, ISY);
-      mWinApp->mMacroProcessor->AdjustBeamTiltAndAstig(ISX, ISY, mSavedBeamTiltX,
-        mSavedBeamTiltY, mSavedAstigX, mSavedAstigY);
+      stopErr = mWinApp->mParticleTasks->AdjustForImageShift(NULL, ISX, ISY, 
+        mScope->FastMagIndex(), ISADJ_GET_STARTS | ISADJ_DO_ADJUST, mSavedBeamTiltX,
+        mSavedBeamTiltY, delBTX,
+        delBTY, mSavedAstigX, mSavedAstigY, delAstigX, delAstigY, mSavedXtiltX, 
+        mSavedXtiltY, delXtiltX, delXtiltY, mSavedAbsFocus, startFocus, delFocus);
+      if (stopErr)
+        break;
     }
     if (mWinApp->Montaging() &&
       !(mSkippingSave && mAcqParm->acquireType == ACQUIRE_IMAGE_ONLY)) {
@@ -12399,16 +12407,9 @@ void CNavigatorDlg::SkipToNextItemInAcquire(CMapDrawItem *item, const char *fail
 // Restoring beam tilt and astig after acquire
 void CNavigatorDlg::RestoreBeamTiltIfSaved()
 {
-  if (mSavedBeamTiltX > EXTRA_VALUE_TEST) {
-    mWinApp->mAutoTuning->BacklashedBeamTilt(mSavedBeamTiltX, mSavedBeamTiltY,
-      mScope->GetAdjustForISSkipBacklash() <= 0);
-    mSavedBeamTiltX = EXTRA_NO_VALUE;
-  }
-  if (mSavedAstigX < EXTRA_VALUE_TEST)
-    return;
-  mWinApp->mAutoTuning->BacklashedStigmator(mSavedAstigX, mSavedAstigY,
+  mWinApp->mParticleTasks->RestoreImageShiftAdjustments(mSavedBeamTiltX, mSavedBeamTiltY,
+    mSavedAstigX, mSavedAstigY, mSavedXtiltX, mSavedXtiltY, mSavedAbsFocus, 
     mScope->GetAdjustForISSkipBacklash() <= 0);
-  mSavedAstigX = EXTRA_NO_VALUE;
 }
 
 // Count items before file opening, # of files to open and type, and whether there are

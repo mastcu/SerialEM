@@ -114,7 +114,7 @@ void CParticleTasks::Initialize(void)
   mZBGCalBeamTiltToUse = mFocusManager->GetBeamTilt();
 }
 
-#define RESTORE_MSP_RETURN(a) mMSParams = mNavHelper->GetMultiShotParams(); return (a);
+#define RESTORE_MSP_RETURN(a) {mMSParams = mNavHelper->GetMultiShotParams(); return (a);}
 
 /*
  * External call to start the operation with all the parameters
@@ -126,13 +126,13 @@ int CParticleTasks::StartMultiShot(int numPeripheral, int doCenter, float spokeR
   int earlyRetFrames, BOOL adjustBT, int inHoleOrMulti)
 {
   float pixel, xTiltFac, yTiltFac;
-  int nextShot, nextHole, testRun, ind, useXholes, useYholes;
+  int nextShot, nextHole, testRun, ind, useXholes, useYholes, flags;
   int numXholes = 0, numYholes = 0;
-  double delISX, delISY, transISX, transISY, delBTX, delBTY, angle;
+  double delISX, delISY, delBTX, delBTY, angle;
+  double delAstigX, delAstigY, delXtiltX, delXtiltY, baseFocus, delFocus;
   CString str, str2;
   CMapDrawItem *item = NULL;
   CameraParameters *camParam = mWinApp->GetActiveCamParam();
-  ComaVsISCalib *comaVsIS = mWinApp->mAutoTuning->GetBestComaVsISCal();
   MontParam *montP = mWinApp->GetMontParam();
   bool multiInHole = (inHoleOrMulti & MULTI_IN_HOLE) != 0;
   bool multiHoles = (inHoleOrMulti & MULTI_HOLES) != 0;
@@ -149,7 +149,8 @@ int CParticleTasks::StartMultiShot(int numPeripheral, int doCenter, float spokeR
   mMSIfEarlyReturn = ifEarlyReturn;
   mMSEarlyRetFrames = earlyRetFrames;
   mMSsaveToMontage = numPeripheral == -1;
-  mMSAdjustBeamTilt = adjustBT && comaVsIS->magInd > 0;
+  mMSComaVsIS = mWinApp->mAutoTuning->GetBestComaVsISCal();
+  mMSAdjustBeamTilt = adjustBT && mMSComaVsIS->magInd > 0;
   mRecConSet = mWinApp->GetConSets() + RECORD_CONSET;
   mSavedAlignFlag = mRecConSet->alignFrames;
   mMSPosIndex.clear();
@@ -231,7 +232,7 @@ int CParticleTasks::StartMultiShot(int numPeripheral, int doCenter, float spokeR
   }
   if (testComa) {
     testRun =  MULTI_TEST_COMA;
-    if (comaVsIS->magInd <= 0 && adjustBT) {
+    if (mMSComaVsIS->magInd <= 0 && adjustBT) {
       SEMMessageBox("You cannot test multishot coma correction with\r\n""adjustment for"
         " image shift: there is no calibration of coma versus image shift");
       RESTORE_MSP_RETURN(1);
@@ -240,7 +241,7 @@ int CParticleTasks::StartMultiShot(int numPeripheral, int doCenter, float spokeR
     mMSDoCenter = -1;
   }
   mMSSkipAstigBT = mNavHelper->GetSkipAstigAdjustment();
-  mMSAdjustAstig = mMSAdjustBeamTilt && comaVsIS->astigMat.xpx != 0. &&
+  mMSAdjustAstig = mMSAdjustBeamTilt && mMSComaVsIS->astigMat.xpx != 0. &&
     mMSSkipAstigBT <= 0;
 
   mMSDoStartMacro = false;
@@ -380,11 +381,6 @@ int CParticleTasks::StartMultiShot(int numPeripheral, int doCenter, float spokeR
       mFocusManager->AdjustedDefocusZFactor(0);
   }
 
-  // Need a base focus in these cases: compensateTilt, mMSForParallelTS, customHoleFocus
-  // But here, reproduce the test applied when it is used or reset
-  if (mMSDefocusTanFac || mMSDefocusIndex >= 0)
-    mMSBaseDefocus = mScope->GetDefocus();
-
   mMSHoleIndex = 0;
   mMSHoleISX.clear();
   mMSHoleISY.clear();
@@ -456,54 +452,48 @@ int CParticleTasks::StartMultiShot(int numPeripheral, int doCenter, float spokeR
     mWinApp->AppendToLog(str);
   }
 
-  // Get the starting image shift and beam tilt, save BT as value to restore and value to
+  // Get the starting image shift and relevant values to restore and to
   // increment from when compensating
   mScope->GetImageShift(mBaseISX, mBaseISY);
+  delFocus = 0;
+  mBaseBeamTiltX = mBaseAstigX = mBaseXtiltX = EXTRA_NO_VALUE;
+  mBaseAbsFocus = -999.;
   if (mMSAdjustBeamTilt) {
-    mScope->GetBeamTilt(mBaseBeamTiltX, mBaseBeamTiltY);
-    mCenterBeamTiltX = mBaseBeamTiltX;
-    mCenterBeamTiltY = mBaseBeamTiltY;
-    if (mMSAdjustAstig) {
-      mScope->GetObjectiveStigmator(mBaseAstigX, mBaseAstigY);
-      mCenterAstigX = mBaseAstigX;
-      mCenterAstigY = mBaseAstigY;
-    }
-
-    // If script hasn't already compensated for IS, get the IS to compensate and, compute
-    // the beam tilt to apply, and set it as base for compensating position IS's
+    flags = ISADJ_GET_STARTS;
+    delISX = delISY = 0.;
+    
+    // If script hasn't already compensated for IS, get the IS to compensate and, then
+    // apply all adjustments, and set them as base for compensating position IS's
     if (!(mWinApp->mMacroProcessor->DoingMacro() &&
       mWinApp->mMacroProcessor->GetCompensatedBTforIS())) {
+      flags |= ISADJ_DO_ADJUST;
       mScope->GetLDCenteredShift(delISX, delISY);
-      mShiftManager->TransferGeneralIS(mMagIndex, delISX, delISY, comaVsIS->magInd,
-        transISX, transISY);
-      if (mMSSkipAstigBT >= 0) {
-        delBTX = comaVsIS->matrix.xpx * transISX + comaVsIS->matrix.xpy * transISY;
-        delBTY = comaVsIS->matrix.ypx * transISX + comaVsIS->matrix.ypy * transISY;
-      } else {
-        delBTX = delBTY = 0.;
-      }
-      mCenterBeamTiltX = mBaseBeamTiltX + delBTX;
-      mCenterBeamTiltY = mBaseBeamTiltY + delBTY;
-      if (mMSSkipAstigBT >= 0)
-        mWinApp->mAutoTuning->BacklashedBeamTilt(mCenterBeamTiltX, mCenterBeamTiltY,
-          mScope->GetAdjustForISSkipBacklash() <= 0);
-      str.Format("For starting IS  %.3f %.3f  setting BT  %.3f  %.3f",
-        delISX, delISY, delBTX, delBTY);
-      if (mMSAdjustAstig) {
-        delBTX = comaVsIS->astigMat.xpx * transISX + comaVsIS->astigMat.xpy * transISY;
-        delBTY = comaVsIS->astigMat.ypx * transISX + comaVsIS->astigMat.ypy * transISY;
-        mCenterAstigX = mBaseAstigX + delBTX;
-        mCenterAstigY = mBaseAstigY + delBTY;
-        mWinApp->mAutoTuning->BacklashedStigmator(mCenterAstigX, mCenterAstigY,
-          mScope->GetAdjustForISSkipBacklash() <= 0);
-        str2.Format("  setting stig  %.3f  %.3f", delBTX, delBTY);
-        str += str2;
-      }
+    }
+    if (AdjustForImageShift(mMSComaVsIS, delISX, delISY, mMagIndex, flags, mBaseBeamTiltX,
+      mBaseBeamTiltY, delBTX, delBTY, mBaseAstigX, mBaseAstigY, delAstigX, delAstigY,
+      mBaseXtiltX, mBaseXtiltY, delXtiltX, delXtiltY, mBaseAbsFocus, baseFocus, delFocus))
+      RESTORE_MSP_RETURN(1);
+    mCenterBeamTiltX = mBaseBeamTiltX + delBTX;
+    mCenterBeamTiltY = mBaseBeamTiltY + delBTY;
+    mCenterAstigX = mBaseAstigX + delAstigX;
+    mCenterAstigY = mBaseAstigY + delAstigY;
+    mCenterXtiltX = mBaseXtiltX + delXtiltX;
+    mCenterXtiltY = mBaseXtiltY + delXtiltY;
+    if (delFocus)
+      mMSBaseDefocus = baseFocus + delFocus;
 
-      if (GetDebugOutput('I'))
-        mWinApp->AppendToLog(str);
+    if (GetDebugOutput('I') && (flags & ISADJ_DO_ADJUST)) {
+      str.Format("For starting IS  %.3f %.3f  setting", delISX, delISY);
+      OutputDebugWithDeltas(str, delBTX, delBTY, delAstigX, delAstigY, delXtiltX, 
+        delXtiltY, delFocus);
     }
   }
+
+  // If no base defocus set from that,
+  // Need a base defocus in these cases: compensateTilt, mMSForParallelTS, customHoleFocus
+  // But here, reproduce the test applied when it is used or reset
+  if ((mMSDefocusTanFac || mMSDefocusIndex >= 0) && !delFocus)
+    mMSBaseDefocus = mScope->GetDefocus();
 
   // Set up axis of peripheral shots along tilt axis if tilted enough, otherwise along
   // short axis of camera unless specified
@@ -668,23 +658,19 @@ void CParticleTasks::StopMultiShot(void)
     if (mTSController->GetParTSNoCenter() && mParTSSaveFrames >= 0) 
       mRecConSet->saveFrames = mParTSSaveFrames;
   }
-  if (mCamera->Acquiring()) {
-    mCamera->SetImageShiftToRestore(mBaseISX, mBaseISY);
-    if (mMSAdjustBeamTilt && mMSSkipAstigBT >= 0)
-      mCamera->SetBeamTiltToRestore(mBaseBeamTiltX, mBaseBeamTiltY);
-    if (mMSAdjustAstig)
-      mCamera->SetAstigToRestore(mBaseAstigX, mBaseAstigY);
-    if (mMSDefocusTanFac || mMSDefocusIndex >= 0)
+  if (mBaseAbsFocus < -9. && (mMSDefocusTanFac || mMSDefocusIndex >= 0)) {
+    if (mCamera->Acquiring())
       mCamera->SetDefocusToRestore(mMSBaseDefocus);
-  } else {
-    mScope->SetImageShift(mBaseISX, mBaseISY);
-    if (mMSAdjustBeamTilt && mMSSkipAstigBT >= 0)
-      mScope->SetBeamTilt(mBaseBeamTiltX, mBaseBeamTiltY);
-    if (mMSAdjustAstig)
-      mScope->SetObjectiveStigmator(mBaseAstigX, mBaseAstigY);
-    if (mMSDefocusTanFac || mMSDefocusIndex >= 0)
+    else
       mScope->SetDefocus(mMSBaseDefocus);
   }
+  if (mCamera->Acquiring())
+    mCamera->SetImageShiftToRestore(mBaseISX, mBaseISY);
+  else
+    mScope->SetImageShift(mBaseISX, mBaseISY);
+
+  RestoreImageShiftAdjustments(mBaseBeamTiltX, mBaseBeamTiltY, mBaseAstigX, mBaseAstigY,
+    mBaseXtiltX, mBaseXtiltY, mBaseAbsFocus, false, mCamera->Acquiring());
   if (mParTSFirstImageInBuf > 0)
     mWinApp->mBufferManager->CopyImageBuffer(mParTSFirstImageInBuf, 0);
 
@@ -706,16 +692,14 @@ void CParticleTasks::StopMultiShot(void)
 /*
  * Compute the image shift to the given position and queue it or do it
  */
-void CParticleTasks::SetUpMultiShotShift(int shotIndex, int holeIndex, BOOL queueIt)
+int CParticleTasks::SetUpMultiShotShift(int shotIndex, int holeIndex, BOOL queueIt)
 {
-  double ISX, ISY, delBTX, delBTY, delISX = 0, delISY = 0, angle;
-  double delAstigX = 0., delAstigY = 0.;
+  double ISX, ISY, delBTX, delBTY, delISX = 0, delISY = 0, angle, delXtiltX, delXtiltY;
+  double delAstigX = 0., delAstigY = 0., centerFocus, delDefocus;
   float delay, delFocus = 0.;
   int ring = 0, indBase = 0;
   CString str, str2;
   BOOL debug = GetDebugOutput('I');
-  bool doBacklash = mScope->GetAdjustForISSkipBacklash() <= 0;
-  int BTdelay;
 
   // Compute IS from center for a peripheral shot: rotate (rad,0) by the angle
   if (shotIndex < mMSNumPeripheral && shotIndex >= 0) {
@@ -761,68 +745,224 @@ void CParticleTasks::SetUpMultiShotShift(int shotIndex, int holeIndex, BOOL queu
     delay += mMSExtraDelay;
   mMSUseHoleDelay = false;
 
-  if (mMSAdjustBeamTilt) {
-    BTdelay = mWinApp->mAutoTuning->GetBacklashDelay();
-    GetBTandAstigAdjustment(delISX, delISY, delBTX, delBTY, delAstigX, delAstigY,
-      queueIt, debug);
-  }
-
-  // Queue it or do it
+  // Queue or set image shift
   if (queueIt) {
     mCamera->QueueImageShift(ISX, ISY, B3DNINT(1000. * delay));
-    if (mMSAdjustBeamTilt && mMSSkipAstigBT >= 0)
-      mCamera->QueueBeamTilt(mCenterBeamTiltX + delBTX, mCenterBeamTiltY + delBTY,
-        doBacklash ? BTdelay : 0);
-    if (mMSAdjustAstig)
-      mCamera->QueueStigmator(mCenterAstigX + delAstigX, mCenterAstigY + delAstigY,
-        doBacklash ? BTdelay : 0);
-    if (mMSDefocusTanFac || mMSDefocusIndex >= 0)
-      mCamera->QueueDefocus(mMSBaseDefocus + delFocus);
   } else {
     mScope->SetImageShift(ISX, ISY);
     mShiftManager->SetISTimeOut(delay);
-    if (mMSAdjustBeamTilt && mMSSkipAstigBT >= 0)
-      mWinApp->mAutoTuning->BacklashedBeamTilt(mCenterBeamTiltX + delBTX,
-        mCenterBeamTiltY + delBTY, doBacklash);
-    if (mMSAdjustAstig)
-      mWinApp->mAutoTuning->BacklashedStigmator(mCenterAstigX + delAstigX,
-        mCenterAstigY + delAstigY, doBacklash);
-    if (mMSDefocusTanFac || mMSDefocusIndex >= 0)
-      mScope->SetDefocus(mMSBaseDefocus + delFocus);
+  }
+
+  // Set focus to work from in adjustments
+  centerFocus = mMSBaseDefocus;
+  if (mMSDefocusTanFac || mMSDefocusIndex >= 0)
+    centerFocus += delFocus;
+
+  // Do adjustments or just set focus
+  delDefocus = 0.;
+  if (mMSAdjustBeamTilt) {
+    if (AdjustForImageShift(mMSComaVsIS, delISX, delISY, mMagIndex,
+      queueIt ? ISADJ_QUEUE_ADJUST : ISADJ_DO_ADJUST, mCenterBeamTiltX, mCenterBeamTiltY,
+      delBTX, delBTY, mCenterAstigX, mCenterAstigY, delAstigX, delAstigY, mCenterXtiltX,
+      mCenterXtiltY, delXtiltX, delXtiltY, mBaseAbsFocus, centerFocus, delDefocus))
+      return 1;
+
+    if (debug) {
+      str.Format("%s incremental IS  %.3f %.3f ", queueIt ? "Queuing" : "Setting", delISX,
+        delISY);
+      OutputDebugWithDeltas(str, delBTX, delBTY, delAstigX, delAstigY, delXtiltX,
+        delXtiltY, delFocus + delDefocus);
+    }
+
+  } 
+  
+  if ((mMSDefocusTanFac || mMSDefocusIndex >= 0) && !delDefocus) {
+    if (queueIt)
+      mCamera->QueueDefocus(centerFocus);
+    else
+      mCamera->QueueDefocus(centerFocus);
   }
 
   mLastISX = ISX;
   mLastISY = ISY;
+  return 0;
 }
 
-// For the given image shift, compute beam tilt and astigmatism adjustments
-void CParticleTasks::GetBTandAstigAdjustment(double delISX, double delISY, double &delBTX, 
-  double &delBTY, double &delAstigX, double &delAstigY, BOOL queueIt, BOOL debug)
+void CParticleTasks::OutputDebugWithDeltas(CString str, double delBTX, double delBTY, 
+  double delAstigX, double delAstigY, double delXtiltX, double delXtiltY, double delFocus)
 {
-  ComaVsISCalib *comaVsIS = mWinApp->mAutoTuning->GetBestComaVsISCal();
-  double transISX, transISY;
-  CString str, str2;
-  mShiftManager->TransferGeneralIS(mMagIndex, delISX, delISY, comaVsIS->magInd,
-    transISX, transISY);
-  if (mMSSkipAstigBT >= 0) {
-    delBTX = comaVsIS->matrix.xpx * transISX + comaVsIS->matrix.xpy * transISY;
-    delBTY = comaVsIS->matrix.ypx * transISX + comaVsIS->matrix.ypy * transISY;
-  } else {
-    delBTX = delBTY = 0.;
+  CString str2;
+  if (delBTX || delBTY) {
+    str2.Format(" BT %.3f %.3f ", delBTX, delBTY);
+    str += str2;
   }
-  if (debug)
-    str.Format("%s incremental IS  %.3f %.3f   BT  %.3f  %.3f",
-      queueIt ? "Queuing" : "Setting", delISX, delISY, delBTX, delBTY);
-  if (mMSAdjustAstig) {
-    delAstigX = comaVsIS->astigMat.xpx * transISX + comaVsIS->astigMat.xpy * transISY;
-    delAstigY = comaVsIS->astigMat.ypx * transISX + comaVsIS->astigMat.ypy * transISY;
-    if (debug) {
-      str2.Format("   Astig  %.3f  %.3f", delAstigX, delAstigY);
-      str += str2;
+  if (delAstigX || delAstigY) {
+    str2.Format(" stig %.3f %.3f ", delAstigX, delAstigY);
+    str += str2;
+  }
+  if (delXtiltX || delXtiltY) {
+    str2.Format(" X-tilt %.3f %.3f ", delXtiltX, delXtiltY);
+    str += str2;
+  }
+  if (delFocus) {
+    str2.Format(" delfocus %.3f", delFocus);
+    str += str2;
+  }
+  mWinApp->AppendToLog(str);
+}
+
+// Does all adjustments for image shift that are appropriate given property settings and
+// calibrations available.  
+// comaVsIS can contain a valid calibration or NULL to use the best one available
+// delISX and delISY are the image shifts to adjust for
+// magOfIS is the mag at which those image shifts apply
+// opFlags is a sum of the ISADJ flags in ParticleTasks.h
+// The pattern for BT, astig, and X-lens tilt is the same:
+//   The start values are gotten and passed back if ISADJ_GET_STARTS is set, otherwise
+//   the passed in value is used
+//   The del values are computed if there is an adjustment, or set to 0 otherwise
+//   The sum of start and del is applied if ISADJ_DO_ADJUST is set, or queued if
+//   ISADJ_QUEUE_ADJUST is set; otherwise nothing is done
+// For focus:
+//   startFocus is an absolute focus that is passed back when a start value is
+//   gotten but is not otherwise used
+//   startDefocus is defocus value that is passed back when a start value is gotten,
+//   or used when one is not
+//   delFocus is a change in defocus, applied, queued, or no set as usual unless
+//   ISADJ_DONT_SET_FOCUS is set
+// Returns -1 for unusable comaVsIS, and 1 - 7 for errors in getting or setting scope
+// values
+int CParticleTasks::AdjustForImageShift(ComaVsISCalib *comaVsIS, double delISX, 
+  double delISY, int magOfIS, int opFlags, double &startBTX, double &startBTY, 
+  double &delBTX, double &delBTY, double &startAstigX, double &startAstigY, 
+  double &delAstigX, double &delAstigY, double &startXtiltX, double &startXtiltY, 
+  double &delXtiltX, double &delXtiltY, double &startFocus, double &startDefocus,
+  double &delFocus)
+{
+  bool getStarting = (opFlags & ISADJ_GET_STARTS) != 0;
+  bool queueIt = (opFlags & ISADJ_QUEUE_ADJUST) != 0;
+  bool doIt = (opFlags & ISADJ_DO_ADJUST) != 0;
+  bool doBacklash = mScope->GetAdjustForISSkipBacklash() <= 0;
+  int BTdelay = mWinApp->mAutoTuning->GetBacklashDelay();
+  int doLPPadjust = mWinApp->mAutoTuning->GetDoLPPAdjustmentsForIS();
+  double transISX, transISY;
+  ScaleMat mat;
+
+  if (!comaVsIS)
+    comaVsIS = mWinApp->mAutoTuning->GetBestComaVsISCal();
+  if (!comaVsIS->magInd)
+    return -1;
+
+  // Determine whether to do adjustments for LPP the first time this routine is used
+  if (doLPPadjust < 0) {
+    if (mScope->GetXLensModeAvailable() && (mWinApp->mAutoTuning->GetLPPCalMatrix(0).xpx
+      || mWinApp->mAutoTuning->GetLPPCalMatrix(1).xpx))
+      doLPPadjust = 1;
+    else
+      doLPPadjust = 0;
+    mWinApp->mAutoTuning->SetDoLPPAdjustmentsForIS(doLPPadjust);
+  }
+
+  mShiftManager->TransferGeneralIS(magOfIS, delISX, delISY, comaVsIS->magInd,
+    transISX, transISY);
+
+  // Set all to zero, non-zero is the signal that something is being done
+  delBTX = delBTY = delAstigX = delAstigY = delXtiltX = delXtiltY = delFocus = 0.;
+
+  // Beam tilt unless skipping by the property
+  if (mNavHelper->GetSkipAstigAdjustment() >= 0) {
+    if (getStarting && !mScope->GetBeamTilt(startBTX, startBTY))
+      return 1;
+    ApplyScaleMatrix(comaVsIS->matrix, transISX, transISY, delBTX, delBTY);
+    if (queueIt)
+      mCamera->QueueBeamTilt(startBTX + delBTX, startBTY + delBTY,
+        doBacklash ? BTdelay : 0);
+    else if (doIt && mWinApp->mAutoTuning->BacklashedBeamTilt(startBTX + delBTX,
+      startBTY + delBTY, doBacklash))
+      return 2;
+  }
+
+  // Astigmatism unless skipping by the property
+  if (mNavHelper->GetSkipAstigAdjustment() <= 0) {
+    if (getStarting && !mScope->GetObjectiveStigmator(startAstigX, startAstigY))
+      return 3;
+    ApplyScaleMatrix(comaVsIS->astigMat, transISX, transISY, delAstigX, delAstigY);
+    if (queueIt)
+      mCamera->QueueBeamTilt(startAstigX + delAstigX, startAstigY + delAstigY,
+        doBacklash ? BTdelay : 0);
+    else if (doIt && mWinApp->mAutoTuning->BacklashedStigmator(startAstigX + delAstigX,
+      startAstigY + delAstigY, doBacklash))
+      return 4;
+  }
+
+  // X-tilt & defocus if that is enabled, unless skip flag is set in call for calibrating
+  if (!(opFlags & ISADJ_SKIP_XT_DEF) && doLPPadjust) {
+    mat = mWinApp->mAutoTuning->GetLPPCalMatrix(0);
+    if (mat.xpx) {
+      if (getStarting && mScope->GetXLensDeflector(XLENS_TILT, startXtiltX, startXtiltY))
+        return 5;
+      ApplyScaleMatrix(mat, transISX, transISY, delXtiltX, delXtiltY);
+      if (queueIt)
+        mCamera->QueueXLensTilt(startXtiltX + delXtiltX, startXtiltY + delXtiltY,
+          doBacklash ? BTdelay : 0);
+      else if (doIt && mWinApp->mAutoTuning->BacklashedXTilt(startXtiltX + delXtiltX,
+        startXtiltY + delXtiltY, doBacklash))
+        return 6;
+    }
+    mat = mWinApp->mAutoTuning->GetLPPCalMatrix(1);
+    if (mat.xpx) {
+      if (getStarting) {
+        startDefocus = mScope->GetDefocus();
+        startFocus = mScope->GetFocus();
+      }
+
+      // CZI convention was to use outer terms, but terms are copied
+      delFocus = mat.xpx * transISX + mat.ypy * transISY;
+
+      // Focus may need to be combined with other changes
+      if (!(opFlags & ISADJ_DONT_SET_FOCUS)) {
+        if (queueIt)
+          mCamera->QueueDefocus(startDefocus + delFocus);
+        else if (doIt && !mScope->SetDefocus(startDefocus + delFocus))
+          return 7;
+      }
     }
   }
-  if (debug)
-    mWinApp->AppendToLog(str);
+  return 0;
+}
+
+// Restores whichever adjustments for image shift have been done, as judged by the X 
+// values being > EXTRA_VALUE_TEST and focus > -9, and sets them to EXTRA_NO_VALUE
+// and -999 respectively.
+void CParticleTasks::RestoreImageShiftAdjustments(double &BTX, double BTY, 
+  double &astigX, double astigY, double &XtiltX, double XtiltY, double &absFocus,
+  bool doBacklash, BOOL camRestore)
+{
+  if (BTX > EXTRA_VALUE_TEST) {
+    if (camRestore)
+      mCamera->SetBeamTiltToRestore(BTX, BTY);
+    else
+      mWinApp->mAutoTuning->BacklashedBeamTilt(BTX, BTY, doBacklash);
+    BTX = EXTRA_NO_VALUE;
+  }
+  if (astigX > EXTRA_VALUE_TEST) {
+    if (camRestore)
+      mCamera->SetAstigToRestore(astigX, astigY);
+    else
+      mWinApp->mAutoTuning->BacklashedStigmator(astigX, astigY, doBacklash);
+    astigX = EXTRA_NO_VALUE;
+  }
+  if (XtiltX > EXTRA_VALUE_TEST) {
+    if (camRestore)
+      mCamera->SetXtiltToRestore(XtiltX, XtiltY);
+    else
+      mWinApp->mAutoTuning->BacklashedXTilt(XtiltX, XtiltY, doBacklash);
+    XtiltX = EXTRA_NO_VALUE;
+  }
+  if (absFocus > -9.) {
+    mScope->SetFocus(absFocus);
+    absFocus = -999.;
+  }
 }
 
 // Given current hole and shot index, this will give the next one
@@ -914,7 +1054,7 @@ int CParticleTasks::StoreNumForCurrentShot()
 int CParticleTasks::ProcessParallelTSImage(CString &errStr)
 {
   double initISX, initISY, aliISX, aliISY, pctShift;
-  double delBTX, delBTY, delAstigX, delAstigY;
+  double delBTX, delBTY, delAstigX, delAstigY, delXtiltX, delXtiltY, delFocus;
   int err, astigPhase;
   float shiftX = 0., shiftY = 0., shiftLimit = 0., scaleMax, rotation;
   float dummy, phase;
@@ -981,16 +1121,17 @@ int CParticleTasks::ProcessParallelTSImage(CString &errStr)
 
         // Get beam tilt adjustment and change the center values
         if (mMSAdjustBeamTilt) {
-          GetBTandAstigAdjustment(aliISX - initISX, aliISY - initISY, delBTX, delBTY,
-            delAstigX, delAstigY, false, false);
-          if (mMSAdjustBeamTilt && mMSSkipAstigBT >= 0) {
-            mCenterBeamTiltX += delBTX;
-            mCenterBeamTiltY += delBTY;
-          }
-          if (mMSAdjustAstig) {
-            mCenterAstigX += delAstigX;
-            mCenterAstigY += delAstigY;
-          }
+          AdjustForImageShift(NULL, aliISX - initISX, aliISY - initISY, mMagIndex, 0,
+            mBaseBeamTiltX, mBaseBeamTiltY, delBTX, delBTY, mBaseAstigX, mBaseAstigY,
+            delAstigX, delAstigY, mBaseXtiltX, mBaseXtiltY, delXtiltX, delXtiltY,
+            mBaseAbsFocus, mMSBaseDefocus, delFocus);
+          mCenterBeamTiltX += delBTX;
+          mCenterBeamTiltY += delBTY;
+          mCenterAstigX += delAstigX;
+          mCenterAstigY += delAstigY;
+          mCenterXtiltX += delXtiltX;
+          mCenterXtiltY += delXtiltY;
+          mMSBaseDefocus += delFocus;
         }
       }
       if (GetDebugOutput('1'))

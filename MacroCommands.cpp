@@ -6204,14 +6204,15 @@ int CMacCmd::AdjustBeamTiltforIS(void)
   CString report;
   double delISX, delISY;
 
-  if (!mItemEmpty[1] && mItemEmpty[2])
-    ABORT_LINE("There must be either no entries or X and Y IS entries for line:\n\n");
-  if (!mItemEmpty[2]) {
-    delISX = mItemDbl[1];
-    delISY = mItemDbl[2];
+  if (!mItemEmpty[2] && mItemEmpty[3])
+    ABORT_LINE("There must be either no 2nd and 3rd entries or X and Y IS entries for"
+      " line:\n\n");
+  if (!mItemEmpty[3]) {
+    delISX = mItemDbl[2];
+    delISY = mItemDbl[3];
   } else
     mScope->GetLDCenteredShift(delISX, delISY);
-  if (AdjustBeamTiltIfSelected(delISX, delISY, true, report))
+  if (AdjustBeamTiltIfSelected(delISX, delISY, true, report, mItemInt[1] != 0))
     ABORT_LINE(report);
   return 0;
 }
@@ -6381,6 +6382,21 @@ int CMacCmd::ReportXLensDeflector(void)
   } else if (index > 5) {
     ABORT_LINE("X Lens Mode is not available for:\n\n");
   }
+  return 0;
+}
+
+// SetLPPCalMatrixForISAdj
+int CMacCmd::SetLPPCalMatrixForISAdj()
+{
+  int which = mItemInt[1];
+  if (!which && mItemEmpty[5])
+    ABORT_LINE("There must be 4 terms entered for line:\n\n");
+  if (which && mItemEmpty[5]) {
+    mItemFlt[4] = mItemFlt[3];
+    mItemFlt[5] = mItemFlt[2];
+  }
+  mWinApp->mAutoTuning->SetLPPCalMatrix(which != 0, mItemFlt[2], mItemFlt[3], mItemFlt[4],
+    mItemFlt[5]);
   return 0;
 }
 

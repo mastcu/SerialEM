@@ -50,6 +50,8 @@ enum {imNanoProbe = 0, imMicroProbe};
 #define pmImaging 1
 #define psmLAD 5
 
+enum { XLENS_SHIFT = 1, XLENS_TILT, XLENS_STIG };
+
 #define MAX_LONG_OPERATIONS 15
 #define MAX_LONG_THREADS 2
 enum {LONG_OP_BUFFER = 0, LONG_OP_REFILL, LONG_OP_INVENTORY, LONG_OP_LOAD_CYCLE,
@@ -634,6 +636,7 @@ public:
   GetSetMember(int, PostProbeBeamDelay);
   GetSetMember(float, ScanFOVscaling);
   GetSetMember(int, XLensTiltInMrad);
+  GetMember(int, XLensModeAvailable);
   void SetFakeTiltOffset(float offset);
   float GetFakeTiltOffset();
   static int GetScopeCallFromPlugin() {return mScopeCallFromPlugin ; };

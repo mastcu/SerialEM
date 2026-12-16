@@ -105,6 +105,7 @@ public:
   GetSetMember(bool, ComaVsIScalFromSettings);
   GetSetMember(bool, ComaVsIScalToSettings);
   GetSetMember(int, NumShotsBeforeCal);
+  GetSetMember(int, DoLPPAdjustmentsForIS);
   float GetBeamTiltBacklash();
   std::vector<ComaVsISCalib> *GetComaVsISCals() { return &mComaVsISCals; };
   void SetBaseBeamTilt(double inX, double inY) {mBaseBeamTiltX = inX; mBaseBeamTiltY = inY;};
@@ -118,6 +119,8 @@ public:
   bool DoingComaVsIS() { return mComaVsISindex >= 0;};
   void GetLastAstigNeeded(float &x, float &y) {x = mLastXStigNeeded; y = mLastYStigNeeded;};
   void GetLastBeamTiltNeeded(float &x, float &y) {x = mLastXTiltNeeded; y = mLastYTiltNeeded;};
+  ScaleMat GetLPPCalMatrix(bool focus) { return focus ? mLPPDefocusVsISCal : mLPPXtiltVsISCal; };
+  void SetLPPCalMatrix(bool focus, float xpx, float xpy, float ypx, float ypy);
 
 private:
   CSerialEMApp *mWinApp;
@@ -131,6 +134,8 @@ private:
   ScaleMat mCamToSpec;    // Matrix for converting pixels to nm
   ComaVsISCalib mComaVsIScal;
   std::vector<ComaVsISCalib> mComaVsISCals;
+  ScaleMat mLPPXtiltVsISCal;
+  ScaleMat mLPPDefocusVsISCal;
   float mSavedBeamTilt;  // Starting values of beam til, defocus, astigmatism
   double mSavedDefocus;
   double mSavedAstigX;
@@ -252,6 +257,7 @@ private:
   int mNumShotsBeforeCal;
   bool mSideBySideFFTRestore;     // Flag for restoring the side by side FFT state
   bool mFFTWindowRestore;         // Flag for restoring the state of the FFT window
+  int mDoLPPAdjustmentsForIS;     // 0 not to, 1 to do it, -1 initially
 
 public:
   void CalibrateAstigmatism(void);
@@ -276,8 +282,9 @@ public:
   int SaveAndSetDefocus(float defocus);
   CString TuningCalMessageStart(const char * procedure, const char *ofUpTo, float beamTilt);
   int TestAndSetStigmator(double stigX, double stigY, const char * descrip);
-  void BacklashedBeamTilt(double btX, double btY, bool doBacklash);
-  void BacklashedStigmator(double astX, double astY, bool doBacklash);
+  int BacklashedBeamTilt(double btX, double btY, bool doBacklash);
+  int BacklashedStigmator(double astX, double astY, bool doBacklash);
+  int BacklashedXTilt(double xtX, double xtY, bool doBacklash);
   int MakeZemlinTableau(float beamTilt, int panelSize, int cropSize);
   void ZemlinNextTask(int param);
   void StopZemlin(void);

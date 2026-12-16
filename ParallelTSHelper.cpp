@@ -206,18 +206,14 @@ void CParallelTSHelper::StopParallelTSShift(bool error)
   mISTargetIter = -1;
 
   if (mInitialStateSaved) {
-    if (mCamera->Acquiring()) {
+    if (mCamera->Acquiring())
       mCamera->SetImageShiftToRestore(mBaseISX, mBaseISY);
-      if (mParTSopts->adjustBeamTilt && mNavHelper->GetSkipAstigAdjustment() >= 0)
-        mCamera->SetBeamTiltToRestore(mBaseBeamTiltX, mBaseBeamTiltY);
-      if (mAdjustAstig)
-        mCamera->SetAstigToRestore(mBaseAstigX, mBaseAstigY);
-    } else {
+    else
       mScope->SetImageShift(mBaseISX, mBaseISY);
-      if (mParTSopts->adjustBeamTilt && mNavHelper->GetSkipAstigAdjustment() >= 0)
-        mScope->SetBeamTilt(mBaseBeamTiltX, mBaseBeamTiltY);
-      if (mAdjustAstig)
-        mScope->SetObjectiveStigmator(mBaseAstigX, mBaseAstigY);
+    if (mParTSopts->adjustBeamTilt) {
+      mWinApp->mParticleTasks->RestoreImageShiftAdjustments(mBaseBeamTiltX, 
+        mBaseBeamTiltY, mBaseAstigX, mBaseAstigY, mBaseXtiltX, mBaseXtiltY, mBaseAbsFocus,
+        false, mCamera->Acquiring());
     }
     if (mActionAtTarget == PARALLELTS_ACTION_AUTOFOCUS)
       mWinApp->mFocusManager->SetRefocusThreshold(mSavedRefocusThreshold);
@@ -279,8 +275,10 @@ void CParallelTSHelper::StopParallelTSShift(bool error)
 int CParallelTSHelper::ISToNextTarget(int targetID, CString &err)
 {
   double ISX, ISY, delX, delY, delBTX = 0., delBTY = 0., delAstigX = 0., delAstigY = 0.;
+  double delXtiltX, delXtiltY, delFocus;
+
   float delay, transISX, transISY;
-  int BTdelay, fromMagInd, mapID;
+  int fromMagInd, mapID;
   CMapDrawItem *item = mWinApp->mNavigator->FindItemWithMapID(targetID, false);
   int navInd;
   ScaleMat st2is;
@@ -361,22 +359,19 @@ int CParallelTSHelper::ISToNextTarget(int targetID, CString &err)
   if (parTSopt->extraDelayFactor > 0.)
     delay *= parTSopt->extraDelayFactor;
 
-  if (mParTSopts->adjustBeamTilt) {
-    BTdelay = mWinApp->mAutoTuning->GetBacklashDelay();
-    mWinApp->mParticleTasks->GetBTandAstigAdjustment(delX, delY, delBTX, delBTY,
-      delAstigX, delAstigY, FALSE, GetDebugOutput('I'));
-  }
-
   mScope->SetImageShift(ISX, ISY);
   mShiftManager->SetISTimeOut(delay);
 
   if (mParTSopts->adjustBeamTilt) {
-    if (mNavHelper->GetSkipAstigAdjustment() >= 0)
-      mWinApp->mAutoTuning->BacklashedBeamTilt(mCenterBeamTiltX + delBTX,
-        mCenterBeamTiltY + delBTY, doBacklash);
-    if (mAdjustAstig)
-      mWinApp->mAutoTuning->BacklashedStigmator(mCenterAstigX + delAstigX,
-        mCenterAstigY + delAstigY, doBacklash);
+    mWinApp->mParticleTasks->AdjustForImageShift(NULL, delX, delY, mMagIndex,
+      ISADJ_DO_ADJUST, mBaseBeamTiltX, mBaseBeamTiltY, delBTX, delBTY, mBaseAstigX,
+      mBaseAstigY, delAstigX, delAstigY, mBaseXtiltX, mBaseXtiltY, delXtiltX, delXtiltY,
+      mBaseAbsFocus, mBaseDefForIS, delFocus);
+    if (GetDebugOutput('I')) {
+      mess = "Incremental adjustments: ";
+      mWinApp->mParticleTasks->OutputDebugWithDeltas(mess, delBTX, delBTY, delAstigX,
+        delAstigY, delXtiltX, delXtiltY, delFocus);
+    }
   }
 
   mLastISX = ISX;
@@ -824,10 +819,11 @@ int CParallelTSHelper::SaveMap(CString &err)
 // Saves the state of the microscope before beginning the routine
 int CParallelTSHelper::SaveInitialState(CString &err)
 {
-  int area;
+  int area, errVal;
   bool canAdjustIS = mShiftManager->GetFocusISCals()->GetSize() > 0 &&
     mShiftManager->GetFocusMagCals()->GetSize() > 0;
-  double stageZ;
+  double stageZ, delBTX, delBTY;
+  double delAstigX, delAstigY, delXtiltX, delXtiltY, delFocus;
   float focusLim = -20.;
   EMimageBuffer *imBufs = mWinApp->GetImBufs();
   ComaVsISCalib *comaVsIS = mWinApp->mAutoTuning->GetBestComaVsISCal();
@@ -866,21 +862,17 @@ int CParallelTSHelper::SaveInitialState(CString &err)
   mAdjustAstig = mParTSopts->adjustBeamTilt && comaVsIS->astigMat.xpx != 0. &&
     mNavHelper->GetSkipAstigAdjustment() <= 0;
 
+  mBaseBeamTiltX = mBaseAstigX = mBaseXtiltX = EXTRA_NO_VALUE;
+  mBaseAbsFocus = -999.;
   if (mParTSopts->adjustBeamTilt) {
-    if (!mScope->GetBeamTilt(mBaseBeamTiltX, mBaseBeamTiltY)) {
-      err.Format("Failed to get beam tilt.");
-      return 2;
-    }
-    mCenterBeamTiltX = mBaseBeamTiltX;
-    mCenterBeamTiltY = mBaseBeamTiltY;
-    
-    if (mAdjustAstig) {
-      if (!mScope->GetObjectiveStigmator(mBaseAstigX, mBaseAstigY)) {
-        err.Format("Failed to get objective stigmator.");
-        return 3;
-      }
-      mCenterAstigX = mBaseAstigX;
-      mCenterAstigY = mBaseAstigY;
+    errVal = mWinApp->mParticleTasks->AdjustForImageShift(comaVsIS, 0., 0., mMagIndex,
+      ISADJ_GET_STARTS, mBaseBeamTiltX, mBaseBeamTiltY, delBTX, delBTY, mBaseAstigX,
+      mBaseAstigY, delAstigX, delAstigY, mBaseXtiltX, mBaseXtiltY, delXtiltX, delXtiltY,
+      mBaseAbsFocus, mBaseDefForIS, delFocus);
+    if (errVal) {
+      err = CString("Failed to get starting value of ") + B3DCHOICE(errVal == 1,
+        "beam tilt", errVal == 3 ? "stigmators" : "X-lens tilt");
+      return (errVal == 1 ? 2 : 3);
     }
   }
 

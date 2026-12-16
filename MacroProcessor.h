@@ -451,6 +451,8 @@ protected:
   double mBeamTiltYtoRestore[2];   // modes
   double mAstigXtoRestore[2];   // Saved stigamtor values to restore for two probe
   double mAstigYtoRestore[2];   // modes
+  double mXtiltXtoRestore[2];   // Saved X-lens tilt values to restore for two probe
+  double mXtiltYtoRestore[2];   // modes
   int mK3CDSmodeToRestore;  // -1 or value of mode to restore at end
   float mGridLimitsToRestore[4];   // User grid limits to restore at end
   bool mRestoreGridLimits;
@@ -715,8 +717,7 @@ public:
   int StartNavAvqBusy(void);
   int CheckLegalCommandAndArgNum(CString * strItems, int cmdIndex, CString strLine, int macroNum);
   bool ArithmeticIsAllowed(CString & str);
-  int AdjustBeamTiltIfSelected(double delISX, double delISY, BOOL doAdjust, CString &message);
-  bool AdjustBeamTiltAndAstig(double delISX, double delISY, double &BTX, double &BTY, double &astigX, double &astigY);
+  int AdjustBeamTiltIfSelected(double delISX, double delISY, BOOL doAdjust, CString &message, bool skipXtilt = false);
   int AdjustBTApplyISSetDelay(double delISX, double delISY, BOOL doAdjust, BOOL setDelay, double scale, CString &message);
   int TestIncrementalImageShift(double delISX, double delISY);
   afx_msg void OnOpenEditorsOnStart();

@@ -100,6 +100,9 @@ CAutoTuning::CAutoTuning(void)
   mNumShotsBeforeCal = 0;
   mSideBySideFFTRestore = false;
   mFFTWindowRestore = false;
+  mDoLPPAdjustmentsForIS = -1;
+  mLPPDefocusVsISCal.xpx = 0.;
+  mLPPXtiltVsISCal.xpx = 0.;
 }
 
 
@@ -878,25 +881,40 @@ void CAutoTuning::ReportMisalignment(const char *prefix, double misAlignX,
 }
 
 // Apply a beam tilt with backlash if a there is a backlash delay and the flag is set
-void CAutoTuning::BacklashedBeamTilt(double btX, double btY, bool doBacklash)
+int CAutoTuning::BacklashedBeamTilt(double btX, double btY, bool doBacklash)
 {
   if (mBacklashDelay && doBacklash) {
     GetBeamTiltBacklash();
-    mScope->SetBeamTilt(btX + mBeamTiltBacklash, btY + mBeamTiltBacklash);
+    if (!mScope->SetBeamTilt(btX + mBeamTiltBacklash, btY + mBeamTiltBacklash))
+      return 1;
     Sleep(mBacklashDelay);
   }
-  mScope->SetBeamTilt(btX, btY);
+  return mScope->SetBeamTilt(btX, btY) ? 0 : 1;
 }
 
 // Apply a stigmator change with backlash if a there is a delay and the flag is set
-void CAutoTuning::BacklashedStigmator(double astX, double astY, bool doBacklash)
+int CAutoTuning::BacklashedStigmator(double astX, double astY, bool doBacklash)
 {
   if (mBacklashDelay && doBacklash) {
     mAstigBacklash = -fabsf(mAstigBacklash);
-    mScope->SetObjectiveStigmator(astX + mAstigBacklash, astY + mAstigBacklash);
+    if (!mScope->SetObjectiveStigmator(astX + mAstigBacklash, astY + mAstigBacklash))
+      return 1;
     Sleep(mBacklashDelay);
   }
-  mScope->SetObjectiveStigmator(astX, astY);
+  return mScope->SetObjectiveStigmator(astX, astY) ? 0 : 1;
+}
+
+int CAutoTuning::BacklashedXTilt(double xtX, double xtY, bool doBacklash)
+{
+  float scale = mScope->GetXLensTiltInMrad() ? 1.f : 1000.f;
+  if (mBacklashDelay && doBacklash) {
+    GetBeamTiltBacklash();
+    if (mScope->SetXLensDeflector(XLENS_TILT, xtX + mBeamTiltBacklash / scale, 
+      xtY + mBeamTiltBacklash / scale))
+      return 1;
+    Sleep(mBacklashDelay);
+  }
+  return mScope->SetXLensDeflector(XLENS_TILT, xtX, xtY);
 }
 
 ///////////////////////////////////////////////////////////////////
@@ -1889,6 +1907,16 @@ float CAutoTuning::GetBeamTiltBacklash()
     SEMTrace('1', "Beam tilt backlash %.3f  delay  %d", mBeamTiltBacklash,mBacklashDelay);
   first = false;
   return mBeamTiltBacklash;
+}
+
+// Set a calibration matrix for LPP corrections for image shift
+void CAutoTuning::SetLPPCalMatrix(bool focus, float xpx, float xpy, float ypx, float ypy)
+{
+  ScaleMat *matp = focus ? &mLPPDefocusVsISCal : &mLPPXtiltVsISCal;
+  matp->xpx = xpx;
+  matp->xpy = xpy;
+  matp->ypx = ypx;
+  matp->ypy = ypy;
 }
 
 // Look up a calibration is the array, specific to the mag or from the closest mag

@@ -29,9 +29,9 @@ private:
   double mBaseISX, mBaseISY;      // Starting IS
   double mLastISX, mLastISY;      // Last IS position
   double mBaseBeamTiltX, mBaseBeamTiltY;  // Starting beam tilt
-  double mCenterBeamTiltX, mCenterBeamTiltY;  // Beam tilt to set compensation from
-  double mBaseAstigX, mBaseAstigY;  // Starting beam tilt
-  double mCenterAstigX, mCenterAstigY;  // Beam tilt to set compensation from
+  double mBaseAstigX, mBaseAstigY;  // Starting stigmators
+  double mBaseXtiltX, mBaseXtiltY;   // X-lens tilt values
+  double mBaseAbsFocus, mBaseDefForIS;
   double mRecordStageX, mRecordStageY;
   double mBaseStageX, mBaseStageY;
   float mCenterStageX, mCenterStageY;

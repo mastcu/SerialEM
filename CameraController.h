@@ -257,7 +257,11 @@ struct CameraThreadData {
   BOOL PostStigmator;         // Flag to do beam tilt
   double AstigX, AstigY;      // Stigmators
   float AstigBacklash;        // Backlash to apply to beam tilt
-  int AstigBacklashDelay;     // Sleep time for delay if setting BT with backlash
+  int AstigBacklashDelay;     // Sleep time for delay if setting astig with backlash
+  BOOL PostXTilt;             // Flag to do X-lens tilt
+  double XTiltX, XTiltY;      // X-lens tilt
+  float XTiltBacklash;        // Possibly scaled backlash for X-tilt
+  int XTBacklashDelay;        // Sleep time for delay if setting XT with backlash
   BOOL PostSetDefocus;        // Flag to set defocus
   double NewDefocus;          // Defocus to set
   BOOL PostChangeMag;         // Flag to change mag
@@ -745,7 +749,10 @@ public:
     mBeamTiltYtoRestore = inY; mNeedToRestoreISandBT |= 2;};
   void SetAstigToRestore(double inX, double inY) { mAstigXtoRestore = inX;
     mAstigYtoRestore = inY; mNeedToRestoreISandBT |= 4; };
+  void SetXtiltToRestore(double inX, double inY) { mXtiltXtoRestore = inX;
+    mXtiltYtoRestore = inY; mNeedToRestoreISandBT |= 32; };
   void SetDefocusToRestore(double focus) { mDefocusToRestore = focus;  mNeedToRestoreISandBT |= 8; };
+  void SetAbsFocusToRestore(double focus) { mAbsFocusToRestore = focus;  mNeedToRestoreISandBT |= 16; };
   CamPluginFuncs *GetOneCamPlugFuncs(int ind) { return mPlugFuncs[ind]; };
  private:
   void AdjustSizes(int &DMsizeX, int ccdSizeX, int moduloX,
@@ -835,6 +842,9 @@ public:
   BOOL mAstigQueued;            // Stigmator queued
   double mAstigToDoX, mAstigToDoY; // Absolute stigmator to set
   int mAstigBacklashDelay;      // Delay time if want backlash: use standard backlash
+  BOOL mXTiltQueued;            // Xtilt for LPP corrections is queued
+  double mXTiltToDoX, mXTiltToDoY;  // Absolute Xtilt to set
+  int mXTiltBacklashDelay;      // Delay if backlash
   BOOL mDefocusQueued;          // Flag that defocus is queued
   double mDefocusToDo;          // Defocus to set
   BOOL mMagQueued;              // mag change queued
@@ -857,7 +867,10 @@ public:
   double mBeamTiltYtoRestore;
   double mAstigXtoRestore;
   double mAstigYtoRestore;
+  double mXtiltXtoRestore;
+  double mXtiltYtoRestore;
   double mDefocusToRestore;
+  double mAbsFocusToRestore;
   int mNeedToRestoreISandBT;    // 1 to restore IS, 2 to restore BT
   int mContinuousCount;         // Count of frames in continuous mode
   double mContinStartTime;      // Time of second frame
@@ -1370,6 +1383,7 @@ int DESumCountForConstraints(CameraParameters *camP, ControlSet *consP);
 void MakeOneFrameAlignCom(CString & localFramePath, ControlSet *conSet);
 void QueueBeamTilt(double inBTX, double inBTY, int backlashDelay);
 void QueueStigmator(double inX, double inY, int backlashDelay);
+void QueueXLensTilt(double inXTX, double inXTY, int backlashDelay);
 void QueueDefocus(double focus);
 bool IsK3BinningSuperResFrames(CameraParameters *param, int doseFrac, int saveFrames,
   int alignFrames, int useFrameAlign, int processing, int readMode,

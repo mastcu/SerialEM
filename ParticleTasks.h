@@ -4,11 +4,18 @@
 #define MAX_PERIPHERAL_SHOTS 18
 
 class CZbyGSetupDlg;
+struct ComaVsISCalib;
 
 enum { WFD_USE_TRIAL, WFD_USE_FOCUS, WFD_WITHIN_AUTOFOC };
 enum { DW_FAILED_TOO_LONG = 1, DW_FAILED_AUTOALIGN, DW_FAILED_AUTOFOCUS,
   DW_FAILED_TOO_DIM, DW_FAILED_NO_INFO, DW_EXTERNAL_STOP };
 enum { FCH_ACQUIRE_MAP, FCH_ACQUIRE_LD_SEARCH, FCH_ACQUIRE_LD_VIEW};
+
+#define ISADJ_GET_STARTS      0x1
+#define ISADJ_SKIP_XT_DEF     0x2
+#define ISADJ_DO_ADJUST       0x4
+#define ISADJ_QUEUE_ADJUST    0x8
+#define ISADJ_DONT_SET_FOCUS  0x10
 
 struct DriftWaitParams {
   int measureType;              // Type of image/operation to assess with
@@ -46,6 +53,8 @@ public:
   bool DoingMultiShot() { return mMSCurIndex > -2; };
   void SetBaseBeamTilt(double inX, double inY) { mBaseBeamTiltX = inX; mBaseBeamTiltY = inY; };
   void SetBaseAstig(double inX, double inY) { mBaseAstigX = inX; mBaseAstigY = inY; };
+  void SetBaseXTilt(double inX, double inY) { mBaseXtiltX = inX; mBaseXtiltY = inY; };
+  void SetBaseAbsFocus(double focus) { mBaseAbsFocus = focus; };
   void GetLastHoleStagePos(double &stageX, double &stageY) {
     stageX = mMSLastHoleStageX;
     stageY = mMSLastHoleStageY;
@@ -89,6 +98,7 @@ private:
   CNavHelper *mNavHelper;
   CTSController *mTSController;
   ControlSet *mRecConSet;
+  ComaVsISCalib *mMSComaVsIS;     // Pointer to calibration to be used
   int mMSNumPeripheral;           // Number of shots around the center, total
   int mMSNumInRing[2];            // Number in each ring
   int mMSDoCenter;                // -1 to do center before, 1 to do it after
@@ -109,8 +119,11 @@ private:
   double mLastISX, mLastISY;      // Last IS position
   double mBaseBeamTiltX, mBaseBeamTiltY;  // Starting beam tilt
   double mCenterBeamTiltX, mCenterBeamTiltY;  // Beam tilt to set compensation from
-  double mBaseAstigX, mBaseAstigY;  // Starting beam tilt
-  double mCenterAstigX, mCenterAstigY;  // Beam tilt to set compensation from
+  double mBaseAstigX, mBaseAstigY;  // Starting stigmator
+  double mCenterAstigX, mCenterAstigY;  // Stigmaor to set compensation from
+  double mBaseXtiltX, mBaseXtiltY;  // Starting X-lens tilt
+  double mCenterXtiltX, mCenterXtiltY;  // X-lens tilt to set compensation from
+  double mBaseAbsFocus;           // Starting absolute focus to restore
   ScaleMat mCamToIS;              // Camera to IS matrix
   int mMSCurIndex;                // Index of shot, or -1 for center before; -2 inactive
   int mMSHoleIndex;               // Current hole index if any
@@ -254,9 +267,16 @@ public:
   int StartMultiShot(int numPeripheral, int doCenter, float spokeRad, int numSecondRing, float spokeRad2, float extraDelay,
     BOOL saveRec, int ifEarlyReturn, int earlyRetFrames, BOOL adjustBT, int inHoleOrMulti);
   int StartMultiShot(MultiShotParams *msParams, CameraParameters *camParams, int testValue);
-  void SetUpMultiShotShift(int shotIndex, int holeIndex, BOOL queueIt);
-  void GetBTandAstigAdjustment(double delISX, double delISY, double &delBTX, double &delBTY,
-    double &delAstigX, double &delAstigY, BOOL queueIt, BOOL debug);
+  int SetUpMultiShotShift(int shotIndex, int holeIndex, BOOL queueIt);
+  void OutputDebugWithDeltas(CString str, double delBTX, double delBTY, double delAstigX, double delAstigY,
+    double delXtiltX, double delXtiltY, double delFocus);
+  int AdjustForImageShift(ComaVsISCalib *comaVsIS, double delISX, double delISY, int magOfIS,
+    int opFlags, double &startBTX, double &startBTY, double &delBTX, double &delBTY,
+    double &startAstigX, double &startAstigY, double &delAstigX, double &delAstigY,
+    double &startXtiltX, double &startXtiltY, double &delXtiltX, double &delXtiltY,
+    double &startFocus, double &startDefocus, double &delFocus);
+  void RestoreImageShiftAdjustments(double &BTX, double BTY, double &astigX, double astigY,
+    double &XtiltX, double XtiltY, double &absFocus, bool doBacklash = false, BOOL camRestore = false);
   int StartOneShotOfMulti(void);
   int StoreNumForCurrentShot();
   int ProcessParallelTSImage(CString &errStr);

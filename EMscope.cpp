@@ -3806,15 +3806,15 @@ bool CEMscope::SetDiffractionStigmator(double stigX, double stigY)
 int CEMscope::a##Deflector(int which, double x, double y) \
 {  \
   CString mess;  \
-  if (which < 1 || which > 3)  \
+  if (which < XLENS_SHIFT || which > XLENS_STIG)  \
     return 3;  \
   XLENS_ERROR_STARTUP(a##Shift); \
   ScopeMutexAcquire(#a"Deflector", true);  \
   try {   \
-    if (which == 1) { \
+    if (which == XLENS_SHIFT) { \
       mess = "Shift";  \
       mPlugFuncs->a##Shift(x, y); \
-    } else if (which == 2) { \
+    } else if (which == XLENS_TILT) { \
       mess = "Tilt";  \
       mPlugFuncs->a##Tilt(x, y); \
     } else { \

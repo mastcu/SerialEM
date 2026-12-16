@@ -3,6 +3,9 @@ This is a record of changes to SerialEM since it was first publicly released.
 * marks changes or enhancements noticeable to the user, or items of particular
 significance, for the stable release version
 ============================================================================
+12/15/26: Added adjustments of X-lens tilt and defocus when compensating for
+image shift on a scope with X-lens.
+
 12/15/26: SEM_4-3-1 stable
 12/15/26: SEM_4-2-30
 12/15/26: Added an option to display indexes in script toolbar buttons with

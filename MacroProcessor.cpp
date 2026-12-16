@@ -2039,6 +2039,8 @@ void CMacroProcessor::RunOrResume()
   mBeamTiltYtoRestore[0] = mBeamTiltYtoRestore[1] = EXTRA_NO_VALUE;
   mAstigXtoRestore[0] = mAstigXtoRestore[1] = EXTRA_NO_VALUE;
   mAstigYtoRestore[0] = mAstigYtoRestore[1] = EXTRA_NO_VALUE;
+  mXtiltXtoRestore[0] = mXtiltXtoRestore[1] = EXTRA_NO_VALUE;
+  mXtiltYtoRestore[0] = mXtiltYtoRestore[1] = EXTRA_NO_VALUE;
   B3DDELETE(mFileOptToRestore);
   B3DDELETE(mOtherFileOptToRestore);
   mCompensatedBTforIS = false;
@@ -2414,7 +2416,7 @@ void CMacroProcessor::SuspendMacro(int abort)
   CameraParameters *camParams = mWinApp->GetCamParams();
   int probe, ind, pnd = mProcessorIndex;
   FileOptions *fileOpt;
-  bool restoreArea = false;
+  bool restoreArea = false, multiShot = mWinApp->mParticleTasks->DoingMultiShot();
   float *gridLims = mNavHelper->GetGridLimits();
   std::set<short>::reverse_iterator iter;
   mLoopInOnIdle = false;
@@ -2527,8 +2529,6 @@ void CMacroProcessor::SuspendMacro(int abort)
     mCurrentMacro = -1;
     mLastAborted = !mLastCompleted;
     if (mNumStatesToRestore) {
-      if (mFocusToRestore > -2.)
-        mScope->SetFocus(mFocusToRestore);
       if (mFocusOffsetToRestore > -9000.)
         mFocusManager->SetDefocusOffset(mFocusOffsetToRestore);
       if (mDEframeRateToRestore > 0 || mDEcamIndToRestore >= 0) {
@@ -2536,8 +2536,9 @@ void CMacroProcessor::SuspendMacro(int abort)
         mWinApp->mDEToolDlg.UpdateSettings();
       }
       probe = mScope->GetProbeMode();
+
+      // If there are items to restore, inform others of base values to restore
       if (mBeamTiltXtoRestore[probe] > EXTRA_VALUE_TEST) {
-        mScope->SetBeamTilt(mBeamTiltXtoRestore[probe], mBeamTiltYtoRestore[probe]);
         if (mFocusManager->DoingFocus())
           mFocusManager->SetBaseBeamTilt(mBeamTiltXtoRestore[probe],
             mBeamTiltYtoRestore[probe]);
@@ -2545,29 +2546,37 @@ void CMacroProcessor::SuspendMacro(int abort)
           mWinApp->mAutoTuning->GetDoingCtfBased())
           mWinApp->mAutoTuning->SetBaseBeamTilt(mBeamTiltXtoRestore[probe],
             mBeamTiltYtoRestore[probe]);
-        if (mWinApp->mParticleTasks->DoingMultiShot())
+        if (multiShot)
           mWinApp->mParticleTasks->SetBaseBeamTilt(mBeamTiltXtoRestore[probe],
             mBeamTiltYtoRestore[probe]);
       }
-      if (mAstigXtoRestore[probe] > EXTRA_VALUE_TEST) {
-        mScope->SetObjectiveStigmator(mAstigXtoRestore[probe], mAstigYtoRestore[probe]);
-        if (mWinApp->mParticleTasks->DoingMultiShot())
+      if (mAstigXtoRestore[probe] > EXTRA_VALUE_TEST && multiShot)
           mWinApp->mParticleTasks->SetBaseAstig(mAstigXtoRestore[probe],
             mAstigYtoRestore[probe]);
-      }
+      if (mXtiltXtoRestore[probe] > EXTRA_VALUE_TEST && multiShot)
+          mWinApp->mParticleTasks->SetBaseXTilt(mXtiltXtoRestore[probe],
+            mXtiltYtoRestore[probe]);
+      if (mFocusToRestore > -9. && multiShot)
+        mWinApp->mParticleTasks->SetBaseAbsFocus(mFocusToRestore);
+
+      // Then restore for this probe mode
+      mWinApp->mParticleTasks->RestoreImageShiftAdjustments(mBeamTiltXtoRestore[probe],
+        mBeamTiltYtoRestore[probe], mAstigXtoRestore[probe], mAstigYtoRestore[probe],
+        mXtiltXtoRestore[probe], mXtiltYtoRestore[probe], mFocusToRestore);
+
+      // Restore for other probe mode
       if (mBeamTiltXtoRestore[1 - probe] > EXTRA_VALUE_TEST ||
         mAstigXtoRestore[1 - probe] > EXTRA_VALUE_TEST) {
         mWinApp->AppendToLog("Switching probe modes to restore beam tilt and/or "
           "astigmatism value");
         mScope->SetProbeMode(1 - probe);
-        if (mBeamTiltXtoRestore[1 - probe] > EXTRA_VALUE_TEST)
-          mScope->SetBeamTilt(mBeamTiltXtoRestore[1 - probe],
-            mBeamTiltYtoRestore[1 - probe]);
-        if (mAstigXtoRestore[1 - probe] > EXTRA_VALUE_TEST)
-          mScope->SetObjectiveStigmator(mAstigXtoRestore[1 - probe],
-            mAstigYtoRestore[1 - probe]);
+        mWinApp->mParticleTasks->RestoreImageShiftAdjustments(
+          mBeamTiltXtoRestore[1 - probe], mBeamTiltYtoRestore[1 - probe],
+          mAstigXtoRestore[1 - probe], mAstigYtoRestore[1 - probe],
+          mXtiltXtoRestore[1 - probe], mXtiltYtoRestore[1 - probe], mFocusToRestore);
         mScope->SetProbeMode(probe);
       }
+
       if (mLDSetAddedBeamRestore >= 0)
         mWinApp->mLowDoseDlg.SetBeamShiftButton(mLDSetAddedBeamRestore > 0);
       if (mK3CDSmodeToRestore >= 0)
@@ -5534,10 +5543,12 @@ bool CMacroProcessor::CheckAndConvertCameraSet(CString &strItem, int &itemInt, i
 
 // If adjustment of beam tilt for given image shift is requested and available, do it
 int CMacroProcessor::AdjustBeamTiltIfSelected(double delISX, double delISY, BOOL doAdjust,
-  CString &message)
+  CString &message, bool skipXtilt)
 {
-  double astigX, astigY, BTX, BTY;
-  int probe = mScope->GetProbeMode();
+  double astigX, astigY, BTX, BTY, delBTX, delBTY, startFocus, delFocus, startDefocus;
+  double delAstigX, delAstigY, startXtiltX, startXtiltY, delXtiltX, delXtiltY;
+  int err, probe = mScope->GetProbeMode();
+  CString str;
   ComaVsISCalib *comaVsIS = mWinApp->mAutoTuning->GetBestComaVsISCal();
   if (!doAdjust)
     return 0;
@@ -5546,47 +5557,36 @@ int CMacroProcessor::AdjustBeamTiltIfSelected(double delISX, double delISY, BOOL
       "in:\n\n";
     return 1;
   }
-  if (AdjustBeamTiltAndAstig(delISX, delISY, BTX, BTY, astigX, astigY)) {
-    if (mAstigXtoRestore[probe] < EXTRA_VALUE_TEST) {
-      mAstigXtoRestore[probe] = astigX;
-      mAstigYtoRestore[probe] = astigY;
-      mNumStatesToRestore++;
-    }
+  err = mWinApp->mParticleTasks->AdjustForImageShift(comaVsIS, delISX, delISY,
+    mScope->FastMagIndex(), 
+    ISADJ_GET_STARTS | ISADJ_DO_ADJUST | (skipXtilt ? ISADJ_SKIP_XT_DEF : 0), BTX, BTY,
+    delBTX, delBTY, astigX, astigY, delAstigX, delAstigY, startXtiltX, startXtiltY,
+    delXtiltX, delXtiltY, startFocus, startDefocus, delFocus);
+  if (err) {
+    message.Format("Error %d getting or setting a deflector value in:\n\n", err);
+    return err;
   }
-  if (mBeamTiltXtoRestore[probe] < EXTRA_VALUE_TEST) {
+  if ((delAstigX || delAstigY) && mAstigXtoRestore[probe] < EXTRA_VALUE_TEST) {
+    mAstigXtoRestore[probe] = astigX;
+    mAstigYtoRestore[probe] = astigY;
+    mNumStatesToRestore++;
+  }
+  if ((delBTX || delBTY) && mBeamTiltXtoRestore[probe] < EXTRA_VALUE_TEST) {
     mBeamTiltXtoRestore[probe] = BTX;
     mBeamTiltYtoRestore[probe] = BTY;
     mNumStatesToRestore++;
   }
+  if ((delXtiltX || delXtiltY) && mXtiltXtoRestore[probe] < EXTRA_VALUE_TEST) {
+    mXtiltXtoRestore[probe] = startXtiltX;
+    mXtiltYtoRestore[probe] = startXtiltY;
+    mNumStatesToRestore++;
+  }
+  if (delFocus && mFocusToRestore < -2.) {
+    mFocusToRestore = startFocus;
+    mNumStatesToRestore++;
+  }
   mCompensatedBTforIS = true;
   return 0;
-}
-
-// Actually do the adjustment, returning starting BT and astig and true if did astig also
-bool CMacroProcessor::AdjustBeamTiltAndAstig(double delISX, double delISY, double &BTX,
-  double &BTY, double &astigX, double &astigY)
-{
-  ComaVsISCalib *comaVsIS = mWinApp->mAutoTuning->GetBestComaVsISCal();
-  double delBTX, delBTY, transISX, transISY;
-  mScope->GetBeamTilt(BTX, BTY);
-  mShiftManager->TransferGeneralIS(mScope->FastMagIndex(), delISX, delISY,
-    comaVsIS->magInd, transISX, transISY);
-  if (mNavHelper->GetSkipAstigAdjustment() >= 0) {
-    delBTX = comaVsIS->matrix.xpx * transISX + comaVsIS->matrix.xpy * transISY;
-    delBTY = comaVsIS->matrix.ypx * transISX + comaVsIS->matrix.ypy * transISY;
-    mWinApp->mAutoTuning->BacklashedBeamTilt(BTX + delBTX, BTY + delBTY,
-      mScope->GetAdjustForISSkipBacklash() <= 0);
-  }
-  mCompensatedBTforIS = true;
-  if (comaVsIS->astigMat.xpx && mNavHelper->GetSkipAstigAdjustment() <= 0) {
-    mScope->GetObjectiveStigmator(astigX, astigY);
-    delBTX = comaVsIS->astigMat.xpx * transISX + comaVsIS->astigMat.xpy * transISY;
-    delBTY = comaVsIS->astigMat.ypx * transISX + comaVsIS->astigMat.ypy * transISY;
-    mWinApp->mAutoTuning->BacklashedStigmator(astigX + delBTX, astigY + delBTY,
-      mScope->GetAdjustForISSkipBacklash() <= 0);
-    return true;
-  }
-  return false;
 }
 
 int CMacroProcessor::AdjustBTApplyISSetDelay(double delISX, double delISY, BOOL doAdjust,

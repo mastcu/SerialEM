@@ -520,6 +520,7 @@ void CCameraController::ClearOneShotFlags()
   mISQueued = false;
   mBeamTiltQueued = false;
   mAstigQueued = false;
+  mXTiltQueued = false;
   mDefocusQueued = false;
   mFocusStepToDo1 = 0.;
   mFocusStepToDo2 = 0.;
@@ -550,6 +551,10 @@ void CCameraController::ClearOneShotFlags()
   mCancelNextContinuous = false;
   mDiscardImage = false;
   mNeedToRestoreISandBT = 0;
+  mBeamTiltXtoRestore = EXTRA_NO_VALUE;
+  mAstigXtoRestore = EXTRA_NO_VALUE;
+  mXtiltXtoRestore = EXTRA_NO_VALUE;
+  mAbsFocusToRestore = -999.;
   mStoreNumForNextShot = -1;
   mMaxChannelsToGet = MAX_STEM_CHANNELS;
 }
@@ -3156,6 +3161,14 @@ void CCameraController::QueueStigmator(double inX, double inY, int backlashDelay
   mAstigBacklashDelay = backlashDelay;
 }
 
+void CCameraController::QueueXLensTilt(double inXTX, double inXTY, int backlashDelay)
+{
+  mXTiltQueued = true;
+  mXTiltToDoX = inXTX;
+  mXTiltToDoY = inXTY;
+  mXTiltBacklashDelay = backlashDelay;
+}
+
 void CCameraController::QueueDefocus(double focus)
 {
   mDefocusQueued = true;
@@ -3992,7 +4005,7 @@ void CCameraController::Capture(int inSet, bool retrying)
   mTD.BeamTiltX = mBTToDoX;
   mTD.BeamTiltY = mBTToDoY;
   mTD.BTBacklashDelay = mBTBacklashDelay;
-  if (mBTBacklashDelay > 0)
+  if (mBTBacklashDelay > 0 || mXTiltBacklashDelay > 0)
     mTD.BeamTiltBacklash = mWinApp->mAutoTuning->GetBeamTiltBacklash();
   mTD.PostStigmator = mAstigQueued;
   mTD.AstigX = mAstigToDoX;
@@ -4000,6 +4013,13 @@ void CCameraController::Capture(int inSet, bool retrying)
   mTD.AstigBacklashDelay = mAstigBacklashDelay;
   if (mAstigBacklashDelay > 0)
     mTD.AstigBacklash = mWinApp->mAutoTuning->GetAstigBacklash();
+  mTD.PostXTilt = mXTiltQueued;
+  mTD.XTiltX = mXTiltToDoX;
+  mTD.XTiltY = mXTiltToDoY;
+  if (mXTiltBacklashDelay > 0)
+    mTD.XTiltBacklash = mTD.BeamTiltBacklash /
+    (mScope->GetXLensTiltInMrad() ? 1.f : 1000.f);
+  mTD.XTBacklashDelay = mXTiltBacklashDelay;
   mTD.PostSetDefocus = mDefocusQueued;
   mTD.NewDefocus = mDefocusToDo;
   mTD.PostChangeMag = mMagQueued;
@@ -4232,6 +4252,7 @@ void CCameraController::Capture(int inSet, bool retrying)
   mISQueued = false;
   mBeamTiltQueued = false;
   mAstigQueued = false;
+  mXTiltQueued = false;
   mDefocusQueued = false;
   mNumDRdelete = 0;
 
@@ -9768,6 +9789,14 @@ UINT CCameraController::BlankerProc(LPVOID pParam)
         }
         td->scopePlugFuncs->SetObjectiveStigmator(td->AstigX, td->AstigY);
       }
+      if (td->PostXTilt) {
+        if (td->XTBacklashDelay > 0) {
+          td->scopePlugFuncs->SetXLensTilt(td->XTiltX + td->XTiltBacklash,
+            td->XTiltY + td->XTiltBacklash);
+          Sleep(td->XTBacklashDelay);
+        }
+        td->scopePlugFuncs->SetXLensTilt(td->XTiltX, td->XTiltY);
+      }
       if (td->PostSetDefocus)
         td->scopePlugFuncs->SetDefocus(1.e-6 * td->NewDefocus);
 
@@ -11639,11 +11668,11 @@ void CCameraController::ErrorCleanup(int error)
     mScope->BlankBeam(false, "ErrorCleanup for BlankNextShot");
   if (mNeedToRestoreISandBT & 1)
     mScope->SetImageShift(mImageShiftXtoRestore, mImageShiftYtoRestore);
-  if (mNeedToRestoreISandBT & 2)
-    mScope->SetBeamTilt(mBeamTiltXtoRestore, mBeamTiltYtoRestore);
-  if (mNeedToRestoreISandBT & 4)
-    mScope->SetObjectiveStigmator(mAstigXtoRestore, mAstigYtoRestore);
-  if (mNeedToRestoreISandBT & 8)
+  if (mNeedToRestoreISandBT & (2 + 4 + 16 + 32))
+    mWinApp->mParticleTasks->RestoreImageShiftAdjustments(mBeamTiltXtoRestore,
+      mBeamTiltYtoRestore, mAstigXtoRestore, mAstigYtoRestore, mXtiltXtoRestore,
+      mXtiltYtoRestore, mAbsFocusToRestore);
+  if (!(mNeedToRestoreISandBT & 16) && (mNeedToRestoreISandBT & 8))
     mScope->SetDefocus(mDefocusToRestore);
 
   // Clear flags set by this shot setup

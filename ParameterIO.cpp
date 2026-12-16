@@ -5295,6 +5295,13 @@ int CParameterIO::ReadCalibration(CString strFileName)
         comaVsIS.userSetting = false;
         comaVsIScals->push_back(comaVsIS);
 
+      } else if (NAME_IS("LPPXtiltVsISCal")) {
+        mWinApp->mAutoTuning->SetLPPCalMatrix(false, itemFlt[1], itemFlt[2], itemFlt[3],
+          itemFlt[4]);
+      } else if (NAME_IS("LPPDefocusVsISCal")) {
+        mWinApp->mAutoTuning->SetLPPCalMatrix(true, itemFlt[1], itemFlt[2], itemFlt[3],
+          itemFlt[4]);
+
       } else if (NAME_IS("BeamIntensityTable")) {
         nCal = itemInt[1];
         index = itemInt[2];
@@ -5722,6 +5729,7 @@ void CParameterIO::WriteCalibration(CString strFileName)
   AstigCalib astig;
   CArray <ComaCalib, ComaCalib> *comaCals = mWinApp->mAutoTuning->GetComaCals();
   ComaCalib coma;
+  ScaleMat calMat;
   CArray <CtfBasedCalib, CtfBasedCalib> *ctfAstigCals =
     mWinApp->mAutoTuning->GetCtfBasedCals();
   CtfBasedCalib ctfCal;
@@ -5918,6 +5926,16 @@ void CParameterIO::WriteCalibration(CString strFileName)
       comaVsIS = comaVsIScals->at(i);
       if (!comaVsIS.userSetting) {
         WriteComaVsISCalToString(comaVsIS, string);
+        mFile->WriteString(string);
+      }
+    }
+
+    // Write calibrations for LPP corrections for IS
+    for (i = 0; i < 2; i++) {
+      calMat = mWinApp->mAutoTuning->GetLPPCalMatrix(i != 0);
+      if (calMat.xpx) {
+        string.Format("%s %g %g %g %g\n", i ? "LPPDefocusVsISCal" : "LPPXtiltVsISCal",
+          calMat.xpx, calMat.xpy, calMat.ypx, calMat.ypy);
         mFile->WriteString(string);
       }
     }

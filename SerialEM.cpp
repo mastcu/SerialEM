@@ -81,7 +81,7 @@
 #define new DEBUG_NEW
 #endif
 
-#define VERSION_STRING  "SerialEM Version 4.3.1"
+#define VERSION_STRING  "SerialEM Version 4.4.0beta"
 #define TAG_STRING      "(Tagged SEM_4-3-1, 12/15/26)"
 #define DEPRECATED_PYTHON  "3.9"
 

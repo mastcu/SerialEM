@@ -4161,6 +4161,18 @@
             an absolute focus value.</TD>
         </TR>
         <TR>
+          <TD class="scriptcommand">SetLPPCalMatrixForISAdj #T #XX #XY [#YX #YY]</TD>
+          <TD>Stores the given values for compensating for image shift as a matrix in 
+            calibrations.&nbsp; If<strong> #T</strong> is 0, four values must be entered to 
+            specify a needed change in the X-lens tilt deflector: the change in the X 
+            deflector per change in X and Y image shift (<b>#XX</b> and <b>#XY</b>), then the change in the Y deflector 
+            per change in X and Y image shift (<b>#YX</b> and <b>#YY</b>).&nbsp; If <strong>#T </strong>is non-zero, two 
+            or four values can be entered, the first being the change in defocus per change 
+            in X image shift (<B>#XX</B>) and the last being the defocus change per change in Y image 
+            shift (<b>#XY</b> or <b>#YY</b>).&nbsp; Calibrations must be saved for these values to be present on the 
+            next run of SerialEM.&nbsp; Command added in 4.4, 15-Dec-26.</TD>
+        </TR>
+        <TR>
           <TD colspan="2"><A name="filter_commands"></A><B>Energy Filter Commands</B></TD>
         </TR>
         <TR>
@@ -4728,14 +4740,18 @@
 &nbsp; BTy = ISx * ypx + ISy * ypy</TD>
         </TR>
         <TR>
-          <TD class="scriptcommand">AdjustBeamTiltforIS</TD>
+          <TD class="scriptcommand">AdjustBeamTiltforIS [#S] [#X #Y]</TD>
           <TD>&nbsp;Adjusts beam tilt to compensate for the current image shift (as
-            displayed in the Scope Status panel), provided that the
+            displayed in the Scope Status panel) or the image shift given in the optional <b>#X</b>
+            and <b>#Y</b>, provided that the
             <a href="menu_focus.htm#hid_focustuning_comavs">Coma vs. Image Shift</a>
             calibration has been done.&nbsp; This command saves the current beam tilt, if it
             has not been saved before in the script, and it will be automatically restored
             when the script exits.&nbsp; Astigmatism will also be adjusted if that calibration
-             includes an astigmatism estimate, unless the property 'SkipAstigAdjustmentForIS' is set.</TD>
+             includes an astigmatism estimate, unless the property 'SkipAstigAdjustmentForIS' is set.&nbsp; X-lens tilt
+            and defocus will also be adjusted if calibrations exist for them, unless the optional <b>#S</b>
+            is set non-zero to skip them.
+          </TD>
         </TR>
         <TR>
           <TD class="scriptcommand">CBAstigComa #T #C #A [#L] [#S]</TD>
