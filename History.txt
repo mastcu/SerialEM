@@ -3,6 +3,9 @@ This is a record of changes to SerialEM since it was first publicly released.
 * marks changes or enhancements noticeable to the user, or items of particular
 significance, for the stable release version
 ============================================================================
+12/17/26: Fixed crash from early return with 0 frames from K2/K3, broken
+12/5/26 (In 4.3).
+
 12/15/26: SEM_4-3-1 stable
 12/15/26: SEM_4-2-30
 12/15/26: Added an option to display indexes in script toolbar buttons with

@@ -11078,22 +11078,24 @@ void CCameraController::DisplayNewImage(BOOL acquired)
 
       // Compute the dose rate from mean using an unadjusted exposure time here
       // to get the scaling factor right for use elsewhere
-      imBuf->mExpForDoseRate = 0.;
-      if (mTD.NumAsyncSumFrames != 0 && imBuf->mSampleMean > EXTRA_VALUE_TEST &&
-        IsDirectDetector(mParam) && extra->m_fDose > 0 &&
-        !mWinApp->mProcessImage->DoseRateFromMean(imBuf, imBuf->mSampleMean, camRate)) {
-        if (mDoseAdjustmentFactor > 0.)
-          camRate *= mDoseAdjustmentFactor;
-        specRate = extra->m_fDose *
-          (float)pow((double)extra->mPixel / extra->mBinning, 2) /
-          B3DMAX(0.0025f, partialExposure - mParam->deadTime);
-        mParam->specToCamDoseFac = camRate / B3DMAX(0.000001f, specRate);
+      if (mTD.NumAsyncSumFrames != 0) {
+        imBuf->mExpForDoseRate = 0.;
+        if (imBuf->mSampleMean > EXTRA_VALUE_TEST &&
+          IsDirectDetector(mParam) && extra->m_fDose > 0 &&
+          !mWinApp->mProcessImage->DoseRateFromMean(imBuf, imBuf->mSampleMean, camRate)) {
+          if (mDoseAdjustmentFactor > 0.)
+            camRate *= mDoseAdjustmentFactor;
+          specRate = extra->m_fDose *
+            (float)pow((double)extra->mPixel / extra->mBinning, 2) /
+            B3DMAX(0.0025f, partialExposure - mParam->deadTime);
+          mParam->specToCamDoseFac = camRate / B3DMAX(0.000001f, specRate);
+        }
+        imBuf->mExpForDoseRate = extra->mExposure;
+
+        if (imBuf->mSampleMean > EXTRA_VALUE_TEST && IsDirectDetector(mParam))
+          mWinApp->mProcessImage->DoseRateFromMean(imBuf, imBuf->mSampleMean,
+            extra->mDoseRate);
       }
-      imBuf->mExpForDoseRate = extra->mExposure;
-      if (mTD.NumAsyncSumFrames != 0 && imBuf->mSampleMean > EXTRA_VALUE_TEST &&
-        IsDirectDetector(mParam))
-        mWinApp->mProcessImage->DoseRateFromMean(imBuf, imBuf->mSampleMean,
-          extra->mDoseRate);
       if (mParam->STEMcamera)
         extra->mAxisAngle = mParam->imageRotation + mWinApp->GetAddedSTEMrotation();
       else if (!mMagBefore) {
