@@ -1260,11 +1260,10 @@ int CMultiShotDlg::SetupTempMontage(const char *filename, int xNframes, int yNfr
   montP->cameraIndex = mWinApp->GetCurrentActiveCamera();
   montP->numToSkip = 0;
   montP->fitToPolygonID = 0;
-  if (camP->unsignedImages && !mWinApp->mCamera->GetDivideBy2()) {
-    fileOpt = mWinApp->mDocWnd->GetFileOpt();
-    saveMode = fileOpt->mode;
+  fileOpt = mWinApp->mDocWnd->GetFileOpt();
+  saveMode = fileOpt->mode;
+  if (camP->unsignedImages && !mWinApp->mCamera->GetDivideBy2())
     fileOpt->mode = MRC_MODE_USHORT;
-  }
   mWinApp->mDocWnd->LeaveCurrentFile();
   err = mWinApp->mDocWnd->GetMontageParamsAndFile(2, montP->xNframes,
     montP->yNframes, filename);
