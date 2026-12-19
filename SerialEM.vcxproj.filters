@@ -587,7 +587,7 @@
     <ClInclude Include="PixieLib\PLCoolUI.h">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="ScriptToolSettingsDlg.h">
+    <ClInclude Include="MacroToolbarSettingsDlg.h">
       <Filter>Header Files</Filter>
     </ClInclude>
   </ItemGroup>
@@ -944,6 +944,9 @@
       <Filter>HTML Help Topics</Filter>
     </None>
     <None Include="hlp\html\states_menu.htm">
+      <Filter>HTML Help Topics</Filter>
+    </None>
+    <None Include="hlp\html\hidd_macrotoolsettings.htm">
       <Filter>HTML Help Topics</Filter>
     </None>
   </ItemGroup>
@@ -1413,7 +1416,7 @@
     <ClCompile Include="PixieLib\PupText.cpp">
       <Filter>CSource Files</Filter>
     </ClCompile>
-    <ClCompile Include="ScriptToolSettingsDlg.cpp">
+    <ClCompile Include="MacroToolbarSettingsDlg.cpp">
       <Filter>CSource Files</Filter>
     </ClCompile>
   </ItemGroup>
