@@ -1776,15 +1776,19 @@ void CMultiShotDlg::ManageEnables(void)
   m_statSpacing.SetWindowText(str);
 
   // Update the calibration conditions in case they changed
+  bool fromSet = mWinApp->mAutoTuning->GetComaVsIScalFromSettings() != 0;
+  CString source = fromSet ? "Settings" : "Calibrations";
   if (comaVsIS->magInd <= 0) {
     SetDlgItemText(IDC_STAT_COMA_IS_CAL,
       mWinApp->mNavHelper->GetSkipAstigAdjustment() >= 0 ?
-      "Coma versus image shift is not calibrated" :
-      "Astigmatism versus image shift is not calibrated");
-    SetDlgItemText(IDC_STAT_COMA_CONDITIONS, "");
+      "No coma vs image shift calibration from " + source + "." :
+      "No astigmatism vs image shift calibration from " + source + ".");
+    str.Format("To use one from %s, see Specialized Options", fromSet ? "Calibrations" : 
+      "Settings");
+    SetDlgItemText(IDC_STAT_COMA_CONDITIONS, str);
   } else {
     comaVsIS = &mWinApp->mAutoTuning->GetComaVsISCals()->at(close);
-    str.Format("%s versus image shift was calibrated at:",
+    str.Format("%s vs image shift available from " + source + ":",
       mWinApp->mNavHelper->GetSkipAstigAdjustment() >= 0 ? "Coma" : "Astigmatism");      
     if (fabs(interp) > matchLim && fabs(1 - interp) > matchLim)
       str += "*";

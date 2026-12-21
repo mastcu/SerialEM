@@ -775,7 +775,7 @@ void CFocusManager::OnAutofocusListCalibrations()
             str += str2;
           }
 
-          str2.Format("     %.3f  %.3f  %.3f  %.3f     %.3f  %.3f  %.3f  %.3f",
+          str2.Format("     %.4g  %.4g  %.4g  %.4g     %.4g  %.4g  %.4g  %.4g",
             cvsis.matrix.xpx, cvsis.matrix.xpy, cvsis.matrix.ypx, cvsis.matrix.ypy,
             cvsis.astigMat.xpx, cvsis.astigMat.xpy, cvsis.astigMat.ypx, 
             cvsis.astigMat.ypy);

@@ -3538,7 +3538,7 @@ BEGIN
     CONTROL         "Adjust beam tilt && astig to compensate for image shift",IDC_CHECK_ADJUST_BEAM_TILT,
                     "Button",BS_AUTOCHECKBOX | WS_TABSTOP,6,352,170,10
     LTEXT           " Coma versus image shift was calibrated with:",IDC_STAT_COMA_IS_CAL,13,362,163,8
-    LTEXT           "0.8 um IA, spot 8, nanoprobe, 70 um aperture",IDC_STAT_COMA_CONDITIONS,14,370,157,8
+    LTEXT           "0.8 um IA, spot 8, nanoprobe, 70 um aperture",IDC_STAT_COMA_CONDITIONS,13,370,163,8
     CONTROL         "Do multiple Records within each hole",IDC_CHECK_DO_SHOTS_IN_HOLE,
                     "Button",BS_AUTOCHECKBOX | WS_TABSTOP,6,4,137,10
     CONTROL         "Do Records in multiple holes",IDC_CHECK_DO_MULTIPLE_HOLES,
