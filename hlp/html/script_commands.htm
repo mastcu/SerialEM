@@ -4173,6 +4173,23 @@
             next run of SerialEM.&nbsp; Command added in 4.4, 15-Dec-26.</TD>
         </TR>
         <TR>
+          <TD class="scriptcommand">AnalyzeLPPRonchigram buf [#R1] [#P] [#R2] [#K] [#D]</TD>
+          <TD>Analyzes a ronchigram obtained with a laser phase plate for the frequency and 
+            phase of the waves in two directions that produce periodic bright spots in the 
+            image.&nbsp; See comments in analyzeRonchi.cpp in SerialEM/Shared or IMOD/mrc 
+            for more details about the arguments.&nbsp; Set optional values: <b>#R1</b> to the first 
+            reduction of the image, whose default is 32 divided by the internal binning of the 
+            image (i.e., 1, not 0.5, for K2/K3 super-resolution); <b>#P</b> to the padded size for 
+            taking the FFT (default 2048); <b>#R2</b> to the reduction for the second stage in 
+            which real-space peaks are detected, default 4; <b>#K</b> to the sigma for kernel
+            smoothing of the second reduced image, default 3.5; <b>#D</b> to 1 for debug output, or
+            2 for images in addition.&nbsp; Enter 0 for any value to take the default.&nbsp; Reports
+            the X and Y components of the frequency with the larger X value in 1/microns, the components of the
+            frequency with the larger Y value, and the phases for the first and second 
+            frequencies in radians. &nbsp; Command added in 4.4, 22-Dec-26.
+          </TD>
+        </TR>
+        <TR>
           <TD colspan="2"><A name="filter_commands"></A><B>Energy Filter Commands</B></TD>
         </TR>
         <TR>

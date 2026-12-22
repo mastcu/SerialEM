@@ -63,6 +63,8 @@
 #include "Shared\iimage.h"
 #include "Shared\autodoc.h"
 #include "Shared\ctffind.h"
+#include "Shared\cfft.h"
+#include "Shared\analyzeRonchi.h"
 #include "Image\KStoreADOC.h"
 #include "XFolderDialog\XFolderDialog.h"
 #include "ManyChoiceDlg.h"
@@ -6397,6 +6399,39 @@ int CMacCmd::SetLPPCalMatrixForISAdj()
   }
   mWinApp->mAutoTuning->SetLPPCalMatrix(which != 0, mItemFlt[2], mItemFlt[3], mItemFlt[4],
     mItemFlt[5]);
+  return 0;
+}
+
+// AnalyzeLPPRonchigram
+int CMacCmd::AnalyzeLPPRonchigram()
+{
+  int index;
+  EMimageBuffer *imBuf;
+  KImage *image;
+  float pixel, xfreqs[2], yfreqs[2], phases[2];
+  if (ConvertBufferLetter(mStrItems[1], 0, true, index, mStrCopy))
+    ABORT_LINE(mStrCopy);
+  imBuf = &mImBufs[index];
+  image = imBuf->mImage;
+  if (!image)
+    ABORT_LINE("Buffer contains no image for line:\n\n");
+  if (!imBuf->mBinning && mItemEmpty[2])
+    ABORT_LINE("Image buffer has no binning information for line:\n\n");
+  pixel = mShiftManager->GetPixelSize(imBuf);
+  if (!pixel)
+    ABORT_LINE("Buffer has no pixel size information for line:\n\n");
+  index = analyzeLaserRonchigram(image->getData(), image->getType(), image->getWidth(),
+    image->getHeight(), pixel, mItemInt[2] > 0 ? mItemInt[2] : 32 / imBuf->mBinning,
+    mItemInt[3] > 0 ? mItemInt[3] : 2048, 3, mItemInt[4] > 0 ? mItemInt[4] : 4,
+    mItemFlt[5] > 0 ? mItemFlt[5] : 3.5f, xfreqs, yfreqs, phases, mItemInt[6], todfftc);
+  if (index) {
+    SetReportedValues(0., 0., index);
+    mLogRpt.Format("Error %d returned from analyzeLaserRonchigram", index);
+  } else {
+    SetReportedValues(xfreqs[0], yfreqs[0], xfreqs[1], yfreqs[1], phases[0], phases[1]);
+    mLogRpt.Format("Frequencies (%.3f, %.3f) and (%.3f, %.3f) / um; phases %.3f  and %.3f"
+      " rad\n", xfreqs[0], yfreqs[0], xfreqs[1], yfreqs[1], phases[0], phases[1]);
+  }
   return 0;
 }
 
