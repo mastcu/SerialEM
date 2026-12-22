@@ -48,7 +48,8 @@
   Integration edit box and spin box  IDC_EDITINTEGRATION  and IDC_SPININTEGRATION,
      m_iIntegration, stored in integration
   "Use Hardware ROI" check box  IDC_CHECK_HARDWARE_ROI  m_bUseHwROI_OvDiff used for DE and
-     stored in magAllShots, or for OneView for diffraction and stored in K2ReadMode
+     stored in magAllShots, or for OneView for diffraction and stored in K2ReadMode, or
+     for K3 dark mode and store in flags
   */
 
 static int idTable[] = {IDC_STATCAMERA, IDC_RCAMERA1, IDC_RCAMERA2, IDC_RCAMERA3,
