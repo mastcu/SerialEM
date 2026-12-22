@@ -572,7 +572,7 @@ KImage *KStoreMRC::getRect(void)
     switch(mMode){
       case 0:
         retVal = new KImage();
-        retVal->setMode(kUBYTE);
+        retVal->setType(kUBYTE);
         retVal->useData(theData, width, height);
         break;
       case 1:
