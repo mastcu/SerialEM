@@ -3,6 +3,9 @@ This is a record of changes to SerialEM since it was first publicly released.
 * marks changes or enhancements noticeable to the user, or items of particular
 significance, for the stable release version
 ============================================================================
+12/22/26: Improved clarity of distinguishing whether coma vs IS calibrations
+came from the settings or calibration file (In 4.3)
+
 12/18/26: Fixed crash in Step To & Adjust IS with a Preview montage (In 4.3).
 
 12/17/26: Fixed crash from early return with 0 frames from K2/K3, broken
