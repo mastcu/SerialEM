@@ -5257,11 +5257,11 @@ int CCameraController::SetupK2SavingAligning(const ControlSet &conSet, int inSet
     else if (conSet.K2ReadMode == COUNTING_MODE)
       refFile = mParam->countingRefForK2;
     if (mUseK3CorrDblSamp && CanK3DoCorrDblSamp(mParam)) {
-      if (conSet.flags & CONS_FLAG_DARK_MODE && CanK3DoDarkMode(mParam, true))
+      if ((conSet.flags & CONS_FLAG_DARK_MODE) && CanK3DoDarkMode(mParam, true))
         refFile.Replace(".m1.", ".m11.");
       else
         refFile.Replace(".m1.", ".m3.");
-    } else if (conSet.flags & CONS_FLAG_DARK_MODE && CanK3DoDarkMode(mParam, false)) {
+    } else if ((conSet.flags & CONS_FLAG_DARK_MODE) && CanK3DoDarkMode(mParam, false)) {
       refFile.Replace(".m1.", ".m13.");
     }
 
@@ -5973,7 +5973,7 @@ void CCameraController::CapManageCoordinates(ControlSet & conSet, int &gainXoffs
       mTD.K2ParamFlags |= K2_TAKE_BINNED_FRAMES;
     if (mUseK3CorrDblSamp && CanK3DoCorrDblSamp(mParam))
       mTD.K2ParamFlags |= K3_USE_CORR_DBL_SAMP;
-    if (conSet.flags & CONS_FLAG_DARK_MODE && CanK3DoDarkMode(mParam, mUseK3CorrDblSamp))
+    if ((conSet.flags & CONS_FLAG_DARK_MODE) && CanK3DoDarkMode(mParam, mUseK3CorrDblSamp))
       mTD.K2ParamFlags |= K3_USE_DARK_MODE;
   }
   if (doubledBinning && !superRes)
