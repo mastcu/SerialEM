@@ -187,6 +187,7 @@ struct SynchroThreadData {
   int lowestM;                 // Used in tests when doing mag
   DWORD lastNormalizationTime; // Tick count when operation done
   int newProbeMode;            // set when changing STEM mag
+  int intermediateLMindex;     // Go to this intermediate magbefore another nag in LM
   int normAllOnMagChange;      // The rest of these are copies of scope properties
   int lowestMModeMagInd;
   int lowestSecondaryMag;
@@ -406,6 +407,7 @@ public:
     GetSetMember(int, InsertDetectorDelay);
   GetSetMember(int, SelectDetectorDelay);
   SetMember(BOOL, UsePLforIS);
+  GetSetMember(BOOL, UsePLinLMforIS);
   GetSetMember(BOOL, UseCLA2forSTEM);
   GetMember(int, ChangingLDArea);
   BOOL GetClippingIS();
@@ -637,6 +639,7 @@ public:
   GetSetMember(float, ScanFOVscaling);
   GetSetMember(int, XLensTiltInMrad);
   GetMember(int, XLensModeAvailable);
+  GetSetMember(int, IntermediateLMmagInd);
   void SetFakeTiltOffset(float offset);
   float GetFakeTiltOffset();
   static int GetScopeCallFromPlugin() {return mScopeCallFromPlugin ; };
@@ -923,6 +926,7 @@ private:
   CArray<JeolCartridgeData, JeolCartridgeData> mJeolLoaderInfo;
   CArray<FreeLensSequence, FreeLensSequence> mFLCSequences;
   BOOL mUsePLforIS;           // Flag to use PL when initialize scope
+  BOOL mUsePLinLMforIS;       // Fla to use PL in LM only
   BOOL mUseCLA2forSTEM;       // Flag to use CLA2 for JEOL STEM
   bool mXYbacklashValid;      // Flag that backlash values are still valid for a position
   bool mZbacklashValid;       // Flag that Z backlash values still valid for a position
@@ -1091,6 +1095,7 @@ private:
   int mMaxUtapiService;        // Maximum UTAPI service # in plugin from array of names
   float mScanFOVscaling;       // Scaling for mag computation from scan FOV in UTAPI
   int mXLensTiltInMrad;        // Scale to mrad if non-zero
+  int mIntermediateLMmagInd;   // Mag index to go to whenever going to mag in LM
   FEIPluginParams mFEIPluginParams;  // Params to pass to plugin to avoid callbacks
   int mAdvancedScriptVersion;  // My internal version number for advanced scripting
   int mPluginVersion;          // Version of plugin or server

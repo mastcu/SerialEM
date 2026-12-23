@@ -1672,7 +1672,9 @@ int CShiftCalibrator::MagRangeWithoutIScal(int camera)
   int mag, i, curMag;
   ScaleMat aMat;
   mLowestISOmag = 0;
-  if (mScope->GetUsePLforIS()) {
+
+  curMag = mScope->GetMagIndex();    // TODO: does this make sense?
+  if (mScope->GetUsePLforIS(curMag)) {
 
     // If using projector shift, check that the current mag has a shift cal and find
     // lowest mag in continuous sequence with calibrations
@@ -1686,7 +1688,6 @@ int CShiftCalibrator::MagRangeWithoutIScal(int camera)
     return 0;
   }
 
-  curMag = mScope->GetMagIndex();
 
   // Otherwise check presence of usable image shift in each range
   // This could be a pretty harsh test if ranges are defined before image shift calibrated

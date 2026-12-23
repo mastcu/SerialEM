@@ -1928,7 +1928,7 @@ ScaleMat CShiftManager::IStoGivenCamera(int inMagInd, int inCamera)
       if (iMag < limlo || iMag > limhi)
         continue;
       if (mMagTab[iMag].matIS[inCamera].xpx != 0.) {
-        if (!STEMcamera && mScope->GetUsePLforIS() &&
+        if (!STEMcamera && mScope->GetUsePLforIS(inMagInd) &&
           mScope->BothLMorNotLM(iMag, false, inMagInd, false)) {
             if (debug)
               SEMTrace('c', "IStoGivenCamera at cam %d mag %d by direct copy of PLA cal "

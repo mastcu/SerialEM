@@ -439,6 +439,7 @@ CEMscope::CEMscope()
   mUseJeolGIFmodeCalls = 0;
   mJeolSTEMunitsX = false;
   mUsePLforIS = false;
+  mUsePLinLMforIS = false;
   mJeolHasNitrogenClass = false;
   mJeolHasExtraApertures = false;
   mJeolCondenserApIDtoUse = -1;
@@ -591,6 +592,7 @@ CEMscope::CEMscope()
   mFEIPluginParams.disconnectThreshPtr = &mUtapiDisconnectThres;
   mFEIPluginParams.scanFOVscalingPtr = &mScanFOVscaling;
   mFEIPluginParams.XLensTiltInMradPtr = &mXLensTiltInMrad;
+  mIntermediateLMmagInd = 0;
   mAdvancedScriptVersion = 0;
   mPluginVersion = 0;
   mPlugFuncs = NULL;
@@ -771,6 +773,8 @@ int CEMscope::Initialize()
       mJeolSD.postMagStageDelay = mPostMagStageDelay;
       mJeolSD.lowestNonLMmag = mLowestMModeMagInd;
       SetJeolUsePLforIS(mUsePLforIS);
+      if (mUsePLinLMforIS)
+        mJeolParams.flags |= JEOL_USE_PLA_FOR_IS_IN_LM;
       mJeolSD.useCLA2forSTEM = mUseCLA2forSTEM;
       mJeolParams.STEMunitsX = mJeolSTEMunitsX;
       mJeolParams.scanningMags = false;
@@ -902,6 +906,12 @@ int CEMscope::Initialize()
           break;
         }
       }
+    }
+
+    // Add boundaries for PLA in LM only
+    if (mUsePLinLMforIS) {
+      for (ind = 2; ind < GetLowestNonLMmag(); ind++)
+        AddShiftBoundary(ind);
     }
 
     // Copy the boundary list to the EFTEM list and change LM boundary to EFTEM one
@@ -1096,7 +1106,7 @@ int CEMscope::Initialize()
     // updates depending on what is not available by event
     if (mUpdateByEvent) {
       mJeolSD.highFlagsNew = JUPD_CURRENT | JUPD_INTENSITY | JUPD_FOCUS;
-      if (mJeolSD.usePLforIS )
+      if (mJeolSD.usePLforIS || mUsePLinLMforIS)
         mJeolSD.highFlagsNew |= JUPD_IS;
       if (!mScreenByEvent && mReportsLargeScreen) {
         mJeolSD.lowFlagsNew = JUPD_SCREEN;
@@ -3126,7 +3136,8 @@ BOOL CEMscope::GetImageShift(double &shiftX, double &shiftY)
   GetTiltAxisIS(axisISX, axisISY);
 
   // Plugin will return from state if it is true IS and updating by event, or getting fast
-  bool needMutex = !(JEOLscope && ((mJeolSD.eventDataIsGood && !mJeolSD.usePLforIS) ||
+  bool needMutex = !(JEOLscope && ((mJeolSD.eventDataIsGood && !mJeolSD.usePLforIS &&
+    !(mUsePLinLMforIS && mLastMagIndex < GetLowestNonLMmag() && !mLastSTEMmode)) ||
     sGettingValuesFast));
   if (needMutex)
     ScopeMutexAcquire("GetImageShift", true);
@@ -3173,7 +3184,8 @@ BOOL CEMscope::ChangeImageShift(double shiftX, double shiftY, BOOL bInc)
   const double Jeol_IS1Y_to_um =  0.00434;
   bool needBeamShift = false;
   int magIndex, neutXnew, neutYnew, neutXold, neutYold, dir, mag, numChg = 0;
-  short ID = mJeolSD.usePLforIS ? 11 : 8;
+  short ID = (mJeolSD.usePLforIS || (mUsePLinLMforIS && mLastMagIndex < 
+    GetLowestNonLMmag())) ? 11 : 8;
   mLastISdelX = shiftX;
   mLastISdelY = shiftY;
   ScaleMat IStoBS;
@@ -4388,6 +4400,8 @@ BOOL CEMscope::SetMagIndex(int inIndex)
   mSynchroTD.normalize = (mSkipNormalizations & 1) ? 0 : 1;
   mSynchroTD.consolidatingNorms = mConsolidateLDNorms;
   mSynchroTD.newProbeMode = mProbeMode;
+  mSynchroTD.intermediateLMindex = (inIndex < lowestM && inIndex != mIntermediateLMmagInd
+    && currentIndex != mIntermediateLMmagInd) ? mIntermediateLMmagInd : 0;
 
   // JEOL STEM dies if mag is changed too soon after last image;
   if (JEOLscope && ifSTEM && !camParam->pluginName.IsEmpty()) {
@@ -4478,7 +4492,11 @@ BOOL CEMscope::SetMagKernel(SynchroThreadData *sytd)
 
       if (sytd->initialSleep > 0)
         Sleep(sytd->initialSleep);
-
+      if (sytd->intermediateLMindex > 0) {
+        ticks = GetTickCount();
+        PLUGSCOPE_SET(MagnificationIndex, sytd->intermediateLMindex);
+        WaitForLensRelaxation(relaxFlag, ticks);
+      }
       ticks = GetTickCount();
       PLUGSCOPE_SET(MagnificationIndex, inIndex);
       WaitForLensRelaxation(relaxFlag, ticks);
@@ -4520,6 +4538,8 @@ BOOL CEMscope::SetMagKernel(SynchroThreadData *sytd)
         // Disable autonormalization, change mag, normalize and reenable
         if (!sytd->consolidatingNorms)
           AUTONORMALIZE_SET(*vFalse);
+        if (sytd->intermediateLMindex > 0)
+          PLUGSCOPE_SET(MagnificationIndex, sytd->intermediateLMindex);
         PLUGSCOPE_SET(MagnificationIndex, inIndex);
 
         // Hitachi needs to poll and make sure associated changes are done
@@ -5135,7 +5155,8 @@ void CEMscope::CalibrateNeutralIS(int calType)
 // Do one mag at a time so that the calibration can be stopped
 void CEMscope::CalNeutralNextMag(int magInd)
 {
-  short ID = mJeolSD.usePLforIS ? 11 : 8;
+  short ID = (mJeolSD.usePLforIS || (mUsePLinLMforIS && mLastMagIndex <
+    GetLowestNonLMmag())) ? 11 : 8;
   double oldISX, oldISY, newISX, newISY;
   HitachiParams *hParams = mWinApp->GetHitachiParams();
 
@@ -5235,13 +5256,15 @@ void CEMscope::SetMagChanged(int inIndex)
 {
   CSerialEMApp *winApp = (CSerialEMApp *)AfxGetApp();
   JeolStateData *JSDp = &winApp->mScope->mJeolSD;
+  CEMscope *scope = winApp->mScope;
   mMagChanged = false;
   mInternalPrevMag = mLastMagIndex;
   mLastMagIndex = inIndex;
   mInternalMagTime = GetTickCount();
   if (JEOLscope) {
     SEMAcquireJeolDataMutex();
-    if (!JSDp->usePLforIS && !JSDp->JeolSTEM)
+    if (!JSDp->usePLforIS && !(scope->GetUsePLinLMforIS() && 
+      inIndex < scope->GetLowestNonLMmag()) && !JSDp->JeolSTEM)  
       JSDp->internalMagTime = mInternalMagTime;
     SEMReleaseJeolDataMutex();
   }
@@ -9715,12 +9738,15 @@ void SEMSetJeolStateMag(int magIndex, BOOL needMutex)
     SEMReleaseJeolDataMutex();
 }
 
+// This one is mag-specific so answer for the mag
 BOOL CEMscope::GetUsePLforIS(int magInd)
 {
-  return (JEOLscope && mJeolSD.usePLforIS) || (HitachiScope &&
-    magInd >= mLowestSecondaryMag);
+  return (JEOLscope &&
+    (mJeolSD.usePLforIS || (mUsePLinLMforIS && magInd < GetLowestNonLMmag())) ||
+    (HitachiScope && magInd >= mLowestSecondaryMag));
 }
 
+// This one just returns literally what it asked for; used for detector offsets
 BOOL CEMscope::GetUsePLforIS(void)
 {
   return JEOLscope && mJeolSD.usePLforIS;

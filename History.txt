@@ -3,6 +3,12 @@ This is a record of changes to SerialEM since it was first publicly released.
 * marks changes or enhancements noticeable to the user, or items of particular
 significance, for the stable release version
 ============================================================================
+12/23/26: Added property JeolUsePLAforISinLM to enable using projector shift
+for image shift in LM only on a JEOL.
+
+12/23/26: Added property IntermediateLMmagIndex to change to that mag first,
+before going to a mag in LM.
+
 12/22/26: Improved clarity of distinguishing whether coma vs IS calibrations
 came from the settings or calibration file (In 4.3)
 

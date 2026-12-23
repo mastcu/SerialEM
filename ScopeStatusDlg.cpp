@@ -359,11 +359,12 @@ void CScopeStatusDlg::Update(double inCurrent, int inMagInd, double inDefocus,
     mWinApp->mAlignFocusWindow.UpdateEucenFocus(inMagInd, temNano);
 
   // Maintain PLA/IS/CLA for JEOL
-  if (STEM != mSTEM && JEOLscope && !mWinApp->GetStartingProgram()) {
+  if ((STEM != mSTEM || (mWinApp->mScope->GetUsePLinLMforIS() && inMagInd != mMag)) &&
+    JEOLscope && !mWinApp->GetStartingProgram()) {
     SetDlgItemText(IDC_STATISORPS, B3DCHOICE(STEM, "CLA",
-      mWinApp->mScope->GetUsePLforIS() ? "PLA" : "IS"));
+      mWinApp->mScope->GetUsePLforIS(inMagInd) ? "PLA" : "IS"));
     mWinApp->mAlignFocusWindow.SetDlgItemText(IDC_BUTRESETSHIFT, B3DCHOICE(STEM,
-      "Reset CLA", mWinApp->mScope->GetUsePLforIS() ? "Reset PLA" : "Reset IS"));
+      "Reset CLA", mWinApp->mScope->GetUsePLforIS(inMagInd) ? "Reset PLA" : "Reset IS"));
   }
 
   // Handle mag
