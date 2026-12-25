@@ -455,9 +455,9 @@ int CParticleTasks::StartMultiShot(int numPeripheral, int doCenter, float spokeR
   // Get the starting image shift and relevant values to restore and to
   // increment from when compensating
   mScope->GetImageShift(mBaseISX, mBaseISY);
-  delFocus = 0;
   mBaseBeamTiltX = mBaseAstigX = mBaseXtiltX = EXTRA_NO_VALUE;
   mBaseAbsFocus = -999.;
+  mMSBaseDefocus = EXTRA_NO_VALUE;
   if (mMSAdjustBeamTilt) {
     flags = ISADJ_GET_STARTS;
     delISX = delISY = 0.;
@@ -481,6 +481,8 @@ int CParticleTasks::StartMultiShot(int numPeripheral, int doCenter, float spokeR
     mCenterXtiltY = mBaseXtiltY + delXtiltY;
     if (delFocus)
       mMSBaseDefocus = baseFocus + delFocus;
+    else
+      mMSBaseDefocus = mScope->GetDefocus();
 
     if (GetDebugOutput('I') && (flags & ISADJ_DO_ADJUST)) {
       str.Format("For starting IS  %.3f %.3f  setting", delISX, delISY);
@@ -492,7 +494,7 @@ int CParticleTasks::StartMultiShot(int numPeripheral, int doCenter, float spokeR
   // If no base defocus set from that,
   // Need a base defocus in these cases: compensateTilt, mMSForParallelTS, customHoleFocus
   // But here, reproduce the test applied when it is used or reset
-  if ((mMSDefocusTanFac || mMSDefocusIndex >= 0) && !delFocus)
+  if ((mMSDefocusTanFac || mMSDefocusIndex >= 0) && mMSBaseDefocus < EXTRA_VALUE_TEST)
     mMSBaseDefocus = mScope->GetDefocus();
 
   // Set up axis of peripheral shots along tilt axis if tilted enough, otherwise along
