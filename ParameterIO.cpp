@@ -2213,7 +2213,7 @@ void CParameterIO::WriteSettings(CString strFileName)
         mFile->WriteString(oneState);
       }
     }
-    oneState.Format("MGdoApsForStates %d %d", mgParams->MMMdoApsForState, 
+    oneState.Format("MGdoApsForStates %d %d\n", mgParams->MMMdoApsForState, 
       mgParams->finalDoApsForState);
     mFile->WriteString(oneState);
     oneState.Format("CtfAcqSetFlags %d\n", mWinApp->mAutoTuning->GetCtfAcqSetFlags());
