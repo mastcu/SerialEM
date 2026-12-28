@@ -308,7 +308,7 @@ BOOL CMultiShotDlg::OnInitDialog()
         cams += " or ";
       cams += "DE";
     }
-    SetDlgItemText(IDC_STAT_EARLY_GROUP, "Early Returns for" + cams);
+    SetDlgItemText(IDC_STAT_EARLY_GROUP, "Early Returns for " + cams);
   }
   mLastPanelStates[6] = false;
   UpdateSettings();
@@ -1670,7 +1670,8 @@ void CMultiShotDlg::ManageEnables(void)
   m_butCancel.EnableWindow(!mDisabledDialog);
   m_butUseIllumArea.EnableWindow(!mDisabledDialog && mRecBeamSizeEnabled && !parallelTSopen);
   m_butAdjustBeamTilt.EnableWindow(comaVsIS->magInd > 0 && !mDisabledDialog && !parallelTSopen);
-  m_statNumEarly.EnableWindow(m_iEarlyReturn > 0 && camParams->K2Type);
+  m_statNumEarly.EnableWindow(m_iEarlyReturn > 0 && (camParams->K2Type || 
+    (mCanReturnEarly && !mWinApp->GetHasK2OrK3Camera())));
   m_editEarlyFrames.EnableWindow(m_iEarlyReturn > 0 && camParams->K2Type);
   m_butSaveRecord.EnableWindow(m_iEarlyReturn != 2 || 
     (m_iEarlyFrames != 0 && camParams->K2Type) || !canEarly);
