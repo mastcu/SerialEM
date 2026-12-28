@@ -3,6 +3,9 @@ This is a record of changes to SerialEM since it was first publicly released.
 * marks changes or enhancements noticeable to the user, or items of particular
 significance, for the stable release version
 ============================================================================
+12/28/26: Fixed 10% More button in Camera Setup setting small size when size
+is already Full (In 4.3).
+
 12/24/26: SEM_4-3-2
 12/22/26: Improved clarity of distinguishing whether coma vs IS calibrations
 came from the settings or calibration file (In 4.3)

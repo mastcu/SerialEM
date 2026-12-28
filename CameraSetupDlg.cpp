@@ -526,7 +526,7 @@ void CCameraSetupDlg::SetAdjustedSize(int deltaX, int deltaY)
   int Right = mCoordScaling * m_eRight;
   int Top = mCoordScaling * m_eTop;
   int Bottom = mCoordScaling * m_eBottom;
-  int lnew, rnew, tnew, bnew, sizeX, sizeY, trial;
+  int lnew, rnew, tnew, bnew, sizeX, sizeY, trial, atLimit;
   int binning = mBinnings[m_iBinning];
   int sizeXst = (Right - Left) / binning;
   int sizeYst = (Bottom - Top) / binning;
@@ -534,12 +534,14 @@ void CCameraSetupDlg::SetAdjustedSize(int deltaX, int deltaY)
   BOOL update = false;
   for (trial = 0; trial < 100; trial++) {
     update = false;
+    atLimit = 0;
 
     // If both sizes go out of range, set to limits
     if (Left - deltaX < 0 && Right + deltaX > mCameraSizeX) {
       m_eLeft = 0;
       m_eRight = mCameraSizeX / mCoordScaling;
       update = true;
+      atLimit++;
     } else if (Left - deltaX >= 0 && Right + deltaX <= mCameraSizeX &&
       2 * deltaX + Right - Left >= 16) {
 
@@ -554,6 +556,7 @@ void CCameraSetupDlg::SetAdjustedSize(int deltaX, int deltaY)
       m_eTop = 0;
       m_eBottom = mCameraSizeY / mCoordScaling;
       update = true;
+      atLimit++;
     } else if (Top - deltaY >= 0 && Bottom + deltaY <= mCameraSizeY &&
       2 * deltaY + Bottom - Top >= 16) {
       m_eTop -= deltaY / mCoordScaling;
@@ -573,7 +576,7 @@ void CCameraSetupDlg::SetAdjustedSize(int deltaX, int deltaY)
       mCameraSizeY, mParam->moduloY, tnew, bnew, binning, mActiveCameraList[mCurrentCamera],
       m_bSaveFrames ? 1 : 0, m_bAlignDoseFrac ? 1 : 0, mCurSet->useFrameAlign, m_iK2Mode);
     if (B3DSIGN(1, deltaX) * (sizeX - sizeXst) > 3 ||
-      B3DSIGN(1, deltaX) * (sizeY - sizeYst) > 3 || !update)
+      B3DSIGN(1, deltaX) * (sizeY - sizeYst) > 3 || !update || atLimit == 2)
       break;
 
     // If not good enough, increase the deltas
