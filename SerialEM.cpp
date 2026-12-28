@@ -1773,7 +1773,7 @@ BOOL CSerialEMApp::InitInstance()
     message += CString(" ") + (*pyVersions)[iCam].c_str();
     if ((*pyVersions)[iCam].find(DEPRECATED_PYTHON) == 0)
       AppendToLog("WARNING: No module for Python " DEPRECATED_PYTHON " will be included "
-        "in the stable release of SerialEM 4.2");
+        "after the stable release of SerialEM 4.4");
   }
   if (!message.IsEmpty())
     AppendToLog("Paths are defined for Python version(s) " + message,
