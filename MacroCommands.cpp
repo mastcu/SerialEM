@@ -10943,7 +10943,7 @@ int CMacCmd::SetCenteredSize(void)
 int CMacCmd::SetExposureForMean(void)
 {
   double delISX, delISY;
-  int index, index2, ix1, iy1;
+  int index, index2, ix1, special = 0;
   float bmin, bmean;
 
   index = RECORD_CONSET;
@@ -10989,11 +10989,12 @@ int CMacCmd::SetExposureForMean(void)
     ix1 = mCamera->DESumCountForConstraints(mCamParams, &mConSets[index]);
     mCamera->CropTietzSubarea(mCamParams, mConSets[index].right, mConSets[index].left,
       mConSets[index].bottom, mConSets[index].top, mConSets[index].processing,
-      mConSets[index].mode, iy1);
+      mConSets[index].mode, special);
+    SET_SPECIAL_FOR_K2(mCamParams, mConSets[index].K2ReadMode);
     mCamera->ConstrainExposureTime(mCamParams, mConSets[index].doseFrac,
       mConSets[index].K2ReadMode, mConSets[index].binning,
       mCamera->MakeAlignSaveFlags(&mConSets[index]), ix1, bmean,
-      mConSets[index].frameTime, iy1, mConSets[index].mode);
+      mConSets[index].frameTime, special, mConSets[index].mode);
     if (fabs(bmean - mConSets[index].exposure) < 0.00001) {
       if (mLogInfoAction != LOG_IGNORE)
         PrintfToLog("In SetExposureForMean %s, change by a factor of %.4f would require "
@@ -11057,7 +11058,7 @@ int CMacCmd::SetProcessing(void)
 int CMacCmd::SetFrameTime(void)
 {
   BOOL truth;
-  int index, ix0, iy1, newSum, subframes;
+  int index, ix0, special, newSum, subframes;
   float fps, exposure;
   int *sumP;
   bool savingEERorLZW, alignInFalcon, falconCanSave = false;
@@ -11133,10 +11134,11 @@ int CMacCmd::SetFrameTime(void)
   }
   mCamera->CropTietzSubarea(mCamParams, mCamSet->right, mCamSet->left,
     mCamSet->bottom, mCamSet->top, mCamSet->processing,
-    mCamSet->mode, iy1);
+    mCamSet->mode, special);
+  SET_SPECIAL_FOR_K2(mCamParams, mCamSet->K2ReadMode);
   mCamera->ConstrainFrameTime(mCamSet->frameTime, mCamParams,
     mCamSet->binning, (mCamera->IsFalconSaveAsLZW(mCamParams, mCamSet) ||
-      mCamParams->OneViewType) ? mCamSet->K2ReadMode : iy1);
+      mCamParams->OneViewType) ? mCamSet->K2ReadMode : special);
   if ((!falconCanSave || savingEERorLZW) && truth) {
     mCamSet->exposure = mCamSet->frameTime * ix0;
     SetRepValsAndVars(3, mCamSet->frameTime, mCamSet->exposure);

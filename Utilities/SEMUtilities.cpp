@@ -47,7 +47,7 @@ static int SEMCCDcodes[] =
    WRITE_COM_ERROR, OPEN_MDOC_ERROR, WRITE_MDOC_ERROR, COPY_MDOC_ERROR,
    FRAMEALI_BAD_SUBSET, OPEN_SAVED_LIST_ERR, WRITE_SAVED_LIST_ERR, GRAB_AND_SKIP_ERR,
    FRAMEDOC_NO_SAVING, FRAMEDOC_OPEN_ERR, FRAMEDOC_WRITE_ERR, NULL_IMAGE,
-   FRAMETS_NO_ANGLES, VIEW_IS_ACTIVE, 0};
+   FRAMETS_NO_ANGLES, VIEW_IS_ACTIVE, EVENT_FILE_NOT_SET, 0};
 
 static char *SEMCCDmessages[] =
 {"Image not found from ID", "Image has unexpected data type",
@@ -90,7 +90,8 @@ static char *SEMCCDmessages[] =
 "The call to SetupFileSaving specified making tilt sums or using dynamic threshold but"
 " included no tilt angles",
 "The continuous View still appears to be active in DM after calls to stop it; just try"
-" to acquire again - it will probably work."
+" to acquire again - it will probably work.",
+"No file was provided for saving events (a SerialEM error)"
 };
 
 static char *noDesc = "No error description available";

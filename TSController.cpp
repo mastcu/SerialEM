@@ -3871,7 +3871,7 @@ void CTSController::ChangeExposure(double &delFac, double angle, double limit)
   float newExp;
   float diffThresh = 0.05f;
   bool oneFrame;
-  int numFrames, newNum, special;
+  int numFrames, newNum, special = 0;
   bool restoreFirst = delFac == 0. && mBidirSeriesPhase == BIDIR_RETURN_PHASE;
   ControlSet *csets = mCamConSets +
     MAX_CONSETS * mActiveCameraList[mTSParam.cameraIndex];
@@ -3918,7 +3918,9 @@ void CTSController::ChangeExposure(double &delFac, double angle, double limit)
   if (!oneFrame && mCamParams->K2Type && recSet->doseFrac && !mVaryFrameTime &&
     mFixedNumFrames) {
       recSet->frameTime = (float)(newExp / numFrames);
-      mCamera->ConstrainFrameTime(recSet->frameTime, mCamParams);
+      SET_SPECIAL_FOR_K2(mCamParams, recSet->K2ReadMode);
+      mCamera->ConstrainFrameTime(recSet->frameTime, mCamParams, recSet->binning,
+        special);
       newExp = (float)(recSet->frameTime * numFrames);
       SEMTrace('1', "Changing frame time to %.4f, actual exposure to %.4f",
         recSet->frameTime, newExp);
@@ -3942,6 +3944,7 @@ void CTSController::ChangeExposure(double &delFac, double angle, double limit)
     SEMTrace('1', "Frame time for constraint is %.4f", frameTime);
   mCamera->CropTietzSubarea(mCamParams, recSet->right, recSet->left,
     recSet->bottom, recSet->top, recSet->processing, recSet->mode, special);
+  SET_SPECIAL_FOR_K2(mCamParams, recSet->K2ReadMode);
   mCamera->ConstrainExposureTime(mCamParams, recSet->doseFrac, recSet->K2ReadMode,
     recSet->binning, mCamera->MakeAlignSaveFlags(recSet),
     mCamera->DESumCountForConstraints(mCamParams, recSet), newExp, frameTime,

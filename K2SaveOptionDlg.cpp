@@ -170,13 +170,14 @@ BOOL CK2SaveOptionDlg::OnInitDialog()
   int show = (mDEtype && !mCanCreateDir) ? SW_HIDE : SW_SHOW;
   CString str;
   CBaseDlg::OnInitDialog();
+  bool eventSaving = CAM_SAVING_EVENTS(mCamParams, mK2mode);
   m_butSkipRotFlip.EnableWindow(mEnableSkipRotFlip);
   m_butSaveUnnormalized.EnableWindow(mCanGainNormSum);
   SetupPanelTables(idTable, leftTable, topTable, mNumInPanel, mPanelStart);
-  states[0] = mCamParams->GatanCam;
+  states[0] = mCamParams->GatanCam && !eventSaving;
   states[1] = mCanSaveFrameStackMdoc || mK2Type || mCamParams->DectrisType;
-  states[2] = mK2Type;
-  states[3] = mCamParams->GatanCam;
+  states[2] = mK2Type && !eventSaving;
+  states[3] = mCamParams->GatanCam && !eventSaving;
   states[5] = !mDEtype;
   if (mCamParams->FEItype == FALCON4_TYPE && mWinApp->mCamera->GetCanSaveEERformat() > 0) {
     if (mWinApp->mCamera->GetFalconCanDoTiffLZW()) {
@@ -202,7 +203,7 @@ BOOL CK2SaveOptionDlg::OnInitDialog()
     if (mCamParams->STEMcamera)
       EnableDlgItem(IDC_ONE_FRAME_PER_FILE, false);
 
-  } else if (!mK2Type)
+  } else if (!mK2Type || eventSaving)
     mIDsToDrop.push_back(IDC_ONE_FRAME_PER_FILE);
   AdjustPanels(states, idTable, leftTable, topTable, mNumInPanel, mPanelStart, 0);
   m_butSavesTimes100.ShowWindow(mK2Type == K2_SUMMIT);

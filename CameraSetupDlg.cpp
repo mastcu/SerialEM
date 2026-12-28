@@ -1026,6 +1026,7 @@ void CCameraSetupDlg::LoadConsetToDialog()
     if (mParam->K2Type || mParam->canTakeFrames || mFEItype == FALCON4_TYPE) {
       mCamera->CropTietzSubarea(mParam, mCurSet->right, mCurSet->left,
         mCurSet->bottom, mCurSet->top, mCurSet->processing, mCurSet->mode, special);
+      SET_SPECIAL_FOR_K2(mParam, mCurSet->K2ReadMode);
       mCamera->ConstrainFrameTime(m_fFrameTime, mParam, binning,
         (mCamera->IsFalconSaveAsLZW(mParam, mCurSet) ||
         (mParam->OneViewType && mCurSet->K2ReadMode != 0)) ? 1 : special);
@@ -1044,12 +1045,16 @@ void CCameraSetupDlg::LoadConsetToDialog()
   // Manage the read mode
   if (mParam->K2Type == K2_BASE)
     mCurSet->K2ReadMode = 0;
-  if (mParam->K2Type == K3_TYPE && mCurSet->K2ReadMode > 0)
+  if (mParam->K2Type == K3_TYPE && !IS_CELTIC(mParam) && mCurSet->K2ReadMode > 0)
     mCurSet->K2ReadMode = COUNTING_MODE;
   *modeP = mCurSet->K2ReadMode;
   if (IS_ALPINE(mParam) && !mCamera->GetShowLinearForAlpine() &&
     mCurSet->K2ReadMode == K2_LINEAR_MODE)
     *modeP = K2_COUNTING_MODE;
+  if (IS_CELTIC(mParam) && mCamera->GetPluginVersion(mParam) < PLUGIN_CAN_SAVE_EVENTS)
+    *modeP = B3DMIN(*modeP, K2_COUNTING_MODE);
+
+  m_butUseCorrDblSamp.EnableWindow(!CAM_SAVING_EVENTS(mParam, *modeP));
 
   // Enable bin 0.5
   if (CamHasDoubledBinnings(mParam)) {
@@ -1288,6 +1293,7 @@ void CCameraSetupDlg::LoadConsetToDialog()
   ManageK2SaveSummary();
   ManageIntegration();
   ManageDarkRefs();
+  ManageHwROIOvDiffDarkMode();
   DrawBox();
   if (mSTEMcamera && mDE_Type)
     ShowDlgItem(IDC_RUNPROCESSED, false);
@@ -1439,6 +1445,7 @@ float CCameraSetupDlg::ManageExposure(bool updateIfChange)
   // General call and computations
   mCamera->CropTietzSubarea(mParam, m_eRight, m_eLeft, m_eBottom, m_eTop,
     m_iProcessing, 1 - m_iContSingle, special);
+  SET_SPECIAL_FOR_K2(mParam, m_iK2Mode);
   if (!mSTEMcamera) {
     changed = mCamera->ConstrainExposureTime(mParam, m_bDoseFracMode,
       mParam->OneViewType ? m_bUseHwROI_OvDiff : mode,
@@ -1668,6 +1675,8 @@ void CCameraSetupDlg::ManageCamera()
   StringVec camPresets, scanPresets;
   ControlSet *conSets = &mConSets[mActiveCameraList[mCurrentCamera] * MAX_CONSETS];
   CString title = "Camera Parameters   --   " + mParam->name;
+  bool canSaveEvents = IS_CELTIC(mParam) &&
+    mCamera->GetPluginVersion(mParam) >= PLUGIN_CAN_SAVE_EVENTS;
 
   mDE_Type = mParam->DE_camType;
   mAMTtype = mParam->AMTtype;
@@ -1905,8 +1914,10 @@ void CCameraSetupDlg::ManageCamera()
     ShowDlgItem(IDC_RLINEAR, alpine ? SW_HIDE : SW_SHOW);
     ShowDlgItem(IDC_STAT_K2MODE, alpine ? SW_HIDE : SW_SHOW);
     radio = (CButton *)GetDlgItem(IDC_RSUPERRES);
-    radio->ShowWindow(mParam->K2Type == K2_SUMMIT ? SW_SHOW : SW_HIDE);
-    radio->EnableWindow(mParam->K2Type == K2_SUMMIT);
+    radio->ShowWindow((mParam->K2Type == K2_SUMMIT || canSaveEvents) ?
+      SW_SHOW : SW_HIDE);
+    radio->SetWindowText(canSaveEvents ? "Event Saving" : "Super-Resolution");
+    radio->EnableWindow(mParam->K2Type == K2_SUMMIT || canSaveEvents);
     SetDlgItemText(IDC_DOSE_FRAC_MODE, "Dose Fractionation mode");
     m_butUseCorrDblSamp.ShowWindow(mCamera->CanK3DoCorrDblSamp(mParam) ?
       SW_SHOW : SW_HIDE);
@@ -1966,9 +1977,7 @@ void CCameraSetupDlg::ManageCamera()
     (mDE_Type && (mParam->CamFlags & DE_HAS_HARDWARE_ROI))) ? SW_SHOW : SW_HIDE);
   m_butUseHwROI_OvDiff.SetWindowText(B3DCHOICE(hasDarkMode, "Dark Mode",
     mParam->OneViewType ? "Diffraction mode" : "Use Hardware ROI"));
-  m_butUseHwROI_OvDiff.EnableWindow(ONEVIEW_NOT_CLEARVIEW(mParam) ||
-    (mDE_Type && (mParam->CamFlags & DE_HAS_HARDWARE_ROI)) ||
-    mCamera->CanK3DoDarkMode(mParam, m_bUseCorrDblSamp));
+  ManageHwROIOvDiffDarkMode();
 
   // Decide whether to convert A bit Less to Square
   showbox = B3DMAX(mCameraSizeX, mCameraSizeY);
@@ -2661,6 +2670,7 @@ void CCameraSetupDlg::ManageDose()
   float realFrame = m_fFrameTime * mFrameTimeMsScale;
   mCamera->CropTietzSubarea(mParam, m_eRight, m_eLeft, m_eBottom, m_eTop,
     m_iProcessing, 1 - m_iContSingle, special);
+  SET_SPECIAL_FOR_K2(mParam, m_iK2Mode);
   if (!mSTEMcamera) {
     mCamera->ConstrainExposureTime(mParam, m_bDoseFracMode,
       mParam->OneViewType ? m_bUseHwROI_OvDiff : mode, mBinnings[m_iBinning],
@@ -3070,6 +3080,7 @@ void CCameraSetupDlg::OnK2Mode()
   }
 
   // Handle K2, do general updates for Falcon too
+  m_butUseCorrDblSamp.EnableWindow(!CAM_SAVING_EVENTS(mParam, *modeP));
   ManageFalcon4FrameSpec();
   ManageSuperResBinning();
   ManageK2Processing();
@@ -3077,6 +3088,7 @@ void CCameraSetupDlg::OnK2Mode()
   ManageAntialias();
   ManageExposure();
   ManageK2SaveSummary();
+  ManageHwROIOvDiffDarkMode();
   ManageDose();
 }
 
@@ -3226,6 +3238,7 @@ void CCameraSetupDlg::OnKillfocusEditFrameTime()
       mCurSet->useFrameAlign, m_iK2Mode) || tiffLZW) {
     mCamera->CropTietzSubarea(mParam, m_eRight, m_eLeft, m_eBottom, m_eTop,
       m_iProcessing, 1 - m_iContSingle, special);
+    SET_SPECIAL_FOR_K2(mParam, m_iK2Mode);
     mCamera->ConstrainFrameTime(realFrame, mParam, mParam->binnings[m_iBinning],
       tiffLZW || (mParam->OneViewType && m_bUseHwROI_OvDiff) ? 1 : special);
     m_fFrameTime = realFrame / mFrameTimeMsScale;
@@ -3249,7 +3262,10 @@ void CCameraSetupDlg::ManageDoseFrac(void)
 {
   CString str;
   bool enable;
-  bool forceSaving = m_bDoseFracMode && m_bAlignDoseFrac && (mCurSet->useFrameAlign > 1 &&
+  bool eventSaving = CAM_SAVING_EVENTS(mParam, m_iK2Mode) &&
+    mCamera->GetPluginVersion(mParam) >= PLUGIN_CAN_SAVE_EVENTS;
+  BOOL useDoseFracMode = m_bDoseFracMode && !eventSaving;
+  bool forceSaving = useDoseFracMode && m_bAlignDoseFrac && (mCurSet->useFrameAlign > 1 &&
     ((mParam->K2Type && mCamera->CAN_PLUGIN_DO(CAN_ALIGN_FRAMES, mParam)) ||
     mWeCanAlignFalcon || (mCanSaveFrames &&
     (mParam->canTakeFrames | (FRAMES_CAN_BE_ALIGNED | FRAMES_CAN_BE_ALIGNED)))));
@@ -3259,42 +3275,43 @@ void CCameraSetupDlg::ManageDoseFrac(void)
     UpdateData(false);
   }
 
-  enable = (m_bDoseFracMode && mFEItype != FALCON4_TYPE ) ||
+  m_butDoseFracMode.EnableWindow(!eventSaving);
+  enable = (useDoseFracMode && mFEItype != FALCON4_TYPE ) ||
     (mFEItype == FALCON4_TYPE && ((m_bAlignDoseFrac && mCurSet->useFrameAlign) ||
     (m_bSaveFrames && mCamera->GetSaveInEERorLZW() < 0)));
   m_statFrameTime.EnableWindow(enable);
   m_statFrameSec.EnableWindow(enable);
   m_editFrameTime.EnableWindow(enable);
-  m_butTakeK3Binned.EnableWindow(m_bDoseFracMode && (m_bSaveFrames || (m_bAlignDoseFrac &&
+  m_butTakeK3Binned.EnableWindow(useDoseFracMode && (m_bSaveFrames || (m_bAlignDoseFrac &&
     mCurSet->useFrameAlign)));
-  m_butAlignDoseFrac.EnableWindow((m_bDoseFracMode || mCanAlignFrames) &&
+  m_butAlignDoseFrac.EnableWindow((useDoseFracMode || mCanAlignFrames) &&
     (m_bSaveFrames || !mFEItype || mWeCanAlignFalcon || IS_FALCON3_OR_4(mParam)) &&
     !(m_bSaveFrames && mParam->DectrisType && mCamera->GetDectrisSaveAsHDF()) &&
     !(mCurrentSet == RECORD_CONSET && mWinApp->mTSController->GetFrameAlignInIMOD()));
-  m_butSaveFrames.EnableWindow((m_bDoseFracMode || mCanSaveFrames) && !forceSaving);
-  m_butSetupAlign.EnableWindow(m_bDoseFracMode && m_bAlignDoseFrac);
-  enable = m_bDoseFracMode && (m_bSaveFrames || (mWeCanAlignFalcon && m_bAlignDoseFrac &&
-    mCurSet->useFrameAlign > 1));
+  m_butSaveFrames.EnableWindow((useDoseFracMode || mCanSaveFrames) && !forceSaving);
+  m_butSetupAlign.EnableWindow(useDoseFracMode && m_bAlignDoseFrac);
+  enable = (m_bDoseFracMode && (m_bSaveFrames || (mWeCanAlignFalcon && m_bAlignDoseFrac &&
+    mCurSet->useFrameAlign > 1)) || eventSaving);
   m_butSetSaveFolder.EnableWindow(enable || (mParam->FEItype == FALCON4_TYPE &&
     mWeCanAlignFalcon && m_bAlignDoseFrac && mCurSet->useFrameAlign == 1));
   m_butFileOptions.EnableWindow(enable);
-  m_statSaveSummary.ShowWindow((m_bSaveFrames && m_bDoseFracMode &&
+  m_statSaveSummary.ShowWindow((m_bSaveFrames && useDoseFracMode &&
     (mParam->K2Type || mFalconCanSave || mCanSaveFrames)) ? SW_SHOW : SW_HIDE);
   m_statAlignSummary.ShowWindow(((!m_bSaveFrames ||
     (mWeCanAlignFalcon && mCamera->GetSaveInEERorLZW() && m_iK2Mode)) &&
-    m_bAlignDoseFrac && m_bDoseFracMode &&
+    m_bAlignDoseFrac && useDoseFracMode &&
     (mParam->K2Type || mWeCanAlignFalcon || mCanAlignFrames)) ? SW_SHOW : SW_HIDE);
-  enable = m_bSaveFrames && m_bDoseFracMode &&
+  enable = m_bSaveFrames && useDoseFracMode &&
     mCamera->CAN_PLUGIN_DO(CAN_SUM_FRAMES, mParam);
   m_butSaveFrameSums.EnableWindow(enable);
   m_butSetupK2FrameSums.EnableWindow(enable && m_bSaveK2Sums);
   m_butSetupFalconFrames.EnableWindow(((m_bSaveFrames && !(m_iK2Mode > 0 &&
     mCamera->GetSaveInEERorLZW())) ||
-    (m_bAlignDoseFrac && mCurSet->useFrameAlign)) && m_bDoseFracMode);
+    (m_bAlignDoseFrac && mCurSet->useFrameAlign)) && useDoseFracMode);
   SetDlgItemText(IDC_SETUP_FALCON_FRAMES, (m_bAlignDoseFrac && mCurSet->useFrameAlign == 1
     && !m_bSaveFrames && mWeCanAlignFalcon) ?
     "Set Up Frames to Align" : "Set Up Frames to Save");
-  enable = mParam->K2Type && m_bSaveFrames && m_bDoseFracMode &&
+  enable = mParam->K2Type && m_bSaveFrames && useDoseFracMode &&
     ((mCamera->CAN_PLUGIN_DO(CAN_GAIN_NORM, mParam) &&
     m_iProcessing == DARK_SUBTRACTED) || (m_iProcessing == UNPROCESSED &&
     mCamera->CAN_PLUGIN_DO(UNPROC_LIKE_DS, mParam))) &&
@@ -3302,7 +3319,7 @@ void CCameraSetupDlg::ManageDoseFrac(void)
     ((!IS_SUPERRES(mParam, m_iK2Mode) && !mParam->countingRefForK2.IsEmpty()) ||
     (IS_SUPERRES(mParam, m_iK2Mode) && !mParam->superResRefForK2.IsEmpty()));
   m_statNormDSDF.ShowWindow(enable ? SW_SHOW : SW_HIDE);
-  m_statWhereAlign.ShowWindow((m_bDoseFracMode && m_bAlignDoseFrac &&
+  m_statWhereAlign.ShowWindow((useDoseFracMode && m_bAlignDoseFrac &&
     (mParam->K2Type || mWeCanAlignFalcon || FCAM_CAN_ALIGN(mParam) || mCanAlignFrames)) ?
     SW_SHOW : SW_HIDE);
   ComposeWhereAlign(str);
@@ -3311,7 +3328,7 @@ void CCameraSetupDlg::ManageDoseFrac(void)
   m_statWhereAlign.EnableWindow((mCurSet->useFrameAlign < 2 || m_bSaveFrames) &&
     !(mParam->DectrisType && m_bSaveFrames && mCamera->GetDectrisSaveAsHDF()));
 
-  ManageSizeAndPositionButtons(m_bDoseFracMode && mCamera->NoSubareasForDoseFrac(mParam,
+  ManageSizeAndPositionButtons(useDoseFracMode && mCamera->NoSubareasForDoseFrac(mParam,
     m_bAlignDoseFrac, mCurSet->useFrameAlign));
   ManageDarkRefs();
 }
@@ -3721,6 +3738,7 @@ void CCameraSetupDlg::ManageK2SaveSummary(void)
   if ((mParam->K2Type || mParam->canTakeFrames) && m_bDoseFracMode) {
     mCamera->CropTietzSubarea(mParam, m_eRight, m_eLeft, m_eBottom, m_eTop,
       m_iProcessing, 1 - m_iContSingle, special);
+    SET_SPECIAL_FOR_K2(mParam, m_iK2Mode);
     mCamera->ConstrainExposureTime(mParam, m_bDoseFracMode,
       mParam->OneViewType ? m_bUseHwROI_OvDiff : m_iK2Mode,
       mBinnings[m_iBinning], mCamera->MakeAlignSaveFlags(m_bSaveFrames, m_bAlignDoseFrac,
@@ -3775,6 +3793,14 @@ void CCameraSetupDlg::ManageK2SaveSummary(void)
     }
     SetDlgItemText(IDC_STAT_ALIGN_SUMMARY, str);
   }
+}
+
+void CCameraSetupDlg::ManageHwROIOvDiffDarkMode()
+{
+  m_butUseHwROI_OvDiff.EnableWindow(ONEVIEW_NOT_CLEARVIEW(mParam) ||
+    (mDE_Type && (mParam->CamFlags & DE_HAS_HARDWARE_ROI)) ||
+   (mCamera->CanK3DoDarkMode(mParam, m_bUseCorrDblSamp) &&
+     !CAM_SAVING_EVENTS(mParam, m_iK2Mode)));
 }
 
 // Run the frame summing setup dialog for Falcon or K2
@@ -3855,7 +3881,7 @@ void CCameraSetupDlg::OnUseCorrDblSamp()
   ManageDrift();
   ManageK2SaveSummary();
   ManageDose();
-  m_butUseHwROI_OvDiff.EnableWindow(mCamera->CanK3DoDarkMode(mParam, m_bUseCorrDblSamp));
+  ManageHwROIOvDiffDarkMode();
   if (m_bUseCorrDblSamp && !mWarnedOnCDS) {
     AfxMessageBox("Check the other camera parameter sets; exposure or frame time may have"
       " changed", MB_OK | MB_ICONINFORMATION);
@@ -4045,8 +4071,10 @@ float CCameraSetupDlg::RoundedFrameTime(float frameTime, CameraParameters *param
 
 float CCameraSetupDlg::ActualFrameTime(float roundedTime)
 {
+  int special = 0;
+  SET_SPECIAL_FOR_K2(mParam, m_iK2Mode);
   if (mParam->K2Type)
-    mCamera->ConstrainFrameTime(roundedTime, mParam);
+    mCamera->ConstrainFrameTime(roundedTime, mParam, special);
   return roundedTime * mFrameTimeMsScale;
 }
 

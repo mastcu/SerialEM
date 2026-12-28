@@ -389,7 +389,7 @@ BOOL CComplexTasks::DoingComplexTasks()
 void CComplexTasks::MakeTrackingConSet(ControlSet *conSet, int targetSize,
                                        int baseConset)
 {
-  int i;
+  int i, special = 0;
   double dum1, dum2;
   bool anyVirt;
   float exposure, frameTime, tryExp;
@@ -425,9 +425,10 @@ void CComplexTasks::MakeTrackingConSet(ControlSet *conSet, int targetSize,
       exposure = (conSet->exposure - camParam->deadTime) / 4.0f + camParam->deadTime;
       exposure = B3DMAX(exposure, mMinTaskExposure);
       tryExp = exposure;
+      SET_SPECIAL_FOR_K2(camParam, conSet->K2ReadMode);
       mCamera->ConstrainExposureTime(camParam, false, conSet->K2ReadMode,
         conSet->binning * 2, mCamera->MakeAlignSaveFlags(false, conSet->alignFrames > 0,
-          conSet->useFrameAlign), 1, exposure, frameTime);
+          conSet->useFrameAlign), 1, exposure, frameTime, special);
       if (exposure < 0.9 * mMinTaskExposure || exposure > 1.25 * tryExp ||
         exposure < 0.75 * tryExp)
         break;
@@ -607,15 +608,17 @@ void CComplexTasks::LowerMagIfNeeded(int maxMagInd, float calIntSafetyFac,
 void CComplexTasks::ScaleExposureTime(double newDelta, float &useExposure, ControlSet *conSet)
 {
   int camera = mWinApp->GetCurrentCamera();
+  int special = 0;
   CameraParameters *camParam = mWinApp->GetCamParams() + camera;
   float exposure, tryExp, frameTime;
   float deadTime = camParam->deadTime;
   exposure = (float)newDelta * (useExposure - deadTime) + deadTime;
   exposure = B3DMAX(exposure, mMinTaskExposure);
   tryExp = exposure;
+  SET_SPECIAL_FOR_K2(camParam, conSet->K2ReadMode);
   mCamera->ConstrainExposureTime(camParam, false, conSet->K2ReadMode, conSet->binning,
     mCamera->MakeAlignSaveFlags(false, conSet->alignFrames > 0, conSet->useFrameAlign),
-    1, exposure, frameTime);
+    1, exposure, frameTime, special);
 
   // If the constrained exposure comes out too small, try again with a bigger starting
   // value
@@ -623,7 +626,7 @@ void CComplexTasks::ScaleExposureTime(double newDelta, float &useExposure, Contr
     exposure = 1.3f * tryExp;
     mCamera->ConstrainExposureTime(camParam, false, conSet->K2ReadMode, conSet->binning,
       mCamera->MakeAlignSaveFlags(false, conSet->alignFrames > 0, conSet->useFrameAlign)
-      , 1, exposure, frameTime);
+      , 1, exposure, frameTime, special);
   }
   if (exposure >= 0.9 * mMinTaskExposure && exposure >= 0.8 * tryExp)
     useExposure = exposure;

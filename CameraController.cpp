@@ -331,8 +331,13 @@ CCameraController::CCameraController()
   mBaseK2SuperResTime = 0.5f;
   mBaseK3LinearTime = 0.01331558f;
   mBaseK3SuperResTime = 0.0106525f;
-  mBaseAlpineLinearTime = 0.0066578f;
-  mBaseAlpineSuperResTime = 0.0066578f;
+  mMinAlpineLinearTime = 0.0066578f;
+  mMinAlpineSuperResTime = 0.0066578f;
+  mCelticReadoutInterval = 0.000667557f;
+  mMinCelticSuperResTime = mCelticReadoutInterval;
+  mMinCelticFrameTime = mCelticReadoutInterval;
+  mMinCelticLinearTime = 0.013351f;
+  mMinCelticLinearFrame = mMinCelticLinearTime;
   mUseK3CorrDblSamp = false;
   mK3HWDarkRefExposure = 10.;
 
@@ -4039,6 +4044,10 @@ void CCameraController::Capture(int inSet, bool retrying)
   if (mWinApp->DoingTiltSeries() && mWinApp->mTSController->GetTerminateOnError())
     mNoMessageBoxOnError = 1;
 
+  // Fix Celtic event saving mode if not supported
+  if (IS_CELTIC(mParam) && GetPluginVersion(mParam) < PLUGIN_CAN_SAVE_EVENTS)
+    ACCUM_MIN(conSet.K2ReadMode, K2_COUNTING_MODE);
+
   // Set up scaling for K2 camera.  
   // Set read mode -2 or -3 for OneView so it is distinct from K2
   // Send a scaling of 1 for summit linear mode, or the scaling parameter for base camera
@@ -4046,6 +4055,8 @@ void CCameraController::Capture(int inSet, bool retrying)
   mTD.GatanReadMode = B3DCHOICE(mParam->K2Type > 0 ||
     (mParam->DE_camType && (mParam->CamFlags & DE_CAM_CAN_COUNT)) ||
     (mParam->FEItype && FCAM_CAN_COUNT(mParam)), conSet.K2ReadMode, -1);
+  if (CAM_SAVING_EVENTS(mParam, conSet.K2ReadMode))
+    mTD.GatanReadMode = -EVENT_READ_MODE;
   if (mParam->OneViewType == METRO_TYPE)
     mTD.GatanReadMode = conSet.K2ReadMode != 0 ? -22 : -21;
   else if (mParam->OneViewType)
@@ -4073,7 +4084,8 @@ void CCameraController::Capture(int inSet, bool retrying)
       mTD.GatanReadMode = K3_LINEAR_SET_MODE;
     }
   } else if (mParam->K2Type == K3_TYPE) {
-    mTD.GatanReadMode = K3_COUNTING_SET_MODE;
+    if (!CAM_SAVING_EVENTS(mParam, conSet.K2ReadMode))
+      mTD.GatanReadMode = K3_COUNTING_SET_MODE;
     if (conSet.processing == DARK_SUBTRACTED)
       mTD.CountScaling = mScope->GetSimulationMode() ? 1. : mParam->countsPerElectron;
   }
@@ -4224,6 +4236,7 @@ void CCameraController::Capture(int inSet, bool retrying)
   mTD.DoseFrac = conSet.doseFrac;
   CropTietzSubarea(mParam, conSet.right, conSet.left, conSet.bottom, conSet.top, 
     conSet.processing, conSet.mode, special);
+  SET_SPECIAL_FOR_K2(mParam, conSet.K2ReadMode);
   B3DCLAMP(conSet.frameTime, GetMinK2FrameTime(mParam, conSet.binning, special), 10.f);
   if ((conSet.doseFrac || (IS_FALCON2_3_4(mParam) && FCAM_ADVANCED(mParam)) || 
     (IS_BASIC_FALCON2(mParam) && weCanAlignFalcon)) && 
@@ -4852,6 +4865,7 @@ int CCameraController::CapManageInsertTempK2Saving(const ControlSet &conSet, int
   if (mNextFrameSkipThresh < 0)
     mNextFrameSkipThresh *= -conSet.frameTime;
   aligning = (mParam->K2Type || frameCapableOneView) && conSet.doseFrac &&
+    !CAM_SAVING_EVENTS(mParam, conSet.K2ReadMode) &&
     conSet.alignFrames && (conSet.useFrameAlign == 1 ||
     (conSet.useFrameAlign && conSet.saveFrames && 
       (!mAlignWholeSeriesInIMOD || mNextFrameSkipThresh > 0.))) &&
@@ -5091,13 +5105,15 @@ int CCameraController::SetupK2SavingAligning(const ControlSet &conSet, int inSet
   bool alignSubset = false;
   bool isSuperRes = IS_SUPERRES(mParam, conSet.K2ReadMode) && 
     !IsK3BinningSuperResFrames(&conSet, mParam);
+  bool eventSaving = CAM_SAVING_EVENTS(mParam, conSet.K2ReadMode);
+  bool savingFrames = saving && !eventSaving;
   bool trulyAligning = aligning && conSet.useFrameAlign == 1;
-  bool gainNormed = conSet.processing == GAIN_NORMALIZED;
-  bool doingTiltSums = mDeferSumOnNextAsync && mNextFrameSkipThresh > 0.;
-  bool reducingSuperRes = saving && mSaveSuperResReduced && isSuperRes && gainNormed &&
-     CAN_PLUGIN_DO(CAN_REDUCE_SUPER, mParam) && 
+  bool gainNormed = conSet.processing == GAIN_NORMALIZED && !eventSaving;
+  bool doingTiltSums = mDeferSumOnNextAsync && mNextFrameSkipThresh > 0. && savingFrames;
+  bool reducingSuperRes = savingFrames && mSaveSuperResReduced && isSuperRes && gainNormed
+     && CAN_PLUGIN_DO(CAN_REDUCE_SUPER, mParam) && 
      !(mTakeK3SuperResBinned && K2Type == K3_TYPE);
-  bool savingTimes100 = saving && mSaveTimes100 && K2Type && K2Type != K3_TYPE &&
+  bool savingTimes100 = savingFrames && mSaveTimes100 && K2Type && K2Type != K3_TYPE &&
     gainNormed && CAN_PLUGIN_DO(SAVES_TIMES_100, mParam) && !reducingSuperRes;
   CString mess;
   if (aligning) {
@@ -5123,7 +5139,7 @@ int CCameraController::SetupK2SavingAligning(const ControlSet &conSet, int inSet
   }
 
   if (conSet.alignFrames && !conSet.useFrameAlign && mParam->K2Type == K3_TYPE &&
-    mK2SynchronousSaving) {
+    mK2SynchronousSaving && !eventSaving) {
     SEMMessageBox("You cannot use alignment in DM and save frames with the property"
       " K2SynchronousSaving set");
     return 1;
@@ -5143,15 +5159,17 @@ int CCameraController::SetupK2SavingAligning(const ControlSet &conSet, int inSet
     SEMMessageBox("You cannot save a com file for running\n"
       "alignframes when saving one frame per file");
     return 1;
-  } else if (conSet.saveFrames && ((mParam->K2Type && mDirForK2Frames.IsEmpty()) || 
+  } else if ((conSet.saveFrames || eventSaving) && 
+    ((mParam->K2Type && mDirForK2Frames.IsEmpty()) || 
     (!mParam->K2Type && mParam->dirForFrameSaving.IsEmpty()))) {
-    SEMMessageBox("You must specify a directory for saving the frame images");
+    SEMMessageBox("You must specify a directory for saving the " + 
+      CString(eventSaving ? "event file" : "frame images"));
     return 1;
   }
 
   // Set up many things for doing frame tilt series
-  mTD.DoingTiltSums = mDeferSumOnNextAsync && mNextFrameSkipThresh > 0.;
-  if (mNextFrameSkipThresh > 0.) {
+  mTD.DoingTiltSums = mDeferSumOnNextAsync && mNextFrameSkipThresh > 0. && !eventSaving;
+  if (mNextFrameSkipThresh > 0. && !eventSaving) {
 
     // Test conditions
     flags |= K2_SKIP_BELOW_THRESH;
@@ -5226,14 +5244,16 @@ int CCameraController::SetupK2SavingAligning(const ControlSet &conSet, int inSet
     ComposeFramePathAndName(false);
     mPathForFrames.Format("%s\\%s", (LPCTSTR)mFrameFolder, 
       (LPCTSTR)mFrameFilename);
-    if (mOneK2FramePerFile) {
+    if (mOneK2FramePerFile && !eventSaving) {
       sdir = mPathForFrames;
       root = "K";
       mPathForFrames += "\\";
     } else {
       sdir = mFrameFolder;
       root = mFrameFilename;
-      if (mK2SaveAsTiff)
+      if (eventSaving)
+        mPathForFrames += ".event";
+      else if (mK2SaveAsTiff)
         mPathForFrames += ".tif";
       else if (mNameFramesAsMRCS && CAN_PLUGIN_DO(CAN_SET_MRCS_EXT, mParam)) {
         mPathForFrames += ".mrcs";
@@ -5252,7 +5272,7 @@ int CCameraController::SetupK2SavingAligning(const ControlSet &conSet, int inSet
   int aliRefLen = 0, aliComLen = 0, dataSize;
   CString refFile, sumList, tmpStr, aliComName;
   if (K2Type) {
-    if (isSuperRes || K2Type == K3_TYPE)
+    if (isSuperRes || K2Type == K3_TYPE || eventSaving)
       refFile = mParam->superResRefForK2;
     else if (conSet.K2ReadMode == COUNTING_MODE)
       refFile = mParam->countingRefForK2;
@@ -5265,18 +5285,20 @@ int CCameraController::SetupK2SavingAligning(const ControlSet &conSet, int inSet
       refFile.Replace(".m1.", ".m13.");
     }
 
-    if (mSaveRawPacked & 1)
-      flags |= K2_SAVE_RAW_PACKED;
-    if ((mSaveRawPacked & 1) && (mSaveRawPacked & 2) &&
-      CAN_PLUGIN_DO(4BIT_101_COUNTING, mParam))
-      flags |= K2_RAW_COUNTING_4BIT;
-    if ((mSaveRawPacked & 1) && mUse4BitMrcMode && !mK2SaveAsTiff &&
-      CAN_PLUGIN_DO(4BIT_101_COUNTING, mParam))
-      flags |= K2_SAVE_4BIT_MRC_MODE;
-    if (savingTimes100)
-      flags |= K2_SAVE_TIMES_100;
-    if (reducingSuperRes)
-      flags |= K2_SAVE_SUPER_REDUCED;
+    if (savingFrames) {
+      if (mSaveRawPacked & 1)
+        flags |= K2_SAVE_RAW_PACKED;
+      if ((mSaveRawPacked & 1) && (mSaveRawPacked & 2) &&
+        CAN_PLUGIN_DO(4BIT_101_COUNTING, mParam))
+        flags |= K2_RAW_COUNTING_4BIT;
+      if ((mSaveRawPacked & 1) && mUse4BitMrcMode && !mK2SaveAsTiff &&
+        CAN_PLUGIN_DO(4BIT_101_COUNTING, mParam))
+        flags |= K2_SAVE_4BIT_MRC_MODE;
+      if (savingTimes100)
+        flags |= K2_SAVE_TIMES_100;
+      if (reducingSuperRes)
+        flags |= K2_SAVE_SUPER_REDUCED;
+    }
     if (!refFile.IsEmpty()) {
       flags |= K2_COPY_GAIN_REF;
       reflen = refFile.GetLength() + 1;
@@ -5290,16 +5312,19 @@ int CCameraController::SetupK2SavingAligning(const ControlSet &conSet, int inSet
       }
     }
   }
-  if (mK2SaveAsTiff == 1)
-    flags |= K2_SAVE_LZW_TIFF;
-  else if (mK2SaveAsTiff == 2)
-    flags |= K2_SAVE_ZIP_TIFF;
-  if (mK2SynchronousSaving) {
-    flags |= K2_SAVE_SYNCHRON;
-    alignFlags |= K2_SAVE_SYNCHRON;
+
+  if (!eventSaving) {
+    if (mK2SaveAsTiff == 1)
+      flags |= K2_SAVE_LZW_TIFF;
+    else if (mK2SaveAsTiff == 2)
+      flags |= K2_SAVE_ZIP_TIFF;
+    if (mK2SynchronousSaving) {
+      flags |= K2_SAVE_SYNCHRON;
+      alignFlags |= K2_SAVE_SYNCHRON;
+    }
+    if (mSkipK2FrameRotFlip && mParam->rotationFlip)
+      flags |= K2_SKIP_FRAME_ROTFLIP;
   }
-  if (mSkipK2FrameRotFlip && mParam->rotationFlip)
-    flags |= K2_SKIP_FRAME_ROTFLIP;
   if ((saving || aligning) && !gainNormed && K2Type &&
     mDMversion[DMind] >= DM_RETURNS_DEFECT_LIST) {
 
@@ -5353,7 +5378,7 @@ int CCameraController::SetupK2SavingAligning(const ControlSet &conSet, int inSet
     comlen = mPostSaveCommand.GetLength() + 1;
     nameSize += comlen;
   }
-  if (saving && CAN_PLUGIN_DO(CAN_SUM_FRAMES, mParam)) {
+  if (savingFrames && CAN_PLUGIN_DO(CAN_SUM_FRAMES, mParam)) {
     numReadouts = B3DNINT(mTD.FrameTime / GetK2ReadoutInterval(mParam));
     if ((K2Type && conSet.sumK2OrDeCntFrames && conSet.summedFrameList.size() > 0)) {// ||
       //(mParam->OneViewType && mScope->GetSimulationMode() && numReadouts > 1)) {
@@ -5377,7 +5402,7 @@ int CCameraController::SetupK2SavingAligning(const ControlSet &conSet, int inSet
     }
   }
 
-  if (saving && CAN_PLUGIN_DO(CAN_ADD_TITLE, mParam)) {
+  if (savingFrames && CAN_PLUGIN_DO(CAN_ADD_TITLE, mParam)) {
     tmpStr = mWinApp->mDocWnd->GetFrameTitle();
     if (!tmpStr.IsEmpty()) {
       flags |= K2_ADD_FRAME_TITLE;
@@ -5526,7 +5551,7 @@ int CCameraController::SetupK2SavingAligning(const ControlSet &conSet, int inSet
   }
 
   // Manage asynchronous acquire variables for early return
-  if (mNextAsyncSumFrames >= 0) {
+  if (mNextAsyncSumFrames >= 0 && !eventSaving) {
     mTD.NumAsyncSumFrames = mTD.DoingTiltSums ? 0 : mNextAsyncSumFrames;
     numAsyncSum = mTD.NumAsyncSumFrames;
     flags |= K2_EARLY_RETURN;
@@ -5546,17 +5571,20 @@ int CCameraController::SetupK2SavingAligning(const ControlSet &conSet, int inSet
   if (((mDMversion[DMind] >= PLUGIN_CAN_GAIN_NORM && conSet.processing == DARK_SUBTRACTED)
     || (conSet.processing == UNPROCESSED && mDMversion[DMind] >= PLUGIN_UNPROC_LIKE_DS))&&
     conSet.K2ReadMode > 0 && mNextAsyncSumFrames != 0 && reflen && !mNoNormOfDSdoseFrac &&
-    K2Type) {
+    K2Type && !eventSaving) {
       flags |= K2_GAIN_NORM_SUM;
       mK2GainRefTimeStamp[DMind][isSuperRes ? 1 : 0] = 
         mWinApp->MinuteTimeStamp();
   }
   if (mSaveK3GainAsTIFF)
     flags |= K3_SAVE_GAIN_AS_TIFF;
+  if (eventSaving)
+    flags |= K3_SAVE_EVENT_FILE;
 
   // For new K2 API, determine whether to do asynchronous to RAM and how many
   // frames to grab into stack
-  if (mDMversion[DMind] >= DM_K2_API_CHANGED_LOTS && !mK2SynchronousSaving) {
+  if (mDMversion[DMind] >= DM_K2_API_CHANGED_LOTS && !mK2SynchronousSaving &&
+    !eventSaving) {
     int maxInRAM, numGrab;
     int numSuperPix = (conSet.right - conSet.left) * (conSet.bottom - conSet.top);
     double frameInRAM = numSuperPix / 2.;
@@ -5606,9 +5634,9 @@ int CCameraController::SetupK2SavingAligning(const ControlSet &conSet, int inSet
 
   try {
     if (saving || mTD.DoingTiltSums)
-      MainCallGatanCamera(SetupFileSaving2(mParam->rotationFlip, mOneK2FramePerFile, 
-        pixel, flags, numAsyncSum, mNextFrameSkipThresh, threshFracPlus, 0., nameSize, 
-        (long *)names, &setupErr));
+      MainCallGatanCamera(SetupFileSaving2(mParam->rotationFlip,
+        mOneK2FramePerFile && !eventSaving, pixel, flags, numAsyncSum,
+        mNextFrameSkipThresh, threshFracPlus, 0., nameSize, (long *)names, &setupErr));
     if (aligning) {
       MainCallGatanCamera(SetupFrameAligning(
         UtilGetFrameAlignBinning(faParam, frameSizeX, frameSizeY),
@@ -7268,6 +7296,7 @@ bool CCameraController::ConstrainExposureTime(CameraParameters *camP, ControlSet
   int special = 0;
   CropTietzSubarea(camP, consP->right, consP->left, consP->bottom, consP->top,
     consP->processing, consP->mode, special);
+  SET_SPECIAL_FOR_K2(camP, consP->K2ReadMode);
   return ConstrainExposureTime(camP, consP->doseFrac > 0, consP->K2ReadMode, 
     consP->binning, MakeAlignSaveFlags(consP), 
     DESumCountForConstraints(camP, consP), consP->exposure, consP->frameTime, special,
@@ -7326,13 +7355,17 @@ bool CCameraController::ConstrainExposureTime(CameraParameters *camP, BOOL doseF
     // For K2, first fix the frame time if it is used and set it as base time for 
     // exposure, otherwise set base time based on mode
     if (doseFrac) {
-      if (ConstrainFrameTime(frameTime, camP))
+      if (ConstrainFrameTime(frameTime, camP, 0, special))
         retval = true;
       baseTime = frameTime;
 
-    } else if (IS_ALPINE(camP)) {
-      baseTime = readMode == LINEAR_MODE ? mBaseAlpineLinearTime :
-        mBaseAlpineSuperResTime;
+    } else if (IS_ALPINE(camP) || IS_CELTIC(camP)) {
+      if (IS_ALPINE(camP))
+        baseTime = readMode == LINEAR_MODE ? mMinAlpineLinearTime :
+        mMinAlpineSuperResTime;
+      else
+        baseTime = readMode == LINEAR_MODE ? mMinCelticLinearTime:
+        mMinCelticSuperResTime;
       if (exposure < baseTime) {
         exposure = baseTime;
         retval = true;
@@ -7611,6 +7644,8 @@ float CCameraController::GetMinK2FrameTime(CameraParameters *param, int binning,
     return time;
   }
   minTime = IS_ALPINE(param) ? mMinAlpineFrameTime : mMinK3FrameTime;
+  if (IS_CELTIC(param))
+    minTime = special == 1 ? mMinCelticLinearFrame : mMinCelticFrameTime;
   return B3DCHOICE(param->K2Type == K3_TYPE, CDSfac * minTime, mMinK2FrameTime);
 };
 
@@ -7619,7 +7654,8 @@ float CCameraController::GetMinK2FrameTime(CameraParameters *param, int binning,
 float CCameraController::GetK2ReadoutInterval(CameraParameters *param, int binning, 
   int special)
 { 
-  float time, CDSfac = (CanK3DoCorrDblSamp(param) && mUseK3CorrDblSamp) ? 2.f : 1.f;
+  float time, CDSfac = (CanK3DoCorrDblSamp(param) && mUseK3CorrDblSamp && 
+    !CAM_SAVING_EVENTS(param, special - 1)) ? 2.f : 1.f;
   if (param->FEItype) {
     if (FCAM_CONTIN_SAVE(param))
       return mCeta2ReadoutInterval;
@@ -7635,7 +7671,8 @@ float CCameraController::GetK2ReadoutInterval(CameraParameters *param, int binni
     }
     return time;
   }
-  return B3DCHOICE(param->K2Type == K3_TYPE, CDSfac * mK3ReadoutInterval,
+  return B3DCHOICE(param->K2Type == K3_TYPE,
+    CDSfac * (IS_CELTIC(param) ? mCelticReadoutInterval : mK3ReadoutInterval),
     mK2ReadoutInterval);
 }
 
@@ -10307,6 +10344,7 @@ void CCameraController::DisplayNewImage(BOOL acquired)
   bool K2orOneView = mParam->K2Type || oneViewTakingFrames;
   bool savingContin = FCAM_CONTIN_SAVE(mParam) && mTD.SaveFrames;
   bool dectrisSavingHDF = mSavingPluginFrames && mParam->DectrisType && mDectrisSaveAsHDF;
+  bool eventSaving = mTD.GatanReadMode == -EVENT_READ_MODE;
   bool needRefCopy;
   int *camLengths = mWinApp->GetCamLenTable();
   float *camLenCal = mWinApp->GetCamLenCalibrated();
@@ -10589,7 +10627,8 @@ void CCameraController::DisplayNewImage(BOOL acquired)
 
         // Get the adjusted binning of the data
         if ((mParam->K2Type && mTD.GatanReadMode != SUPERRES_MODE && mTD.GatanReadMode !=
-          K3_COUNTING_SET_MODE) || IsK3BinningSuperResFrames(lastConSetp, mParam))
+          K3_COUNTING_SET_MODE && !eventSaving) ||
+          IsK3BinningSuperResFrames(lastConSetp, mParam))
             mTD.Binning *= 2;
         if (mTD.DoseFrac) {
           
@@ -11145,7 +11184,7 @@ void CCameraController::DisplayNewImage(BOOL acquired)
     // Now start using current values to update extra for a deferred sum
 
     // Report the fate of frame-saving for K2, Oneview, Falcon and plugin
-    if (IsConSetSaving(lastConSetp, mLastConSet, mParam, true) || 
+    if (IsConSetSaving(lastConSetp, mLastConSet, mParam, true, true) || 
       (mSavingFalconFrames && !mDeferStackingFrames) || mSavingPluginFrames) {
         if (mTD.NumAsyncSumFrames >= 0) {
           mTD.NumFramesSaved = B3DNINT(mExposure / lastConSetp->frameTime);
@@ -11367,8 +11406,9 @@ void CCameraController::DisplayNewImage(BOOL acquired)
         extra->mCountsPerElectron = 1.;
       }
     }
-    if (extra->mNumSubFrames > 0 || (IS_FALCON2_3_4(mParam) && (mFrameMdocForFalcon > 1 
-      || (mFrameMdocForFalcon && mLastConSet == RECORD_CONSET)))) {
+    if (extra->mNumSubFrames > 0 || eventSaving || (IS_FALCON2_3_4(mParam) &&
+      (mFrameMdocForFalcon > 1 || 
+      (mFrameMdocForFalcon && mLastConSet == RECORD_CONSET)))) {
         if (mTD.GetDeferredSum)
           i = mWinApp->mDocWnd->UpdateLastMdocFrame(image);
         else  
@@ -11382,7 +11422,8 @@ void CCameraController::DisplayNewImage(BOOL acquired)
     }
 
     // Save to frame stack mdoc if selected or if doing frame TS
-    if (extra->mNumSubFrames > 0 && !mTD.GetDeferredSum && (mSaveFrameStackMdoc || 
+    if ((extra->mNumSubFrames > 0 || eventSaving) && !mTD.GetDeferredSum && 
+      (mSaveFrameStackMdoc || 
       (mTD.FrameTStiltToAngle.size() > 0 && mTD.FrameTSactualAngle.size() > 0)) &&
       CanSaveFrameStackMdoc(mParam) && mTD.ReturnPartialScan <= 0 && 
       (!mParam->STEMcamera || chan == mTD.NumChannels - 1)) {
@@ -13926,9 +13967,10 @@ CString CCameraController::MakeFullDMRefName(CameraParameters *camP, const char 
 
 // Returns true if all conditions are set for frame-saving from K2/OneView or permanent 
 // frame-saving from Falcon or DE based on camera and control set.  K2only includes 
-// Oneview taking frames.  This works for plugin cameras too.
+// Oneview taking frames.  framesOnly (default false) excludes event file saving.
+// This works for plugin cameras too.
 bool CCameraController::IsConSetSaving(const ControlSet *conSet, int setNum,
-  CameraParameters *param, bool K2only)
+  CameraParameters *param, bool K2only, bool framesOnly)
 {
   bool falconCanSave;
   bool weCanAlignFalcon = CanWeAlignFalcon(param, mFrameSavingEnabled, falconCanSave,
@@ -13937,19 +13979,24 @@ bool CCameraController::IsConSetSaving(const ControlSet *conSet, int setNum,
   bool weCanAlignDE = DEcanSave && (param->CamFlags & DE_WE_CAN_ALIGN);
   bool K2Type = param->K2Type || (param->OneViewType && param->canTakeFrames);
   bool noVirtual = param->STEMcamera && !AnyVirtualChannelsSelected(param, conSet);
+  bool eventSaving = CAM_SAVING_EVENTS(param, conSet->K2ReadMode);
 
   // Align is turned off during TS/script with these set, but need it for Record
   bool alignAnyway = setNum == RECORD_CONSET && 
     (mWinApp->mTSController->GetFrameAlignInIMOD() ||
     mWinApp->mMacroProcessor->GetAlignWholeTSOnly());
 
-  return (((K2Type && conSet->doseFrac) ||   // Saving possible for camera type
-           ((falconCanSave || DEcanSave || 
+ 
+  return ((((K2Type && conSet->doseFrac && !eventSaving) || (eventSaving && !framesOnly))
+           || ((falconCanSave || DEcanSave ||          // Saving possible for camera type
              ((!param->pluginName.IsEmpty() || param->TietzType) && !noVirtual &&
               (param->canTakeFrames | FRAMES_CAN_BE_SAVED))) && !K2only)) &&
-          (((!DEcanSave && conSet->saveFrames && !noVirtual) || // Ordinary saving selected
-            (DEcanSave && (conSet->saveFrames & DE_SAVE_MASTER) && !noVirtual)) ||
-           (conSet->useFrameAlign > 1 &&            // Or forced saving is called for
+           // Ordinary saving selected
+          (((!DEcanSave && (conSet->saveFrames || (eventSaving && !framesOnly)) && 
+            !noVirtual) || (DEcanSave && (conSet->saveFrames & DE_SAVE_MASTER) && 
+              !noVirtual)) ||
+            // Or forced saving is called for
+           (conSet->useFrameAlign > 1 && !eventSaving && 
             ((K2Type && CAN_PLUGIN_DO(CAN_ALIGN_FRAMES, param)) || 
              (!K2only && (weCanAlignFalcon || weCanAlignDE || 
               (param->canTakeFrames | FRAMES_CAN_BE_ALIGNED)))) &&
@@ -14108,7 +14155,8 @@ bool CCameraController::IsK3BinningSuperResFrames(CameraParameters *param, int d
   int saveFrames, int alignFrames, int useFrameAlign, int processing, int readMode,
   BOOL takeBinnedFlag)
 {
- return doseFrac && readMode != K2_LINEAR_MODE && (saveFrames ||
+ return doseFrac && readMode != K2_LINEAR_MODE &&
+   !CAM_SAVING_EVENTS(param, readMode) && (saveFrames ||
     (alignFrames && useFrameAlign > 0)) && (CAN_PLUGIN_DO(CAN_BIN_K3_REF, param) || 
     (processing == GAIN_NORMALIZED &&
     !(mSaveUnnormalizedFrames && (saveFrames || (alignFrames && useFrameAlign > 1))))) &&

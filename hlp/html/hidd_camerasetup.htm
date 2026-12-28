@@ -232,8 +232,9 @@
       different area.</P>
     <P>&nbsp;</P>
     <P><i><A NAME="K2controls"></A><B><FONT size="3">Controls for Gatan K2 and K3 Cameras</FONT></B></i></P>
-    <P>When a K2 camera is selected, the bottom section of this dialog provides
-      options for accessing the special features of this camera.&nbsp; Some general
+    <P>When a K2-type camera is selected, the bottom section of this dialog provides
+      options for accessing the special features of this camera.&nbsp; These controls 
+        also apply for the K3-like Alpine and CELTIC cameras, with small modifications. Some general
       features of the camera images and of SerialEM&#39;s interface to this camera are
       explained in <A href="about_camera.htm#directDetectors">Direct Electron Detectors,
        Especially the Gatan K2/K3</A>.  The most salient points are these:</P>
@@ -282,7 +283,12 @@
       For K2, the image size and binning selection are preserved when switching into
       super-resolution mode, or when switching out of it if the binning is above 0.5.&nbsp;
       For K3, the same applies when switching in or out of counting mode, or when
-      turning on &#39;Bin counting frames by 2&#39;.</P>
+      turning on &#39;Bin counting frames by 2&#39;.&nbsp; For K3-like cameras, counting 
+        mode is intrinsically super-resolution and only two buttons appear.&nbsp; For a 
+        CELTIC camera, the third button appears as<strong> Event Saving</strong>, which 
+        allows saving Gatan&#39;s event files.&nbsp; All of the regular frame-saving 
+        controls are disabled when event-saving mode is selected, except the <strong>Set 
+        File Options</strong> and <strong>Set Folder</strong> buttons.</P>
     <P><b>Use correlated double sampling (CDS) (K3 only)</b></P>
     <P>With a K3 camera, use this checkbox to turn on correlated double sampling for all
         kinds of images.&nbsp; CDS will reduce noise and improve the DQE but cuts the

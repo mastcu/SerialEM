@@ -391,10 +391,12 @@ void CAutocenSetupDlg::OnKillfocusEditExposure()
 {
   ControlSet *conSet = mWinApp->GetConSets() + TRIAL_CONSET;
   CameraParameters *camParam = mWinApp->GetActiveCamParam();
+  int special = 0;
   float roundFac = mWinApp->mCamera->ExposureRoundingFactor(camParam);
   UPDATE_DATA_TRUE;
+  SET_SPECIAL_FOR_K2(camParam, conSet->K2ReadMode);
   if (mWinApp->mCamera->ConstrainExposureTime(camParam, false, conSet->K2ReadMode,
-    conSet->binning, 0, 2, m_fExposure, conSet->frameTime)) {
+    conSet->binning, 0, 2, m_fExposure, conSet->frameTime, special)) {
     if (roundFac)
       m_fExposure = (float)(B3DNINT(m_fExposure * roundFac) / roundFac);
     UpdateData(false);

@@ -1358,6 +1358,10 @@ BOOL CSerialEMApp::InitInstance()
     mCamParams[iCam].GatanCam = mCamParams[iCam].DMCamera && !mCamParams[iCam].AMTtype;
     if (!mCamParams[iCam].GatanCam)
       mCamParams[iCam].K2Type = 0;
+    if (mCamParams[iCam].K2Type == CELTIC_TYPE) {
+      mCamParams[iCam].K2Type = K3_TYPE;
+      mCamParams[iCam].CamFlags |= CAMFLAG_CELTIC_TYPE;
+    }
     if (CamHasDoubledBinnings(&mCamParams[iCam]))
       AdjustSizesForSuperResolution(iCam);
   }

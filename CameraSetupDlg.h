@@ -350,6 +350,7 @@ public:
   CStatic m_statSaveSummary;
   CStatic m_statAlignSummary;
   void ManageK2SaveSummary(void);
+  void ManageHwROIOvDiffDarkMode();
   CString m_strExpTimesInt;
   void ManageIntegration();
   BOOL m_bOvDrift_DeHwBin_DctSep;

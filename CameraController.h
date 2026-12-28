@@ -76,6 +76,7 @@ typedef void(*NewImCallback)(void);
 #define PLUGIN_CAN_SAVE_SUBAREAS 118
 #define PLUGIN_CAN_SET_EXPOSURE  119
 #define PLUGIN_CAN_SET_DARK_MODE 120
+#define PLUGIN_CAN_SAVE_EVENTS   122
 
 #define CAN_PLUGIN_DO(c, p) CanPluginDo(PLUGIN_##c, p)
 
@@ -101,6 +102,7 @@ typedef void(*NewImCallback)(void);
 
 // Camera flags for Gatan cameras
 #define K3_CAM_ROTFLIP_BUG        0x2
+#define CAMFLAG_CELTIC_TYPE       0x4
 
 // DECTRIS camera flags
 #define DECTRIS_HAS_SINGLE_EVENT  0x1
@@ -129,8 +131,9 @@ enum {INIT_ALL_CAMERAS, INIT_CURRENT_CAMERA, INIT_GIF_CAMERA, INIT_TIETZ_CAMERA}
 enum {LINEAR_MODE = 0, COUNTING_MODE, SUPERRES_MODE, K3_LINEAR_SET_MODE, K3_COUNTING_SET_MODE};
 enum DE_CAMERATYPE{LC1100_4k = 1,DE_12 = 2,DE_12_Survey=3,DE_LC1100=4, DE_TYPE_APOLLO=5};
 enum {EAGLE_TYPE = 1, FALCON2_TYPE, OTHER_FEI_TYPE, FALCON3_TYPE, FALCON4_TYPE};
-enum {K2_SUMMIT = 1, K2_BASE, K3_TYPE};
+enum {K2_SUMMIT = 1, K2_BASE, K3_TYPE, CELTIC_TYPE};
 #define FALCON4I_VARIANT 1
+#define EVENT_SAVING_MODE SUPERRES_MODE
 
 // This is not specific to K2, will give true for DE also
 #define IS_SUPERRES(p, ck2rm) (((p)->K2Type == K2_SUMMIT && (ck2rm) == SUPERRES_MODE) || \
@@ -138,9 +141,12 @@ enum {K2_SUMMIT = 1, K2_BASE, K3_TYPE};
 
 // There is a K3 variant that is 3456 x 3456; this is midway between Alpine and that
 #define IS_ALPINE(p) (p->K2Type == K3_TYPE && p->sizeX * p->sizeY < 4 * 9600000)
+#define IS_CELTIC(p) (p->K2Type == K3_TYPE && (p->CamFlags & CAMFLAG_CELTIC_TYPE))
 #define METRO_TYPE  5
 #define CLEARVIEW_TYPE 6
 #define ONEVIEW_NOT_CLEARVIEW(p) (p->OneViewType && p->OneViewType != CLEARVIEW_TYPE)
+#define SET_SPECIAL_FOR_K2(p, rdmo) if (p->K2Type) special = IS_CELTIC(p) ? rdmo + 1 : 0;
+#define CAM_SAVING_EVENTS(p, rdmo) (IS_CELTIC(p) && (rdmo) == EVENT_SAVING_MODE)
 
 #define DEFAULT_FEI_MIN_EXPOSURE 0.011f
 #define FCAM_ADVANCED(a) ((a)->CamFlags & PLUGFEI_USES_ADVANCED)
@@ -978,10 +984,21 @@ public:
   int mNumK2Filters;
   float mMinK2FrameTime;        // Minimum frame time allowed in dose fractionation
   float mK2ReadoutInterval;       // Actual readout interval, base for all times
-  float mK3CDSLinearRatio;      // Ratio of CDS to non-CDS shots in linera mode
+  float mK3CDSLinearRatio;      // Ratio of CDS to non-CDS shots in linear mode
   float mMinK3FrameTime;        // Minimum frame time for K3
   float mK3ReadoutInterval;     // Actual readout interval for K3
+  float mBaseK2CountingTime;    // Counting and super-res single-shot need to be multiples
+  float mBaseK2SuperResTime;    // of these for K2
+  float mBaseK3LinearTime;      // And for K3
+  float mBaseK3SuperResTime;
   float mMinAlpineFrameTime;    // Minimum frame time for Alpine
+  float mMinAlpineLinearTime;   // Min exposure times for Alpine
+  float mMinAlpineSuperResTime;
+  float mCelticReadoutInterval; // Celtic readout interval, slightly different
+  float mMinCelticLinearTime;   // The minimum time in linear mode for Celtic
+  float mMinCelticSuperResTime;
+  float mMinCelticFrameTime;    // The minimum counting frame time
+  float mMinCelticLinearFrame;  // And the minimum linear frame time
   int mZoomFilterType;          // Type for antialias filter
   BOOL mOneK2FramePerFile;      // Flag to save one file per frame
   CString mDirForK2Frames;      // Directory to save them in
@@ -1034,12 +1051,6 @@ public:
   BOOL mSkipNextReblank;        // Flag to not blank readout in next shot
   int mDefaultGIFCamera;        // Active camera number of "first GIF camera"
   int mDefaultRegularCamera;    // Active camera number of "first regular camera"
-  float mBaseK2CountingTime;    // Counting and super-res single-shot need to be multiples
-  float mBaseK2SuperResTime;    // of these for K3
-  float mBaseK3LinearTime;      // And for K3
-  float mBaseK3SuperResTime;
-  float mBaseAlpineLinearTime;  // And for Alpine
-  float mBaseAlpineSuperResTime;
   float mLastK2BaseTime;        // Base time last time that exposure time was constrained
   BOOL mUseK3CorrDblSamp;       // Flag to use CDS on a K3
   float mK3HWDarkRefExposure;   // Exposure time for K3 hardware dark ref: use Record if 0
@@ -1356,7 +1367,7 @@ void RestoreGatanOrientations(void);
 void WarnEmptyFalconFramePath(CString &localFramePath, const char *prefix);
 void GetMergeK2DefectList(int DMind, CameraParameters *param, bool errToLog);
 bool NoSubareasForDoseFrac(CameraParameters *param, BOOL alignFrames, int useFrameAlign);
-bool IsConSetSaving(const ControlSet *conSet, int setNum, CameraParameters *param, bool K2only);
+bool IsConSetSaving(const ControlSet *conSet, int setNum, CameraParameters *param, bool K2only, bool framesOnly = false);
 bool CanWeAlignFalcon(CameraParameters *param, BOOL savingEnabled, bool &canSave, int readMode = -1);
 bool IsSaveInEERMode(CameraParameters *param, const ControlSet *conSet);
 bool IsSaveInEERMode(CameraParameters *param, BOOL saveFrames, BOOL alignFrames, int useFramealign, int readMode);

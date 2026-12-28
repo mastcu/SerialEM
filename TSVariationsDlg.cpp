@@ -283,6 +283,7 @@ void CTSVariationsDlg::OnButTsvAddSeries()
   // Constrain the exposure time
   mWinApp->mCamera->CropTietzSubarea(camParam, conSet->right, conSet->left,
     conSet->bottom, conSet->top, conSet->processing, conSet->mode, special);
+  SET_SPECIAL_FOR_K2(camParam, conSet->K2ReadMode);
   mWinApp->mCamera->ConstrainExposureTime(camParam, conSet->doseFrac > 0,
     conSet->K2ReadMode, conSet->binning, mWinApp->mCamera->MakeAlignSaveFlags(conSet),
     mWinApp->mCamera->DESumCountForConstraints(camParam, conSet), recExp, frameTime,
@@ -519,6 +520,7 @@ bool CTSVariationsDlg::CheckItemValue(bool update)
     case TS_VARY_FRAME_TIME:
       mWinApp->mCamera->CropTietzSubarea(camParam, conSet->right, conSet->left,
         conSet->bottom, conSet->top, conSet->processing, conSet->mode, special);
+      SET_SPECIAL_FOR_K2(camParam, conSet->K2ReadMode);
       changed = mWinApp->mCamera->ConstrainFrameTime(m_fValue, camParam, conSet->binning,
         (mWinApp->mCamera->IsFalconSaveAsLZW(camParam, conSet) ||
         (camParam->OneViewType && camParam->canTakeFrames)) ? conSet->K2ReadMode :
