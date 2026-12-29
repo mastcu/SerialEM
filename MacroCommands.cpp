@@ -690,6 +690,7 @@ void CMacCmd::InitForNextCommand()
   mRanGatanScript = false;
   mRanExtProcess = false;
   mRanCtfplotter = false;
+  mAutoContouring = false;
   mGotPipedOutputOrErr = 0;
   mLoadingMap = false;
   mTestScale = false;
