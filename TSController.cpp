@@ -40,6 +40,7 @@
 #include "FilterTasks.h"
 #include "ThreeChoiceBox.h"
 #include "DoseModulator.h"
+#include "AutoTuning.h"
 #include "Utilities\XCorr.h"
 #include "Utilities\KGetOne.h"
 #include "Shared\b3dutil.h"
@@ -65,7 +66,8 @@ enum {
   BIDIR_CHECK_SHIFT, BIDIR_TRACK_SHOT, BIDIR_ALIGN_TRACK, BIDIR_RELOAD_REFS,
   BIDIR_LOWMAG_REF, BIDIR_COPY_LOWMAG_REF, BIDIR_AUTOFOCUS, BIDIR_REVERSE_TILT,
   BIDIR_FINISH_INVERT, GET_DEFERRED_SUM, DOSYM_SWITCH_TO_BIDIR, DOSYM_ANCHOR_SHOT,
-  DOSYM_REALIGN_SHOT, WAIT_FOR_DRIFT, RECHECK_SCOPE_EVENTS, PREWALK_REVERSE_TILT
+  DOSYM_REALIGN_SHOT, WAIT_FOR_DRIFT, RECHECK_SCOPE_EVENTS, PREWALK_REVERSE_TILT,
+  TUNE_LASER_PP
 };
 
 // Every item in enum should have an entry, with text for the phrase in the resume dialog
@@ -119,6 +121,7 @@ static const char *actionText[][2] =
 {"WAIT_FOR_DRIFT", "wait for drift to settle"},
 {"RECHECK_SCOPE_EVENTS", "check for disturbances by the scope"},
 {"PREWALK_REVERSE_TILT", "reverse tilt before walkup"},
+{"TUNE_LASER_PP", "tune laser phase plate"},
 {"", ""}};   // End with empty strings
 
 #define NO_PREVIOUS_ACTION   -1
@@ -169,6 +172,7 @@ static int actions[] = {
   POST_FOCUS_TRACKING,
   ALIGN_POST_FOCUS,
   GET_DEFERRED_SUM,
+  TUNE_LASER_PP,
   RECORD_OR_MONTAGE,
   SAVE_RECORD_SHOT,
   EXTRA_RECORD,
@@ -471,6 +475,7 @@ CTSController::CTSController()
   mSetupOpenedStamp = GetTickCount();
   FillActOrder(actions, sizeof(actions) / sizeof(int));
   ClearActionFlags();
+  mTuningLPP = 0;
   mRunningMacro = false;
   mNumMdocFiles = 0;
 }
@@ -868,6 +873,7 @@ int CTSController::StartTiltSeries(BOOL singleStep, int external, CMapDrawItem *
   int magToSet = 0;
   CString message, str, bidirStr;
   MontParam *montP = mWinApp->GetMontParam();
+  LPPTuningParams *lppParams = mWinApp->mAutoTuning->GetLPPTuningParams();
   bool noSubDirs, movable;
 
   mLowDoseMode = mWinApp->LowDoseMode();
@@ -1181,6 +1187,15 @@ int CTSController::StartTiltSeries(BOOL singleStep, int external, CMapDrawItem *
       CleanUpFromParallelTS();
       mPostponed = !mAlreadyTerminated;
       return 1;
+    }
+
+    // Set up for laser phase plate tuning here or in multishot
+    mNeedLPPTuning = 0;
+    if (mScope->GetScopeHasPhasePlate() > 1) {
+      if (mParTSNavItem && (lppParams->flags & LPP_EVERY_PARTS_TARGET))
+        mNeedLPPTuning = -1;
+      else
+        mNeedLPPTuning = (mTSParam.tsFlags & TSFLAG_TUNE_LPP) ? 1 : 0;
     }
 
     // Doing frame alignment in IMOD, turn off the frame alignment now and set flag
@@ -2011,6 +2026,10 @@ void CTSController::NextAction(int param)
       }
     }
 
+    // If tuning happened, make the flag negative
+    if (mTuningLPP > 0)
+      mTuningLPP = -1;
+
     // Check for too big an exposure or intensity, return if terminating or go on if
     // ending first part of bidir series, or stop
     if (mTSParam.beamControl == BEAM_INTENSITY_FOR_MEAN && mTermOnHighExposure &&
@@ -2617,6 +2636,18 @@ void CTSController::NextAction(int param)
       StartGettingDeferredSum(DEFSUM_LOOP);
       return;
 
+    // TUNE LASER PHASE PLATE
+    } else if (NextActionIs(mActIndex, TUNE_LASER_PP, 0)) {
+      mWinApp->mAutoTuning->RestoreFromLPPTuning(mTuningLPP);
+      if (mWinApp->mAutoTuning->TuneLaserPhasePlate(message)) {
+        TSMessageBox("Error starting laser phase plate tuning: " + message);
+        ErrorStop();
+        return;
+      }
+      mTuningLPP = 1;
+      mWinApp->AddIdleTask(TASK_TILT_SERIES, 0, 0);
+      return;
+
     // TAKE RECORD OR MONTAGE
     } else if (NextActionIs(mActIndex, RECORD_OR_MONTAGE, 0)) {
 
@@ -2678,6 +2709,8 @@ void CTSController::NextAction(int param)
           mCamera->SetFullSumAsyncIfOK(RECORD_CONSET);
         if (mParTSNavItem) {
           mWinApp->mParticleTasks->SetParTSOverwriteSec(mOverwriteSec);
+          if (mNeedLPPTuning < 0)
+            mWinApp->mParticleTasks->SetTuneLPPnextMultishot(1);
           mWinApp->mParticleTasks->StartMultiShot(0, 0, 0., 0, 0., 0., true, 0, 0,
             mWinApp->mNavHelper->GetParTSOptions()->adjustBeamTilt, 0);
         } else {
@@ -2703,6 +2736,8 @@ void CTSController::NextAction(int param)
           fabs(mCurrentTilt) < 0.67 * mTSParam.tiltIncrement))
         mSaveLowTiltMap = 2;
       SetTrueStartTiltIfStarting();
+
+      mWinApp->mAutoTuning->RestoreFromLPPTuning(mTuningLPP);
 
       // Update the BW mean value and copy to align buffer
       mProcessImage->UpdateBWCriterion(mImBufs, mBWMeanPerSec[bwIndex], derate);
@@ -3568,6 +3603,9 @@ BOOL CTSController::NextActionIsReally(int nextIndex, int action, int testStep)
 
   case GET_DEFERRED_SUM:
     return mNeedDeferredSum;
+
+  case TUNE_LASER_PP:
+    return mNeedLPPTuning > 0;
 
   case RECORD_OR_MONTAGE:
     if (mDoRunMacro && mStepAfterMacro == TSMACRO_REPLACE_REC)
@@ -4567,6 +4605,8 @@ int CTSController::TiltSeriesBusy()
     return (mWinApp->mParticleTasks->GetWaitingForDrift() ? 1 : 0);
   if (mRunningMacro)
     return (mWinApp->mMacroProcessor->DoingMacro() ? 1 : 0);
+  if (mTuningLPP > 0)
+    return (mWinApp->mAutoTuning->TuningLPP() ? 1 : 0);
   if (mDoingPlugCall)
     return (mWinApp->DoingRegisteredPlugCall() ? 1 : 0);
   return 0;
@@ -5236,6 +5276,7 @@ void CTSController::DoFinalTerminationTasks()
   else if (!mSTEMindex)
     mScope->SetIntensity(mOriginalIntensity);
 
+  mWinApp->mAutoTuning->RestoreFromLPPTuning(mTuningLPP);
   if (startDef > EXTRA_VALUE_TEST)
     mScope->SetDefocus(startDef);
   mScope->TiltTo(0.);

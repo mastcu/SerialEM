@@ -35,6 +35,7 @@ public:
   void WriteDouble(CString format, double dVal);
   void WriteInt(CString format, int iVal);
   void WriteString(CString format, CString strValue);
+  void FormatAndWrite(char *fmt, ...);
   void WriteSettings(CString strFileName);
   void WriteStates(CString strFileName);
   int ReadStates(CString strFileName);

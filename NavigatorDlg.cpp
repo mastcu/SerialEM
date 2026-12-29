@@ -11048,6 +11048,7 @@ void CNavigatorDlg::AcquireAreas(int source, bool dlgClosing, bool useTempParams
   mSelectedItems.clear();
   mNumReconnectsInAcq = 0;
   mReconnectedInAcq = false;
+  mTuningLPP = 0;
   mDoRefineZlpNextItem = false;
   mSaveCollapsed = m_bCollapseGroups;
   SetCollapsing(false);
@@ -11126,6 +11127,7 @@ void CNavigatorDlg::AcquireNextTask(int param)
   MultiShotParams *msParams = mHelper->GetMultiShotParams();
   DriftWaitParams *dwParam = mWinApp->mParticleTasks->GetDriftWaitParams();
   VppConditionParams *vppParams = mWinApp->mMultiTSTasks->GetVppConditionParams();
+  LPPTuningParams *lppParams = mWinApp->mAutoTuning->GetLPPTuningParams();
   ComaVsISCalib *comaVsIS = mWinApp->mAutoTuning->GetBestComaVsISCal();
   NavAlignParams *aliParams = mHelper->GetNavAlignParams();
   DewarVacParams *dvParams = mScope->GetDewarVacParams();
@@ -11137,7 +11139,7 @@ void CNavigatorDlg::AcquireNextTask(int param)
   const char *stepNames[ACQ_MAX_STEPS] = {"", "", "", "", "", "", "", "", "", "", "", "",
     "", "", "", "", "", "", "Setup next item", "Open file if needed",
     "Acquire image/montage", "Do multishot", "Run script", "Tilt series", "Move to item",
-    "Manage backlash", "Move to other item", "Relax stage"};
+    "Manage backlash", "Move to other item", "Relax stage", "Tune LPP"};
 
   if (mAcquireIndex < 0)
     return;
@@ -11213,6 +11215,13 @@ void CNavigatorDlg::AcquireNextTask(int param)
 
         //Open file if needed and run the primary task
         mAcqSteps[mNumAcqSteps++] = ACQ_OPEN_FILE;
+        if (mAcqParm->tuneLPPbeforeAcq && mScope->GetScopeHasPhasePlate() > 1 &&
+          (mAcqParm->acquireType == ACQUIRE_IMAGE_ONLY ||
+            mAcqParm->acquireType == ACQUIRE_TAKE_MAP ||
+            (mAcqParm->acquireType == ACQUIRE_MULTISHOT &&
+              !(lppParams->flags & LPP_EVERY_MULTI_HOLE))))
+          mAcqSteps[mNumAcqSteps++] = ACQ_TUNE_LPP;
+
         if (mAcqParm->acquireType == ACQUIRE_RUN_MACRO)
           mAcqSteps[mNumAcqSteps++] = ACQ_RUN_MACRO;
         else if (mAcqParm->acquireType == ACQUIRE_DO_TS)
@@ -11441,9 +11450,14 @@ void CNavigatorDlg::AcquireNextTask(int param)
       SkipToNextItemInAcquire(item, " that resulted in reconnecting to scope");
       break;
 
+      // LPP tuning, set flag to -1
+    case ACQ_TUNE_LPP:
+      mTuningLPP = -1;
+      break;
 
       // After acquisition
     case ACQ_ACQUIRE:
+      mWinApp->mAutoTuning->RestoreFromLPPTuning(mTuningLPP);
       RestoreBeamTiltIfSaved();
       if (mWinApp->Montaging() && mWinApp->mMontageController->GetLastFailed()) {
         if (mWinApp->mMultiGridTasks->GetDoingMulGridSeq())
@@ -11557,6 +11571,7 @@ void CNavigatorDlg::AcquireNextTask(int param)
 
       // After a multishot
     case ACQ_DO_MULTISHOT:
+      mWinApp->mAutoTuning->RestoreFromLPPTuning(mTuningLPP);
       ManageNumDoneAcquired();
       err = mWinApp->mParticleTasks->GetMSLastFailed();
       if (!err || !mRetValFromMultishot)
@@ -11941,6 +11956,18 @@ void CNavigatorDlg::AcquireNextTask(int param)
     }
     break;
 
+    // Tune laser phase plate:
+  case ACQ_TUNE_LPP:
+    SEMTrace('n', "Doing %s", stepNames[mAcqSteps[mAcqStepIndex]]);
+    mWinApp->mAutoTuning->RestoreFromLPPTuning(mTuningLPP);
+    if (mWinApp->mAutoTuning->TuneLaserPhasePlate(str)) {
+      SEMMessageBox("Failed to start tuning of LPP: " + str);
+      StopAcquiring();
+      return;
+    }
+    mTuningLPP = 1;
+    break;
+
     // Take a picture or montage
   case ACQ_ACQUIRE:
     SEMTrace('n', "Doing %s", stepNames[mAcqSteps[mAcqStepIndex]]);
@@ -12103,6 +12130,9 @@ void CNavigatorDlg::AcquireNextTask(int param)
     // Do Multishot
   case ACQ_DO_MULTISHOT:
     SEMTrace('n', "Doing %s", stepNames[mAcqSteps[mAcqStepIndex]]);
+    if (mScope->GetScopeHasPhasePlate() > 1 && (lppParams->flags & LPP_EVERY_MULTI_HOLE))
+      mWinApp->mParticleTasks->SetTuneLPPnextMultishot(
+        1 + ((lppParams->flags & LPP_EVERY_MULTI_REC) ? 1 : 0));
     mRetValFromMultishot = mWinApp->mParticleTasks->StartMultiShot(msParams,
         camParams, 0);
     stopErr = B3DMAX(mRetValFromMultishot, 0);
@@ -12308,7 +12338,8 @@ int CNavigatorDlg::TaskAcquireBusy()
     mWinApp->mComplexTasks->DoingTasks() || mWinApp->DoingTiltSeries() ||
     mWinApp->mAutoTuning->DoingAutoTune() || mScope->GetDoingLongOperation() ||
     mWinApp->mGainRefMaker->AcquiringGainRef() || mWinApp->mFilterTasks->RefiningZLP() ||
-    mWinApp->mParticleTasks->GetDVDoingDewarVac() ||
+    mWinApp->mParticleTasks->GetDVDoingDewarVac() || 
+    (mTuningLPP > 0 && mWinApp->mAutoTuning->TuningLPP()) ||
     mHelper->mHoleFinderDlg->GetFindingHoles()) ? 1 : 0;
 }
 
@@ -12360,6 +12391,7 @@ void CNavigatorDlg::StopAcquiring(BOOL testMacro)
     SendEmailIfNeeded();
   }
   RestoreBeamTiltIfSaved();
+  mWinApp->mAutoTuning->RestoreFromLPPTuning(mTuningLPP);
   CloseFileOpenedByAcquire();
   if (mUsedPreExistingMont && mWinApp->Montaging() && montP->closeFileWhenDone)
     mDocWnd->DoCloseFile();

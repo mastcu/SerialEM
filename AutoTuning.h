@@ -13,6 +13,10 @@ enum {COMA_JUST_MEASURE = 0, COMA_INITIAL_ITERS, COMA_ADD_ONE_ITER, COMA_CONTINU
 #define CTF_USE_ALI_SET  0x10
 #define CTF_OLD_SETTINGS 0x80
 
+#define LPP_EVERY_MULTI_HOLE   0x1
+#define LPP_EVERY_MULTI_REC    0x2
+#define LPP_EVERY_PARTS_TARGET 0x4
+
 struct AstigCalib {
   int probeMode;
   int alpha;
@@ -52,6 +56,15 @@ struct ComaVsISCalib {
   int probeMode;
   int aperture;
   bool userSetting;
+};
+
+struct LPPTuningParams {
+  float trialExposure;
+  int targetSize;
+  int maxIterations;
+  float C3ChangeThresh;
+  float freqErrIterCrit;
+  b3dUInt32 flags;
 };
 
 class CAutoTuning
@@ -106,7 +119,13 @@ public:
   GetSetMember(bool, ComaVsIScalToSettings);
   GetSetMember(int, NumShotsBeforeCal);
   GetSetMember(int, DoLPPAdjustmentsForIS);
+  GetSetMember(float, C3OffsetForTuningLPP);
+  GetSetMember(float, C3OffsetAdjustFactor);
+  GetMemberArr(float, LPPtargetFreqsPhases);
+  GetSetMember(int, LPPtuningTimeStamp);
+  GetMemberPtr(LPPTuningParams, LPPTuningParams);
   float GetBeamTiltBacklash();
+  bool TuningLPP() { return mTuneLPPiteration >= 0; };
   std::vector<ComaVsISCalib> *GetComaVsISCals() { return &mComaVsISCals; };
   void SetBaseBeamTilt(double inX, double inY) {mBaseBeamTiltX = inX; mBaseBeamTiltY = inY;};
 
@@ -119,8 +138,8 @@ public:
   bool DoingComaVsIS() { return mComaVsISindex >= 0;};
   void GetLastAstigNeeded(float &x, float &y) {x = mLastXStigNeeded; y = mLastYStigNeeded;};
   void GetLastBeamTiltNeeded(float &x, float &y) {x = mLastXTiltNeeded; y = mLastYTiltNeeded;};
-  ScaleMat GetLPPCalMatrix(bool focus) { return focus ? mLPPDefocusVsISCal : mLPPXtiltVsISCal; };
-  void SetLPPCalMatrix(bool focus, float xpx, float xpy, float ypx, float ypy);
+  ScaleMat GetLPPCalMatrix(int type) { return type ? (type > 1 ? mLPPXtiltVsPhase : mLPPDefocusVsISCal) : mLPPXtiltVsISCal; };
+  void SetLPPCalMatrix(int type, float xpx, float xpy, float ypx, float ypy);
 
 private:
   CSerialEMApp *mWinApp;
@@ -136,6 +155,8 @@ private:
   std::vector<ComaVsISCalib> mComaVsISCals;
   ScaleMat mLPPXtiltVsISCal;
   ScaleMat mLPPDefocusVsISCal;
+  ScaleMat mLPPXtiltVsPhase;
+  LPPTuningParams mLPPTuningParams;
   float mSavedBeamTilt;  // Starting values of beam til, defocus, astigmatism
   double mSavedDefocus;
   double mSavedAstigX;
@@ -258,6 +279,21 @@ private:
   bool mSideBySideFFTRestore;     // Flag for restoring the side by side FFT state
   bool mFFTWindowRestore;         // Flag for restoring the state of the FFT window
   int mDoLPPAdjustmentsForIS;     // 0 not to, 1 to do it, -1 initially
+  float mC3OffsetAdjustFactor;    // A calibration: amount to change per frequency error
+  float mC3OffsetForTuningLPP;    // A property, amount to change for assessing plane
+  int mMaxLLPtuneIterations;      // Maximum iteration  to run when tuning
+  int mTuneLPPiteration;          // Iteration and flag that it is running
+  double mStartingC3Offset;       // Starting value of image distance offset
+  double mCurBaseC3Offset;        // Current value of C3 offset minus the tuning offset
+  double mStartingXtiltX;         // Starting values for X-lens tilt
+  double mStartingXtiltY;
+  double mCurXtiltX;              // Current values of X-lens tilt after an iteration
+  double mCurXtiltY;
+  int mTuneLPPtargetSize;         // Target number of pixels in reduced image
+  float mLPPiterPhaseCrit;        // Phase change above which it will iterate
+  float mLPPdeltaC3Thresh;        // Above this change in offset it changes and iterates
+  float mLPPtargetFreqsPhases[6]; // Target horizontal X,Y freq, vertical X,Y freq, phases
+  int mLPPtuningTimeStamp;        // Minute time stamp at which tuning was done
 
 public:
   void CalibrateAstigmatism(void);
@@ -318,5 +354,14 @@ public:
     int alpha, int aperture = -1, int fromSettings = -1);
   void ClearComaVsISCalsInSettings();
   void SortComaVsISCals();
+  int TuneLaserPhasePlate(int targetSize, float newExposure, int maxIterations, float delC3thresh,
+    float iterPhaseCrit, CString &errStr);
+  int TuneLaserPhasePlate(CString &errStr);
+  void TuneLPPNextTask(int param);
+  void StopLPPTuning();
+  void FinishLPPTuning();
+  void LPPTuningCleanup(int error);
+  int RestoreStartingXlensSettings();
+  void RestoreFromLPPTuning(int &tuningLPP);
 };
 

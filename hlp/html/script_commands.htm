@@ -1988,6 +1988,33 @@
         </TR>
 
         <TR>
+          <TD class="scriptcommand">RunGatanContinTiltTomo #S #E #P #A #I [#T] [#F] [#E] [#B] [#M] [#C] [#L]</TD>
+          <TD>Runs a script in DigitalMicrograph to start its built-in Continuous Tilt Tomomgraphy.&nbsp; Required entries are<br />
+            &nbsp;&nbsp;&nbsp; <b>#S</b>: starting tilt angle<br />
+            &nbsp;&nbsp;&nbsp; <b>#E</b>: ending tilt angle<br />
+            &nbsp;&nbsp;&nbsp; <b>#P</b>: 1 to do pretilt, 0 not to<br />
+            &nbsp;&nbsp;&nbsp; <b>#A</b>: pretilt angle<br />
+            &nbsp;&nbsp;&nbsp; <b>#I</b>: tilt speed index<br />
+            Optional entries:<br />
+            &nbsp;&nbsp;&nbsp; <b>#T</b>: 1 to do tracking, or 0 not to (default 0)<br />
+            &nbsp;&nbsp;&nbsp; <b>#F</b>: 1 to do focus correction, or 0 not to (default 0)<br />
+            &nbsp;&nbsp;&nbsp; <b>#E</b>: tracking frame time (default 0.1)<br />
+            &nbsp;&nbsp;&nbsp; <b>#B</b>: binning for tracking (default 16)<br />
+            &nbsp;&nbsp;&nbsp; <b>#M</b>: measurement interval (default 2)<br />
+            &nbsp;&nbsp;&nbsp; <b>#C</b>: correction interval (default 2)<br />
+            &nbsp;&nbsp;&nbsp; <b>#L</b>: prediction lookback size (default 3)<br />
+           The 'SetFilenameForGatanCTT' command must be used to define the file name for saving the
+             tilt series before each run of this command.&nbsp; Command added in 4.4, 26-Dec-26.
+          </TD>
+        </TR>
+
+        <TR>
+          <TD class="scriptcommand">SetFilenameForGatanCTT file</TD>
+          <TD>Sets the output filename for the next run of Gatan Continuous Tilt Tomography with
+            the 'RunGatanContinTiltTomo' command.&nbsp; Command added in 4.4, 26-Dec-26.</TD>
+        </TR>
+
+        <TR>
           <TD class="scriptcommand">GetSTEMBrightContrast name</TD>
           <TD>Reports the brightness and contrast for the STEM detector with the given <b>name</b>,
             where this is the name in the user interface (the 'ChannelName', not the 'DetectorName',
@@ -4166,11 +4193,14 @@
             calibrations.&nbsp; If<strong> #T</strong> is 0, four values must be entered to 
             specify a needed change in the X-lens tilt deflector: the change in the X 
             deflector per change in X and Y image shift (<b>#XX</b> and <b>#XY</b>), then the change in the Y deflector 
-            per change in X and Y image shift (<b>#YX</b> and <b>#YY</b>).&nbsp; If <strong>#T </strong>is non-zero, two 
+            per change in X and Y image shift (<b>#YX</b> and <b>#YY</b>).&nbsp; If <strong>#T </strong>is 1, two 
             or four values can be entered, the first being the change in defocus per change 
             in X image shift (<B>#XX</B>) and the last being the defocus change per change in Y image 
-            shift (<b>#XY</b> or <b>#YY</b>).&nbsp; Calibrations must be saved for these values to be present on the 
-            next run of SerialEM.&nbsp; Command added in 4.4, 15-Dec-26.</TD>
+            shift (<b>#XY</b> or <b>#YY</b>).&nbsp; If <b>#T</b> is 2, four values must be entered, the
+            changes in the X-lens tilt X deflector per change in the X and Y phases in a ronchigram, and
+            the changes in the Y deflector per changes in the X and Y phases.&nbsp; These values
+             will be multiplied by 10e-5 when being applied.&nbsp; Calibrations must be saved for 
+            values to be present on the next run of SerialEM.&nbsp; Command added in 4.4, 15-Dec-26.</TD>
         </TR>
         <TR>
           <TD class="scriptcommand">AnalyzeLPPRonchigram buf [#R1] [#P] [#R2] [#K] [#D]</TD>
@@ -4188,6 +4218,25 @@
             frequency with the larger Y value, and the phases for the first and second 
             frequencies in radians. &nbsp; Command added in 4.4, 22-Dec-26.
           </TD>
+        </TR>
+        <TR>
+          <TD class="scriptcommand">TuneLaserPhasePlate #I [#S] [#E] [#C] [#F]</TD>
+          <TD>Runs a routine to tune a laser phase plate by adjusting X-lens tilt and C3 image
+             distance offset based on Trial images. For <b>#I</b>, enter the maximum number of
+            iterations to run, 0 to use the value from the 
+            <a href="hidd_lpp_tuning_dlg.htm">Laser Phase Plate Tuning Setup dialog</a>, or -1 to measure the 
+            frequencies and phases in a ronchigram and record those as the target values for 
+            tuning.&nbsp; Set optional entries: <b>#S</b> with the target size of the reduced image used for
+            taking the FFT, or 0 to use the dialog value; <b>#E</b> for an exposure time to
+            use for Trial images, 0 to use the existing time in the parameter set, or -1 to use the dialog
+            value; <b>#C</b> for the minimum change in C3 image distance offset to apply or -1 to use the dialog value;
+            <b>#F</b> for the minimum frequency change for iterating, or -1 to use the dialog value.&nbsp;
+            Command added in 4.4, 24-Dec-26.</TD>
+        </TR>
+        <TR>
+          <TD class="scriptcommand">RestoreXLensFromTuning</TD>
+          <TD>Set the X-lens tilt and C3 image distance offset back to their values before 
+            the last tuning of the laser phase plate.&nbsp; Command added in 4.4, 24-Dec-26.</TD>
         </TR>
         <TR>
           <TD colspan="2"><A name="filter_commands"></A><B>Energy Filter Commands</B></TD>
@@ -5022,6 +5071,14 @@
             index greater than 0 for the item with that index in the table; or a value less 
             than 0 to count back from the end of the table, where -1 is the last item.&nbsp; This command has no
              effect if the Multiple Records are taken by the Navigator during Acquire at Items.&nbsp; </TD>
+        </TR>
+        <TR>
+          <TD class="scriptcommand">TuneLPPinNextMultishot [#]</TD>
+          <TD>Runs the procedure for tuning a laser phase plate in the next Multiple Record at 
+            the center of every hole position if <b>#</b> is 1 or at every Record position if <b>#</b> is 2. The 
+            parameters in the <a href="hidd_lpp_tuning_dlg.htm">Laser Phase Plate Tuning Setup dialog</a> are
+             used.&nbsp; Command added in 4.4, 24-Dec-26.
+          </TD>
         </TR>
         <TR>
           <TD class="scriptcommand">ReportMultishotParams #</TD>

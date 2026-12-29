@@ -18,6 +18,8 @@
 #include "MultiTSTasks.h"
 #include "TSVariationsDlg.h"
 #include "TSDoseSymDlg.h"
+#include "AutoTuning.h"
+#include "LPPTuningDlg.h"
 #include "DriftWaitSetupDlg.h"
 #include "Shared\b3dutil.h"
 
@@ -56,7 +58,8 @@ static int idTable[] = {
   IDC_SPINTRACKMAG, IDC_STATLIMITIS, IDC_STATISMICRONS, IDC_EDITLIMITIS,
   IDC_CENTER_FROM_TRIAL, IDC_AUTO_REFINE_ZLP, IDC_EDIT_ZLP_INTERVAL, IDC_STATMINUTES,
   IDC_AUTOCEN_AT_INTERVAL, IDC_EDIT_AC_INTERVAL, IDC_STAT_ACMINUTES, IDC_STAT_INTERSET,
-  IDC_AUTOCEN_AT_CROSSING, IDC_EDIT_AC_ANGLE, IDC_STAT_ACDEGREES, PANEL_END,
+  IDC_AUTOCEN_AT_CROSSING, IDC_EDIT_AC_ANGLE, IDC_STAT_ACDEGREES, IDC_TUNE_LPP,
+  IDC_BUT_SETUP_LPP_TUNING, PANEL_END,
   IDC_TSS_PLUS3, 0, 0, IDC_TSS_TITLE3, IDC_TSS_LINE3, IDC_CHANGE_EXPOSURE,
   IDC_CHANGE_EDMPCT, IDC_RCONSTANTBEAM, IDC_RINTENSITYCOSINE, IDC_RINTENSITYMEAN,
   IDC_SPINCOSINEPOWER, IDC_STATPOWER, IDC_EDITCOUNTS, IDC_STATCURRENTCOUNTS, IDC_RAMPBEAM,
@@ -114,6 +117,7 @@ CTSSetupDialog::CTSSetupDialog(CWnd* pParent /*=NULL*/)
   , m_bWaitForDrift(FALSE)
   , m_fIterThresh(1.)
   , m_bUseItemMaxTilt(FALSE)
+  , m_bTuneLPP(FALSE)
 {
   //{{AFX_DATA_INIT(CTSSetupDialog)
   m_bCosineInc = FALSE;
@@ -412,6 +416,8 @@ void CTSSetupDialog::DoDataExchange(CDataExchange* pDX)
   DDX_Control(pDX, IDC_STAT_STAR_BIDIR, m_statStarBidir);
   DDX_Control(pDX, IDC_STATTARGMICRONS, m_statTargMicrons);
   DDX_Check(pDX, IDC_USE_ITEM_MAX_TILT, m_bUseItemMaxTilt);
+  DDX_Control(pDX, IDC_TUNE_LPP, m_butTuneLPP);
+  DDX_Check(pDX, IDC_TUNE_LPP, m_bTuneLPP);
 }
 
 
@@ -502,6 +508,7 @@ BEGIN_MESSAGE_MAP(CTSSetupDialog, CBaseDlg)
   ON_BN_CLICKED(IDC_BUT_SETUP_DRIFT_WAIT, OnButSetupDriftWait)
   ON_BN_CLICKED(IDC_CHANGE_EDMPCT, OnButChangeEDM)
   ON_BN_CLICKED(IDC_USE_ITEM_MAX_TILT, OnUseItemMaxTilt)
+  ON_BN_CLICKED(IDC_BUT_SETUP_LPP_TUNING, OnButSetupLppTuning)
 END_MESSAGE_MAP()
 
 /////////////////////////////////////////////////////////////////////////////
@@ -584,6 +591,14 @@ BOOL CTSSetupDialog::OnInitDialog()
     m_bUseItemMaxTilt = (mTSParam.tsFlags & TSFLAG_PAR_USE_MAXTILT) != 0;
   else
     mIDsToDrop.push_back(IDC_USE_ITEM_MAX_TILT);
+
+  if (mWinApp->mScope->GetScopeHasPhasePlate() < 2) {
+    mIDsToDrop.push_back(IDC_TUNE_LPP);
+    mIDsToDrop.push_back(IDC_BUT_SETUP_LPP_TUNING);
+  } else if (!(mNavOverrideFlags & NAV_OVERRIDE_PARALLEL_TS))
+    SetDlgItemText(IDC_TUNE_LPP, "Tune laser phase plate before each Record");
+  ManageLppTuningSetup();
+  m_bTuneLPP = (mTSParam.tsFlags & TSFLAG_TUNE_LPP) != 0;
 
   ManagePanels();
 
@@ -1315,6 +1330,21 @@ void CTSSetupDialog::OnAutoRefineZlp()
   ManageRefineZLP();
 }
 
+void CTSSetupDialog::OnButSetupLppTuning()
+{
+  UPDATE_DATA_TRUE;
+  CLPPTuningDlg dlg;
+  dlg.DoModal();
+  ManageLppTuningSetup();
+}
+
+void CTSSetupDialog::ManageLppTuningSetup()
+{
+  LPPTuningParams *params = mWinApp->mAutoTuning->GetLPPTuningParams();
+  m_butTuneLPP.EnableWindow(!(mNavOverrideFlags & NAV_OVERRIDE_PARALLEL_TS) ||
+    !(params->flags & LPP_EVERY_PARTS_TARGET));
+}
+
 void CTSSetupDialog::OnAutocenAtCrossing()
 {
   UPDATE_DATA_TRUE;
@@ -1903,6 +1933,8 @@ void CTSSetupDialog::DoOK()
   if (mParTSMaxTilt >= 10. && !mDoingTS)
     setOrClearFlags((b3dUInt32 *)&mTSParam.tsFlags, TSFLAG_PAR_USE_MAXTILT,
       m_bUseItemMaxTilt ? 1 : 0);
+  if (mWinApp->mScope->GetScopeHasPhasePlate() > 1)
+    setOrClearFlags((b3dUInt32 *)&mTSParam.tsFlags, TSFLAG_TUNE_LPP, m_bTuneLPP ? 1 : 0);
   mTSParam.cameraIndex = m_iCamera;
   mTSParam.probeMode = mProbeMode;
   for (int j = 0; j < 3; j++) {

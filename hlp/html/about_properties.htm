@@ -3856,11 +3856,13 @@ MoveStage 0 0 $delz
           <TD>ScopeHasPhasePlate</TD>
           <TD>This property determines whether the 'Condition Phase Plate' task appears in the Navigator
             <A HREF="hidd_navacquire.htm">Acquire at Items
-          dialog</A>.  If necessary, set to 1 if the microscope has a phase plate and a version of scripting that supports
+          dialog</A>.  If necessary, set to 1 if the microscope has a volta phase plate and a version of scripting that supports
             moving it.&nbsp; It is defaulted to 1 for Thermo/FEI scopes with Advanced Scripting 
             and for JEOL scopes that have the JeolHasNitrogenClass
              property set.  Set to 0 to omit the task from the dialog when there is no phase
-         plate or no support for moving it.</TD>
+         plate or no support for moving it.&nbsp; Set to 2 if there is a laser plate, which enables various 
+            operations that work with it.
+          </TD>
         </TR>
        <TR>
           <TD>ScopeCanFlashFEG</TD>
@@ -4135,6 +4137,18 @@ MoveStage 0 0 $delz
           <TD>Set to 0 to prevent adjustments of the X-lens tilt and of defocus to 
             compensate for image shift.&nbsp; Otherwise, these adjustments will occur if the 
             X-lens is supported and at least one of the calibration matrices is present.</TD>
+        </TR>
+        <TR VALIGN="top">
+          <TD class="style4">C3OffsetForTuningLPP</TD>
+          <TD>The amount to change the C3 image distance offset when measuring the 
+            ronchigram frequency and phase values that apply in he on-plane condition, and 
+            when tuning the plate to reproduce those value.&nbsp; The default is 20 microns</TD>
+        </TR>
+        <TR VALIGN="top">
+          <TD class="style4">C3OffsetAdjustFactor</TD>
+          <TD>The factor by which to change the C3 image distance offset per unit of 
+            frequency error divided by the magnitude of the target frequencies at the 
+            on-plane condition.&nbsp; The default is 20 microns.</TD>
         </TR>
         <TR VALIGN="top">
           <TD class="style4">UseImageBeamTilt</TD>

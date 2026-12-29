@@ -366,6 +366,11 @@ afx_msg void OnButChangeEDM();
 BOOL m_bUseItemMaxTilt;
 afx_msg void OnUseItemMaxTilt();
 void ManageUseItemMaxTilt(bool updateIfChg);
+CButton m_butTuneLPP;
+BOOL m_bTuneLPP;
+afx_msg void OnButSetupLppTuning();
+void ManageLppTuningSetup();
+CButton m_butSetupLppTuning;
 };
 
 //{{AFX_INSERT_LOCATION}}

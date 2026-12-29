@@ -92,6 +92,8 @@ CParticleTasks::CParticleTasks(void)
   mDoingPrevPrescan = false;
   mParTSOverwriteSec = -1;
   mParTSSaveFrames = -1;
+  mTuneLPPnextMultishot = 0;
+  mMSTuningLPP = 0;
 }
 
 
@@ -165,6 +167,8 @@ int CParticleTasks::StartMultiShot(int numPeripheral, int doCenter, float spokeR
     mMSParams = mNextMSParams;
     mNextMSParams = NULL;
   }
+  mMSNeedLPPTuning = mTuneLPPnextMultishot;
+  mTuneLPPnextMultishot = 0;
 
   // Get Navigator item from appropriate place
   if (!mMSsaveToMontage && mWinApp->mNavigator && (mNextMSUseNavItem >= 0 ||
@@ -502,7 +506,7 @@ int CParticleTasks::StartMultiShot(int numPeripheral, int doCenter, float spokeR
   mPeripheralRotation = GetPeripheralRotation(mWinApp->GetCurrentCamera(), mMagIndex,
     mScope->GetTiltAngle());
 
-  mActPostExposure = mWinApp->ActPostExposure() && !mMSTestRun;
+  mActPostExposure = mWinApp->ActPostExposure() && !mMSTestRun && !mMSNeedLPPTuning;
   mLastISX = mBaseISX;
   mLastISY = mBaseISY;
   pixel = mShiftManager->GetPixelSize(mWinApp->GetCurrentCamera(), mMagIndex);
@@ -539,7 +543,7 @@ int CParticleTasks::StartMultiShot(int numPeripheral, int doCenter, float spokeR
   mMSLastHoleISY = mMSHoleISY[mMSNumHoles - 1];
   mMSLastFailed = true;
 
-  ind = StartOneShotOfMulti();
+  ind = StartOneShotOfMulti(mMSNeedLPPTuning > 0);
   if (ind)
     return ind;
   return -(mMSNumHoles * (mMSNumPeripheral + (mMSDoCenter ? 1 : 0)));
@@ -570,6 +574,7 @@ int CParticleTasks::StartMultiShot(MultiShotParams *msParams, CameraParameters *
 void CParticleTasks::MultiShotNextTask(int param)
 {
   int nextShot, nextHole, err, storeNum;
+  bool needTuning = false;
   KImageStore *storeMRC;
   CString errStr;
   if (mMSCurIndex < -1) {
@@ -578,8 +583,16 @@ void CParticleTasks::MultiShotNextTask(int param)
     return;
   }
 
+  // If tuning was done, set flag to negative to signal restore needed
+  if (param > 0) {
+    mMSTuningLPP = -1;
+    StartOneShotOfMulti(false);
+    return;
+  }
+
   // Save Record
   mMSRunningMacro = false;
+  mWinApp->mAutoTuning->RestoreFromLPPTuning(mMSTuningLPP);
   mRecConSet->alignFrames = mSavedAlignFlag;
   if (mMSSaveRecord && mMSImageReturned) {
     if (mMSsaveToMontage) {
@@ -613,6 +626,8 @@ void CParticleTasks::MultiShotNextTask(int param)
 
   // Set indices for next shot if there is one, otherwise quit
   if (GetNextShotAndHole(nextShot, nextHole)) {
+    needTuning = mMSNeedLPPTuning > 1 || (mMSNeedLPPTuning > 0 && 
+      nextHole != mMSHoleIndex);
     mMSCurIndex = nextShot;
     mMSHoleIndex = nextHole;
   } else {
@@ -629,7 +644,7 @@ void CParticleTasks::MultiShotNextTask(int param)
     if (GetNextShotAndHole(nextShot, nextHole))
       SetUpMultiShotShift(nextShot, nextHole, true);
   }
-  StartOneShotOfMulti();
+  StartOneShotOfMulti(needTuning);
 }
 
 int CParticleTasks::MultiShotBusy(void)
@@ -637,6 +652,7 @@ int CParticleTasks::MultiShotBusy(void)
   return (DoingMultiShot() && (mWinApp->mCamera->CameraBusy() ||
     (mWinApp->mMontageController->DoingMontage() && !mMSsaveToMontage) ||
     mWinApp->mAutoTuning->GetDoingCtfBased()) ||
+    (mMSTuningLPP > 0 && mWinApp->mAutoTuning->TuningLPP()) ||
     (mMSRunningMacro && mWinApp->mMacroProcessor->DoingMacro())) ? 1 : 0;
 }
 
@@ -654,6 +670,7 @@ void CParticleTasks::StopMultiShot(void)
 {
   if (mMSCurIndex < -1)
     return;
+  mWinApp->mAutoTuning->RestoreFromLPPTuning(mMSTuningLPP);
   if (mMSForParallelTS) {
     mShiftManager->SetISTimeOut(
       mShiftManager->ComputeISDelay(mBaseISX - mLastISX, mBaseISX - mLastISY));
@@ -982,7 +999,7 @@ bool CParticleTasks::GetNextShotAndHole(int &nextShot, int &nextHole)
 /*
  * Start an acquisition: Set up early return, start shot, set the status pane
  */
-int CParticleTasks::StartOneShotOfMulti(void)
+int CParticleTasks::StartOneShotOfMulti(bool needLPPtune)
 {
   CString str;
   int nextShot, nextHole;
@@ -993,6 +1010,20 @@ int CParticleTasks::StartOneShotOfMulti(void)
       mMSCurIndex > (mMSDoCenter < 0 ? -1 : 0)))) && (camParams->K2Type ||
       (camParams->FEItype == FALCON4_TYPE && mCamera->GetFalconCanReturnEarly()) ||
         mCamera->ThisDEcanReturnEarly(camParams)) && !mMSDoStartMacro;
+
+  // Start tuning if needed on this shot
+  if (needLPPtune) {
+    if (mWinApp->mAutoTuning->TuneLaserPhasePlate(str)) {
+      SEMAppendToLog("Error starting LPP tuning: " + str);
+      StopMultiShot();
+      return 1;
+    }
+    mMSTuningLPP = 1;
+    mWinApp->AddIdleTask(TASK_MULTI_SHOT, 1, 0);
+    return 0;
+  }
+
+  // Proceed with starting a shot
   if (earlyRet && mCamera->SetNextAsyncSumFrames(mMSEarlyRetFrames < 0 ? 65535 :
     mMSEarlyRetFrames, false, GetNextShotAndHole(nextShot, nextHole))) {
     StopMultiShot();

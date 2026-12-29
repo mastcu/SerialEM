@@ -165,6 +165,16 @@
       option is disabled because the corresponding setting in the
       <a href="hidd_multi_shot_setup.htm">Multiple Record Setup dialog</a> applies
       instead, and that routine adjusts for the starting image shift.</P>
+    <P><strong>Tune laser phase plate before acquire</strong></P>
+    <P>This option and a <strong>Setup</strong> button to open the
+      <a href="hidd_lpp_tuning_dlg.htm">Laser Phase Plate Tuning Setup dialog</a> 
+      appear if there is a laser phase plate, indicated by a &#39;ScopeHasPhasePlate&#39; 
+      property setting of 2.&nbsp; The option is enabled and causes tuning to occur 
+      just before the primary action, when that action is to acquire images or to take 
+      Multiple Records without tuning for each Record location.&nbsp; If the option is 
+      disabled when Multiple Records is selected, it means that the option to tune for 
+      every hole or image is selected in the <a href="hidd_lpp_tuning_dlg.htm">Laser 
+      Phase Plate Tuning Setup dialog</a>.</P>
     <P><strong>Do early return with sum of N frames</strong></P>
     <P>This option appears if there is a K2 or K3 camera, Falcon 4 running through 
       UTAPI, or a DE camera connected to the server with API 2. It allows the program to

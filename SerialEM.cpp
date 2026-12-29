@@ -704,6 +704,7 @@ CSerialEMApp::CSerialEMApp()
     mNavAcqParams[i].refineZlpOptions = 0;
     mNavAcqParams[i].sampleItemsPerMap = -5;
     mNavAcqParams[i].numMapsToSample = 5;
+    mNavAcqParams[i].tuneLPPbeforeAcq = false;
   }
 
   mNavParams.warnedOnSkipMove = false;
@@ -3412,6 +3413,8 @@ BOOL CSerialEMApp::CheckIdleTasks()
           mAutoTuning->CtfBasedNextTask(idc->param);
         else if (idc->source == TASK_CAL_COMA_VS_IS)
           mAutoTuning->ComaVsISNextTask(idc->param);
+        else if (idc->source == TASK_TUNE_LPP)
+          mAutoTuning->TuneLPPNextTask(idc->param);
         else if (idc->source == TASK_GAIN_REF)
           mGainRefMaker->AcquiringRefNextTask(idc->param);
         else if (idc->source == TASK_FIND_HOLES)
@@ -3539,6 +3542,8 @@ BOOL CSerialEMApp::CheckIdleTasks()
           mAutoTuning->ZemlinCleanup(idc->param);
         else if (idc->source == TASK_CTF_BASED)
           mAutoTuning->CtfBasedCleanup(idc->param);
+        else if (idc->source == TASK_TUNE_LPP)
+          mAutoTuning->LPPTuningCleanup(busy);
         else if (idc->source == TASK_GAIN_REF)
           mGainRefMaker->ErrorCleanup(busy);
         else if (idc->source == TASK_MOVE_APERTURE)
@@ -3737,6 +3742,8 @@ void CSerialEMApp::ErrorOccurred(int error)
     mAutoTuning->StopCtfBased();
   if (mAutoTuning->DoingComaVsIS())
     mAutoTuning->StopComaVsISCal();
+  if (mAutoTuning->TuningLPP())
+    mAutoTuning->StopLPPTuning();
   if (mNavHelper->mAutoContouringDlg->DoingAutoContour())
     mNavHelper->mAutoContouringDlg->StopAutoCont();
   if (mMultiGridTasks->GetDoingMultiGrid())
@@ -4455,6 +4462,7 @@ BOOL CSerialEMApp::DoingImagingTasks()
     !mNavigator->StartedMacro() && !mNavigator->GetPausedAcquire()) ||
     mNavHelper->GetRealigning() || mMultiGridTasks->GetDoingMultiGrid() ||
     mNavHelper->GetAcquiringDual())) || mAutoTuning->DoingAutoTune() ||
+    mAutoTuning->TuningLPP() ||
     (mStageMoveTool && mStageMoveTool->GetGoingToAcquire()) ||
     DoingTiltSeries() || (mPlugImagingTask && mPlugDoingFunc && mPlugDoingFunc()));
 }

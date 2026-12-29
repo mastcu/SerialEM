@@ -895,6 +895,12 @@ MAC_SAME_NAME_ARG(OpenScriptToolbar, 1, 0, OPENSCRIPTTOOLBAR, S)
 MAC_SAME_FUNC_ARG(CloseScriptToolbar, 1, 0, OpenScriptToolbar, CLOSESCRIPTTOOLBAR, S)
 MAC_SAME_NAME_ARG(SetLPPCalMatrixForISAdj, 3, 4, SETLPPCALMATRIXFORISADJ, IDDdd)
 MAC_SAME_NAME_ARG(AnalyzeLPPRonchigram, 1, 4, ANALYZELPPRONCHIGRAM, Siiidi)
+MAC_SAME_NAME_ARG(TuneLaserPhasePlate, 1, 1, TUNELASERPHASEPLATE, Iiddd)
+MAC_SAME_NAME_NOARG(RestoreXLensFromTuning, 0, 4, RESTOREXLENSFROMTUNING)
+MAC_SAME_NAME_ARG(TuneLPPinNextMultishot, 1, 4, TUNELPPINNEXTMULTISHOT, I)
+MAC_SAME_NAME_ARG(SetFilenameForGatanCTT, 1, 4, SETFILENAMEFORGATANCTT, S)
+MAC_SAME_NAME_ARG(RunGatanContinTiltTomo, 5, 1, RUNGATANCONTINTILTTOMO, DDIDIiidiiii)
+
 
 // new Python-only commands need to be added to pythonOnlyCmds in ::CMacroProcessor
 // New Not from Python items omit _ARG or _NOARG

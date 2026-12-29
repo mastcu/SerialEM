@@ -22,6 +22,7 @@
 #include "CookerSetupDlg.h"
 #include "ManageDewarsDlg.h"
 #include "ParticleTasks.h"
+#include "LPPTuningDlg.h"
 #include "AutoTuning.h"
 #include "MultiTSTasks.h"
 #include "GainRefMaker.h"
@@ -57,11 +58,11 @@ IDC_NA_REALIGN_SCALED_MAP, IDC_RREALI_VIEW, IDC_RREALI_PREV, IDC_RREALI_SEARCH,
 IDC_NA_APPLY_REALIGN_ERR, IDC_NA_RELAX_STAGE, IDC_TSS_LINE1, IDC_TSS_LINE2, IDC_TSS_LINE3,
 IDC_NA_HIDE_OPTIONS, IDC_STAT_CYCLE_FROM, IDC_NA_USE_MAP_HOLES, IDC_NA_RUN_SCRIPT_AT_END,
 IDC_STAT_SPACER3, IDC_COMBO_MACRO_AT_END, IDC_TSS_LINE4, IDC_STAT_SKIP_Z_IN,
-IDC_NA_RUN_SCRIPT_AT_START, IDC_COMBO_MACRO_AT_START,
+IDC_NA_RUN_SCRIPT_AT_START, IDC_COMBO_MACRO_AT_START, IDC_NA_SETUP_LPP_TUNE, 
 IDC_NA_RUN_AT_ITEM_Z, IDC_EDIT_SUBSET_NUM, IDC_EDIT_SUBSET_FROM, IDC_RSUBSET_ITEMS,
 IDC_STAT_SUBSET_FROM_ITEM, IDC_RSUBSET_SHOTS, IDC_STAT_SUB_FROM_INDEX, IDC_NA_DO_SAMPLE,
 IDC_EDIT_SAMPLE_ITEMS, IDC_EDIT_SAMPLE_MAPS, IDC_STAT_FROM_MAPS, IDC_STAT_NA_MAPS,
-PANEL_END,
+IDC_NA_TUNE_LPP, PANEL_END,
 IDC_STAT_ACTION_GROUP, IDC_NA_TASK_LINE1, IDC_NA_TASK_LINE2, IDC_STAT_PRIMARY_LINE,
 IDC_COMBO_PREMACRO, IDC_STAT_PREMACRO,  IDC_COMBO_POSTMACRO, IDC_STAT_POSTMACRO,
 IDC_COMBO_EXTRAMACRO, IDC_STAT_EXTRAMACRO,
@@ -169,6 +170,7 @@ CNavAcquireDlg::CNavAcquireDlg(CWnd* pParent /*=NULL*/)
   , m_bDoSample(FALSE)
   , m_iNumSampleItems(0)
   , m_iNumSampleMaps(0)
+  , m_bTuneLPP(FALSE)
 {
   mCurActSelected = -1;
   mNonModal = true;
@@ -288,6 +290,8 @@ void CNavAcquireDlg::DoDataExchange(CDataExchange* pDX)
   DDX_INT(pDX, IDC_EDIT_SAMPLE_MAPS, m_iNumSampleMaps, "\"Do sample\" # of maps");
   DDX_Control(pDX, IDC_EDIT_SAMPLE_ITEMS, m_editSampleItems);
   DDX_Control(pDX, IDC_EDIT_SAMPLE_MAPS, m_editSampleMaps);
+  DDX_Control(pDX, IDC_NA_TUNE_LPP, m_butTuneLPP);
+  DDX_Check(pDX, IDC_NA_TUNE_LPP, m_bTuneLPP);
 }
 
 
@@ -360,6 +364,7 @@ BEGIN_MESSAGE_MAP(CNavAcquireDlg, CBaseDlg)
   ON_EN_KILLFOCUS(IDC_EDIT_SUBSET_NUM, OnKillfocusEditSubsetNum)
   ON_BN_CLICKED(IDC_BUT_CLOSE_CONTROLS, OnButCloseControls)
   ON_BN_CLICKED(IDC_NA_DO_SAMPLE, OnNaDoSample)
+  ON_BN_CLICKED(IDC_NA_SETUP_LPP_TUNE, OnSetupLppTune)
 END_MESSAGE_MAP()
 
 // CNavAcquireDlg message handlers
@@ -804,6 +809,7 @@ void CNavAcquireDlg::UnloadDialogToCurParams()
   mParam->realignToScaledMap = m_bRealignScaledMap;
   B3DCLAMP(m_iRealignConset, 0, 3);
   mParam->conSetForScaledAli = radioToConset[m_iRealignConset];
+  mParam->tuneLPPbeforeAcq = m_bTuneLPP;
   UnloadTSdependentFromDlg(OptionsToAcquireType());
 }
 
@@ -850,6 +856,7 @@ void CNavAcquireDlg::LoadParamsToDialog()
   B3DCLAMP(mParam->realignToScaledMap, 0, SEARCH_CONSET);
   m_iRealignConset = consetToRadio[mParam->conSetForScaledAli];
   mLastNonTStype = mParam->nonTSacquireType;
+  m_bTuneLPP = mParam->tuneLPPbeforeAcq;
   // m_iAcquireChoice is handled by caller
   if (m_iAcquireChoice)
     m_bSaveAsMap = mParam->saveAsMapChoice;
@@ -1116,6 +1123,7 @@ void CNavAcquireDlg::ManageEnables(bool rebuilding)
   bool imageOrMap = acquireType == ACQUIRE_IMAGE_ONLY || acquireType == ACQUIRE_TAKE_MAP;
   DriftWaitParams *dwParam = mWinApp->mParticleTasks->GetDriftWaitParams();
   MultiShotParams *msParams = mWinApp->mNavHelper->GetMultiShotParams();
+  LPPTuningParams *lppParams = mWinApp->mAutoTuning->GetLPPTuningParams();
   bool cycleOK = acquireType == ACQUIRE_DO_TS || acquireType == ACQUIRE_RUN_MACRO ||
     DOING_ACTION(NAACT_RUN_POSTMACRO) || DOING_ACTION(NAACT_RUN_PREMACRO) ||
     DOING_ACTION(NAACT_AUTOFOCUS) ||
@@ -1132,6 +1140,8 @@ void CNavAcquireDlg::ManageEnables(bool rebuilding)
   bool mulGridForFinal = mOpenedFromMultiGrid && m_iCurParamSet;
   bool notPaused = mWinApp->mCameraMacroTools.GetNavigatorState() != NAV_PAUSED;
   bool subEnabled = notPaused && m_bDoSubset;
+  bool lppEnabled = acquireType == ACQUIRE_MULTISHOT || acquireType == ACQUIRE_TAKE_MAP ||
+    acquireType == ACQUIRE_IMAGE_ONLY;
   m_butSetupMultishot.EnableWindow(acquireType == ACQUIRE_MULTISHOT);
   EnableDlgItem(IDC_NA_DO_SUBSET, notPaused);
   m_editSubsetStart.EnableWindow(subEnabled);
@@ -1199,6 +1209,9 @@ void CNavAcquireDlg::ManageEnables(bool rebuilding)
   EnableDlgItem(IDC_RREALI_PREV, consetOK);
   EnableDlgItem(IDC_RREALI_VIEW, consetOK);
   EnableDlgItem(IDC_RREALI_SEARCH, consetOK);
+  EnableDlgItem(IDC_NA_SETUP_LPP_TUNE, lppEnabled);
+  EnableDlgItem(IDC_NA_TUNE_LPP, lppEnabled && (acquireType != ACQUIRE_MULTISHOT ||
+    !(lppParams->flags & LPP_EVERY_MULTI_HOLE)));
 
   for (pos = 0; pos < mNumShownActs; pos++) {
     if (mShownPosToIndex[pos] == NAACT_HOLE_FINDER) {
@@ -1401,6 +1414,13 @@ void CNavAcquireDlg::BuildActionSection(bool unhiding)
     mIDsToDrop.push_back(IDC_RSUBSET_SHOTS);
     mIDsToDrop.push_back(IDC_STAT_SUBSET_FROM_ITEM);
   }
+  if (mWinApp->mScope->GetScopeHasPhasePlate() < 2 ||
+    (m_bHideUnselectedOpts && !m_bTuneLPP)) {
+    mIDsToDrop.push_back(IDC_NA_TUNE_LPP);
+    mIDsToDrop.push_back(IDC_NA_SETUP_LPP_TUNE
+    );
+  }
+
   // Now drop unselected items
   if (m_bHideUnselectedOpts) {
     if (!m_bCycleDefocus || !mCycleEnabled) {
@@ -1980,6 +2000,14 @@ void CNavAcquireDlg::OnDeltaposSpinCycleDef(NMHDR *pNMHDR, LRESULT *pResult)
 void CNavAcquireDlg::OnNaEarlyReturn()
 {
   UPDATE_DATA_TRUE;
+  ManageEnables();
+}
+
+void CNavAcquireDlg::OnSetupLppTune()
+{
+  UPDATE_DATA_TRUE;
+  CLPPTuningDlg dlg;
+  dlg.DoModal();
   ManageEnables();
 }
 

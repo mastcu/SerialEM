@@ -182,6 +182,7 @@ int CParameterIO::ReadSettings(CString strFileName, bool readingSys)
   AutocenParams acParams;
   AutocenParams *acParmP;
   RangeFinderParams *tsrParams = mWinApp->GetTSRangeParams();
+  LPPTuningParams *lppParams = mWinApp->mAutoTuning->GetLPPTuningParams();
   int *tssPanelStates = mWinApp->GetTssPanelStates();
 
   // When you split a section, you need to add "recognized" code here and in the two macro
@@ -1043,6 +1044,14 @@ int CParameterIO::ReadSettings(CString strFileName, bool readingSys)
         tsrParams[index].angleInc = itemFlt[8];
         tsrParams[index].direction = itemInt[9];
 
+      } else if (NAME_IS("LPPTuningParams")) {
+        lppParams->trialExposure = itemFlt[1];
+        lppParams->targetSize = itemInt[2];
+        lppParams->maxIterations = itemInt[3];
+        lppParams->C3ChangeThresh = itemFlt[4];
+        lppParams->freqErrIterCrit = itemFlt[4];
+        lppParams->flags = (b3dUInt32)itemInt[6];
+
       } else if (NAME_IS("ComaVsISCal")) {
         ReadComaVsISCalFromLineItems(comaVsIS, itemEmpty, itemInt, itemFlt);
         comaVsIS.userSetting = true;
@@ -1802,6 +1811,7 @@ void CParameterIO::WriteSettings(CString strFileName)
   CArray<ZbyGParams> *zbgArray = mWinApp->mParticleTasks->GetZbyGcalArray();
   ZbyGParams zbgParam;
   RangeFinderParams *tsrParams = mWinApp->GetTSRangeParams();
+  LPPTuningParams *lppParams = mWinApp->mAutoTuning->GetLPPTuningParams();
   int *tssPanelStates = mWinApp->GetTssPanelStates();
   AutocenParams *acParams, *acParmP;
   BaseMarkerShift markShft;
@@ -2265,6 +2275,10 @@ void CParameterIO::WriteSettings(CString strFileName)
         tsrParams[i].endAngle, tsrParams[i].angleInc, tsrParams[i].direction);
       mFile->WriteString(oneState);
     }
+    FormatAndWrite("LPPTuningParams %f %d %d %f %f %d\n", lppParams->trialExposure,
+      lppParams->targetSize, lppParams->maxIterations, lppParams->C3ChangeThresh,
+      lppParams->freqErrIterCrit, lppParams->flags);
+
     oneState.Format("ImportOverlayChannels %s\n", navParams->overlayChannels);
     mFile->WriteString(oneState);
     oneState.Format("ProcessOverlayChannels %s\n", 
@@ -2950,6 +2964,8 @@ int CParameterIO::ReadNavAcqParams(NavAcqParams *navParams, NavAcqAction *navAct
         navParams->sampleItemsPerMap = itemInt[30];
         navParams->numMapsToSample = itemInt[31];
       }
+      if (!itemEmpty[32])
+        navParams->tuneLPPbeforeAcq = itemInt[32] != 0;
 
     } else if (strItems[0].Find("NavAcqAction") == 0) {
       index = atoi((LPCTSTR)strItems[0].Mid(12));
@@ -3018,7 +3034,7 @@ void CParameterIO::WriteNavAcqParams(int which, NavAcqParams *navParams,
     navParams->runStartMacro ? 1 : 0, navParams->startMacroInd);
   mFile->WriteString(oneState);
   oneState.Format("AcquireParams2 %d %f %f %d %d %d %d %d %d %d %f %d %d %d %d %d %d %d "
-    "%d %d %d %d %d %d %d %d %d %d %d %d %d\n", navParams->cycleDefocus ? 1 : 0,
+    "%d %d %d %d %d %d %d %d %d %d %d %d %d %d\n", navParams->cycleDefocus ? 1 : 0,
     navParams->cycleDefFrom,
     navParams->cycleDefTo, navParams->cycleSteps,
     navParams->earlyReturn ? 1 : 0, navParams->numEarlyFrames,
@@ -3034,7 +3050,7 @@ void CParameterIO::WriteNavAcqParams(int which, NavAcqParams *navParams,
     navParams->realignToScaledMap ? 1 : 0, navParams->conSetForScaledAli,
     navParams->multiGridSubset, navParams->mulGridSubsetFrom,
     navParams->mulGridItemsOrShots, navParams->sampleItemsPerMap, 
-    navParams->numMapsToSample);
+    navParams->numMapsToSample, navParams->tuneLPPbeforeAcq ? 1 : 0);
   mFile->WriteString(oneState);
 
   orderLine = "ActionOrder";
@@ -5296,10 +5312,13 @@ int CParameterIO::ReadCalibration(CString strFileName)
         comaVsIScals->push_back(comaVsIS);
 
       } else if (NAME_IS("LPPXtiltVsISCal")) {
-        mWinApp->mAutoTuning->SetLPPCalMatrix(false, itemFlt[1], itemFlt[2], itemFlt[3],
+        mWinApp->mAutoTuning->SetLPPCalMatrix(0, itemFlt[1], itemFlt[2], itemFlt[3],
           itemFlt[4]);
       } else if (NAME_IS("LPPDefocusVsISCal")) {
-        mWinApp->mAutoTuning->SetLPPCalMatrix(true, itemFlt[1], itemFlt[2], itemFlt[3],
+        mWinApp->mAutoTuning->SetLPPCalMatrix(1, itemFlt[1], itemFlt[2], itemFlt[3],
+          itemFlt[4]);
+      } else if (NAME_IS("LPPXtiltVsPhase")) {
+        mWinApp->mAutoTuning->SetLPPCalMatrix(2, itemFlt[1], itemFlt[2], itemFlt[3],
           itemFlt[4]);
 
       } else if (NAME_IS("BeamIntensityTable")) {
@@ -5931,10 +5950,11 @@ void CParameterIO::WriteCalibration(CString strFileName)
     }
 
     // Write calibrations for LPP corrections for IS
-    for (i = 0; i < 2; i++) {
-      calMat = mWinApp->mAutoTuning->GetLPPCalMatrix(i != 0);
+    for (i = 0; i < 3; i++) {
+      calMat = mWinApp->mAutoTuning->GetLPPCalMatrix(i);
       if (calMat.xpx) {
-        string.Format("%s %g %g %g %g\n", i ? "LPPDefocusVsISCal" : "LPPXtiltVsISCal",
+        string.Format("%s %g %g %g %g\n", 
+          B3DCHOICE(i, i > 1 ?"LPPXtiltVsPhase" : "LPPDefocusVsISCal", "LPPXtiltVsISCal"),
           calMat.xpx, calMat.xpy, calMat.ypx, calMat.ypy);
         mFile->WriteString(string);
       }
@@ -6217,6 +6237,7 @@ int CParameterIO::ReadShortTermCal(CString strFileName, BOOL ignoreCals)
   int itemInt[MAX_TOKENS];
   double itemDbl[MAX_TOKENS];
   float itemFlt[MAX_TOKENS];
+  float *LPPtargets = mWinApp->mAutoTuning->GetLPPtargetFreqsPhases();
   int *times = mWinApp->mScope->GetLastLongOpTimes();
   std::map<std::string, int> *customTimes = mWinApp->mMacroProcessor->GetCustomTimeMap();
   int *DEdarkRefTimes = mWinApp->mGainRefMaker->GetLastDEdarkRefTime();
@@ -6295,6 +6316,11 @@ int CParameterIO::ReadShortTermCal(CString strFileName, BOOL ignoreCals)
             calExpired = true;
           }
         }
+
+      } else if (NAME_IS("LPPtuningTargets")) {
+        for (index = 0; index < 6; index++)
+          LPPtargets[index] = itemFlt[index + 1];
+        mWinApp->mAutoTuning->SetLPPtuningTimeStamp(itemInt[7]);
 
       } else if (NAME_IS("FilterAlignment")) {
         filtP->cumulNonRunTime = itemInt[5] + timeStamp - 
@@ -6385,6 +6411,7 @@ void CParameterIO::WriteShortTermCal(CString strFileName)
   DoseTable *doseTables = mWinApp->mBeamAssessor->GetDoseTables();
   FilterParams *filtP = mWinApp->GetFilterParams();
   NavParams *navP = mWinApp->GetNavParams();
+  float *LPPtargets = mWinApp->mAutoTuning->GetLPPtargetFreqsPhases();
   int *DEdarkRefTimes = mWinApp->mGainRefMaker->GetLastDEdarkRefTime();
   int err = 0;
   int foundPix = mWinApp->mProcessImage->GetPixelTimeStamp();
@@ -6411,6 +6438,13 @@ void CParameterIO::WriteShortTermCal(CString strFileName)
           }
         }
       }
+    }
+
+    if (LPPtargets[4] || LPPtargets[5]) {
+      oneState.Format("LPPtuningTargets %f %f %f %f %f %f %d\n", LPPtargets[0],
+        LPPtargets[1], LPPtargets[2], LPPtargets[3], LPPtargets[4], LPPtargets[5],
+        mWinApp->mAutoTuning->GetLPPtuningTimeStamp());
+      mFile->WriteString(oneState);
     }
 
     if (filtP->alignedSlitWidth) {
@@ -7244,6 +7278,16 @@ void CParameterIO::WriteString(CString format, CString strValue)
   format += "\t%s\n";
   strOut.Format(format, strValue);
   mFile->WriteString(strOut);
+}
+
+void CParameterIO::FormatAndWrite(char *fmt, ...)
+{
+  CString oneState;
+  va_list args;
+  va_start(args, fmt);
+  VarArgToCString(oneState, fmt, args);
+  va_end(args);
+  mFile->WriteString(oneState);
 }
 
 void CParameterIO::WriteInt(CString format, int iVal)

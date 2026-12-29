@@ -84,13 +84,16 @@ field and a descriptor text.
 Or better yet, replace the preceding DDX_Text too with DDX_MM_INT or DDX_MMF_LOAT
 
 --------------------------------------------
-Adding a help file:  Copy an existing file to get started.  Change the hidd_
-NAME entry  (although this doesn't matter if it is wrong).  Use a right-click
-to add the file in the help files section (?)
+Adding a help file:  Copy an existing file to get started.  Rename to the
+exact hidd_... name of the dialog.  Change the hidd_
+NAME entry  (although this doesn't matter if it is wrong here,
+hidd_... entries have to match exactly elsewhere)
+Use a right-click to add the file in the help files section (?)
 Add to aliases.h
 Add to SerialEM.hhc and SerialEM.hhp
-Add to SerialEM.vcxproj somewhere in the 10 help dependency lines with find
+Add to SerialEM.vcxproj somewhere in the 11 help dependency lines with find
 and replace.
+Add to main_index.htm in a logical place
 
 If it crashes when you push the button, make sure that DoDataExchange calls
 CBaseDlg::DoDataExchange, not CDialog::DoDataExchange

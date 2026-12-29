@@ -302,7 +302,7 @@ void CVPPConditionSetup::ManageSettingEnables()
   m_statAlpha.EnableWindow(enable);
   enable = (enable && mParams.magIndex >= 0) || (!enable && mWinApp->LowDoseMode());
   m_butPPcondGo.EnableWindow(enable);
-  m_butNextAndGo.EnableWindow(enable && mScope->GetScopeHasPhasePlate());
+  m_butNextAndGo.EnableWindow(enable && mScope->GetScopeHasPhasePlate() == 1);
 }
 
 // Manges enables related to using the Nav point

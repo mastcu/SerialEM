@@ -708,6 +708,7 @@ BEGIN
         MENUITEM "Set &Iteration Limit",        ID_TASKS_SETITERATIONLIMIT
         MENUITEM SEPARATOR
         MENUITEM "Setup VPP Conditioning...",   ID_TASKS_SETUPVPPCONDITIONING
+        MENUITEM "Setup LPP Tuning...",         ID_TASKS_SETUPLPPTUNING
         MENUITEM "Setup Wait for Drift...",     ID_TASKS_SETUPWAITFORDRIFT
         MENUITEM SEPARATOR
         MENUITEM "Reverse Ti&lt",               ID_REVERSE_TILT
@@ -1767,30 +1768,30 @@ BEGIN
     RTEXT           "Apertures:",IDC_STAT_APER_LABEL,3,75,53,9
 END
 
-IDD_TILTSERIES DIALOGEX 0, 0, 230, 811
+IDD_TILTSERIES DIALOGEX 0, 0, 230, 823
 STYLE DS_SETFONT | DS_MODALFRAME | WS_POPUP | WS_CAPTION | WS_SYSMENU
 EXSTYLE WS_EX_LEFTSCROLLBAR
 CAPTION "Tilt Series Setup"
 FONT 8, "Microsoft Sans Serif", 0, 0, 0x1
 BEGIN
-    CONTROL         "Keep beam intensity constant",IDC_RCONSTANTBEAM,"Button",BS_AUTORADIOBUTTON | WS_GROUP,10,255,103,10
-    CONTROL         "Vary exposure to be 1.99",IDC_RINTENSITYCOSINE,"Button",BS_AUTORADIOBUTTON,10,266,84,10
+    CONTROL         "Keep beam intensity constant",IDC_RCONSTANTBEAM,"Button",BS_AUTORADIOBUTTON | WS_GROUP,10,266,103,10
+    CONTROL         "Vary exposure to be 1.99",IDC_RINTENSITYCOSINE,"Button",BS_AUTORADIOBUTTON,10,277,84,10
     CONTROL         "Set intensity to keep mean counts of  Record images at",IDC_RINTENSITYMEAN,
-                    "Button",BS_AUTORADIOBUTTON,10,279,179,10
-    LTEXT           "Beam Intensity or Exposure Control",IDC_TSS_TITLE3,25,220,168,8
+                    "Button",BS_AUTORADIOBUTTON,10,290,179,10
+    LTEXT           "Beam Intensity or Exposure Control",IDC_TSS_TITLE3,25,231,168,8
     CONTROL         "Average Record dark references",IDC_AVERAGERECREF,
-                    "Button",BS_AUTOCHECKBOX,10,406,112,10
-    CONTROL         "Camera 1",IDC_RCAMERA1,"Button",BS_AUTORADIOBUTTON | WS_GROUP,10,395,52,10
-    CONTROL         "Camera 2",IDC_RCAMERA2,"Button",BS_AUTORADIOBUTTON,62,395,52,10
-    CONTROL         "Camera 3",IDC_RCAMERA3,"Button",BS_AUTORADIOBUTTON,114,395,52,10
-    CONTROL         "Camera 4",IDC_RCAMERA4,"Button",BS_AUTORADIOBUTTON,166,395,52,10
-    CONTROL         "Camera 5",IDC_RCAMERA5,"Button",BS_AUTORADIOBUTTON,114,405,52,10
-    CONTROL         "Camera 6",IDC_RCAMERA6,"Button",BS_AUTORADIOBUTTON,166,406,52,10
-    LTEXT           "Camera and Acquisition Parameters",IDC_TSS_TITLE4,25,385,160,8,WS_TABSTOP
-    CONTROL         "Before",IDC_RTRACKBEFORE,"Button",BS_AUTORADIOBUTTON | WS_GROUP,34,714,33,10
-    CONTROL         "After",IDC_RTRACKAFTER,"Button",BS_AUTORADIOBUTTON,70,714,28,10
-    CONTROL         "Before && after     Autofocusing",IDC_RTRACKBOTH,"Button",BS_AUTORADIOBUTTON,101,714,103,10
-    LTEXT           "Track:",IDC_STATTRACKWHEN,11,714,19,8
+                    "Button",BS_AUTOCHECKBOX,10,417,112,10
+    CONTROL         "Camera 1",IDC_RCAMERA1,"Button",BS_AUTORADIOBUTTON | WS_GROUP,10,406,52,10
+    CONTROL         "Camera 2",IDC_RCAMERA2,"Button",BS_AUTORADIOBUTTON,62,406,52,10
+    CONTROL         "Camera 3",IDC_RCAMERA3,"Button",BS_AUTORADIOBUTTON,114,406,52,10
+    CONTROL         "Camera 4",IDC_RCAMERA4,"Button",BS_AUTORADIOBUTTON,166,406,52,10
+    CONTROL         "Camera 5",IDC_RCAMERA5,"Button",BS_AUTORADIOBUTTON,114,416,52,10
+    CONTROL         "Camera 6",IDC_RCAMERA6,"Button",BS_AUTORADIOBUTTON,166,417,52,10
+    LTEXT           "Camera and Acquisition Parameters",IDC_TSS_TITLE4,25,396,160,8,WS_TABSTOP
+    CONTROL         "Before",IDC_RTRACKBEFORE,"Button",BS_AUTORADIOBUTTON | WS_GROUP,34,725,33,10
+    CONTROL         "After",IDC_RTRACKAFTER,"Button",BS_AUTORADIOBUTTON,70,725,28,10
+    CONTROL         "Before && after     Autofocusing",IDC_RTRACKBOTH,"Button",BS_AUTORADIOBUTTON,101,725,103,10
+    LTEXT           "Track:",IDC_STATTRACKWHEN,11,725,19,8
     LTEXT           "",IDC_STAT_STAR_TILT,114,16,8,8
     LTEXT           "",IDC_STAT_STAR_BIDIR,145,52,8,8
     LTEXT           "Start at",IDC_STATSTARTAT,10,16,22,8
@@ -1819,123 +1820,123 @@ BEGIN
     LTEXT           "Limit image shift to ",IDC_STATLIMITIS,10,156,57,8
     EDITTEXT        IDC_EDITLIMITIS,68,154,24,12,ES_CENTER | ES_AUTOHSCROLL
     LTEXT           "um at start",IDC_STATISMICRONS,95,156,34,8
-    CONTROL         "Spin1",IDC_SPINCOSINEPOWER,"msctls_updown32",UDS_ARROWKEYS | WS_GROUP,94,264,10,14
-    LTEXT           "x higher at 60 deg (1/cos to 1/1.99 power)",IDC_STATPOWER,105,266,121,8
-    EDITTEXT        IDC_EDITCOUNTS,190,278,25,12,ES_AUTOHSCROLL | WS_GROUP
-    CTEXT           "The image in buffer A implies a Record zero-tilt mean of",IDC_STATCURRENTCOUNTS,6,291,216,8
+    CONTROL         "Spin1",IDC_SPINCOSINEPOWER,"msctls_updown32",UDS_ARROWKEYS | WS_GROUP,94,275,10,14
+    LTEXT           "x higher at 60 deg (1/cos to 1/1.99 power)",IDC_STATPOWER,105,277,121,8
+    EDITTEXT        IDC_EDITCOUNTS,190,289,25,12,ES_AUTOHSCROLL | WS_GROUP
+    CTEXT           "The image in buffer A implies a Record zero-tilt mean of",IDC_STATCURRENTCOUNTS,6,302,216,8
     CONTROL         "Keep intensity below current value (use if intensity already set up)",IDC_LIMITTOCURRENT,
-                    "Button",BS_AUTOCHECKBOX | WS_TABSTOP,10,315,208,10
+                    "Button",BS_AUTOCHECKBOX | WS_TABSTOP,10,326,208,10
     CONTROL         "Do not increase intensity above value for first saved image",IDC_LIMITINTENSITY,
-                    "Button",BS_AUTOCHECKBOX | WS_TABSTOP,10,327,191,10
-    LTEXT           "Defocus target:",IDC_STATDEFTARG,10,448,46,8
-    EDITTEXT        IDC_EDITFOCUSTARGET,62,446,24,12,ES_CENTER | ES_AUTOHSCROLL
-    LTEXT           "um",IDC_STATTARGMICRONS,88,448,15,8
-    LTEXT           "Beam tilt:",IDC_STATBEAMTILT,125,448,28,8
-    EDITTEXT        IDC_EDITBEAMTILT,155,446,24,12,ES_CENTER | ES_AUTOHSCROLL
-    LTEXT           "milliradians",IDC_STATMILLIRAD,181,448,42,8
-    LTEXT           "Autofocus offset:",IDC_STATFOCUSOFFSET,11,462,50,8
-    EDITTEXT        IDC_EDITFOCUSOFFSET,62,460,24,12,ES_CENTER | ES_AUTOHSCROLL
-    LTEXT           "um",IDC_STATOFFSETMICRONS,88,462,10,8
-    CONTROL         "Skip Autofocusing",IDC_SKIPAUTOFOCUS,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,156,475,67,10
-    LTEXT           "Do autofocus at least every ",IDC_STATCHECKEVERY,10,475,84,8
-    EDITTEXT        IDC_EDITCHECKFOCUS,95,473,24,12,ES_CENTER | ES_AUTOHSCROLL
-    LTEXT           "degrees",IDC_STATCHECKDEG,121,475,27,8
-    CONTROL         "Focus every time above",IDC_ALWAYSFOCUS,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,10,488,85,10
-    EDITTEXT        IDC_EDITALWAYSFOCUS,95,487,24,12,ES_CENTER | ES_AUTOHSCROLL
-    LTEXT           "degrees",IDC_STATALWAYSFOCUS,121,489,27,8
+                    "Button",BS_AUTOCHECKBOX | WS_TABSTOP,10,338,191,10
+    LTEXT           "Defocus target:",IDC_STATDEFTARG,10,459,46,8
+    EDITTEXT        IDC_EDITFOCUSTARGET,62,457,24,12,ES_CENTER | ES_AUTOHSCROLL
+    LTEXT           "um",IDC_STATTARGMICRONS,88,459,15,8
+    LTEXT           "Beam tilt:",IDC_STATBEAMTILT,125,459,28,8
+    EDITTEXT        IDC_EDITBEAMTILT,155,457,24,12,ES_CENTER | ES_AUTOHSCROLL
+    LTEXT           "milliradians",IDC_STATMILLIRAD,181,459,42,8
+    LTEXT           "Autofocus offset:",IDC_STATFOCUSOFFSET,11,473,50,8
+    EDITTEXT        IDC_EDITFOCUSOFFSET,62,471,24,12,ES_CENTER | ES_AUTOHSCROLL
+    LTEXT           "um",IDC_STATOFFSETMICRONS,88,473,10,8
+    CONTROL         "Skip Autofocusing",IDC_SKIPAUTOFOCUS,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,156,486,67,10
+    LTEXT           "Do autofocus at least every ",IDC_STATCHECKEVERY,10,486,84,8
+    EDITTEXT        IDC_EDITCHECKFOCUS,95,484,24,12,ES_CENTER | ES_AUTOHSCROLL
+    LTEXT           "degrees",IDC_STATCHECKDEG,121,486,27,8
+    CONTROL         "Focus every time above",IDC_ALWAYSFOCUS,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,10,499,85,10
+    EDITTEXT        IDC_EDITALWAYSFOCUS,95,498,24,12,ES_CENTER | ES_AUTOHSCROLL
+    LTEXT           "degrees",IDC_STATALWAYSFOCUS,121,500,27,8
     CONTROL         "Check autofocus, stop if measured  <",IDC_CHECKAUTOFOCUS,
-                    "Button",BS_AUTOCHECKBOX | WS_TABSTOP,10,528,123,10
-    EDITTEXT        IDC_EDITMINFOCUSRATIO,136,527,24,12,ES_CENTER | ES_AUTOHSCROLL
-    LTEXT           "X  actual defocus",IDC_STATTIMESACTUAL,162,529,52,8
-    CONTROL         "Refine eucentricity",IDC_REFINEEUCEN,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,10,589,71,10
+                    "Button",BS_AUTOCHECKBOX | WS_TABSTOP,10,539,123,10
+    EDITTEXT        IDC_EDITMINFOCUSRATIO,136,538,24,12,ES_CENTER | ES_AUTOHSCROLL
+    LTEXT           "X  actual defocus",IDC_STATTIMESACTUAL,162,540,52,8
+    CONTROL         "Refine eucentricity",IDC_REFINEEUCEN,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,10,600,71,10
     CONTROL         "Leave mid-tilt anchor near plus or minus",IDC_LEAVEANCHOR,
-                    "Button",BS_AUTOCHECKBOX | WS_TABSTOP,10,601,128,10
-    EDITTEXT        IDC_EDITANCHOR,140,600,24,12,ES_CENTER | ES_AUTOHSCROLL
-    LTEXT           "degrees",IDC_STATANCHORDEG,166,602,27,8
-    CONTROL         "Align to image now in Buffer A",IDC_USEAFORREF,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,10,577,118,10
+                    "Button",BS_AUTOCHECKBOX | WS_TABSTOP,10,612,128,10
+    EDITTEXT        IDC_EDITANCHOR,140,611,24,12,ES_CENTER | ES_AUTOHSCROLL
+    LTEXT           "degrees",IDC_STATANCHORDEG,166,613,27,8
+    CONTROL         "Align to image now in Buffer A",IDC_USEAFORREF,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,10,588,118,10
     CONTROL         "Use mid-tilt anchor that you have left in buffer ",IDC_USEANCHOR,
-                    "Button",BS_AUTOCHECKBOX | WS_TABSTOP,10,617,142,10
-    CTEXT           "D",IDC_STATANCHORBUF,152,617,8,10,SS_CENTERIMAGE
-    CONTROL         "Spin2",IDC_SPINANCHOR,"msctls_updown32",UDS_ARROWKEYS,162,615,10,14
+                    "Button",BS_AUTOCHECKBOX | WS_TABSTOP,10,628,142,10
+    CTEXT           "D",IDC_STATANCHORBUF,152,628,8,10,SS_CENTERIMAGE
+    CONTROL         "Spin2",IDC_SPINANCHOR,"msctls_updown32",UDS_ARROWKEYS,162,626,10,14
     CONTROL         "Repeat Record if percentage of field lost is more than",IDC_REPEATRECORD,
-                    "Button",BS_AUTOCHECKBOX | WS_TABSTOP,10,665,169,10
-    EDITTEXT        IDC_EDITREPEATRECORD,182,664,24,12,ES_CENTER | ES_AUTOHSCROLL
-    LTEXT           "Get tracking image when error in X/Y prediction is >",IDC_STATGETTRACK,10,702,151,8
-    EDITTEXT        IDC_EDITPREDICTERRORXY,164,700,24,12,ES_CENTER | ES_AUTOHSCROLL
-    LTEXT           "% of field",IDC_STATPCTFIELD,190,702,28,8
+                    "Button",BS_AUTOCHECKBOX | WS_TABSTOP,10,676,169,10
+    EDITTEXT        IDC_EDITREPEATRECORD,182,675,24,12,ES_CENTER | ES_AUTOHSCROLL
+    LTEXT           "Get tracking image when error in X/Y prediction is >",IDC_STATGETTRACK,10,713,151,8
+    EDITTEXT        IDC_EDITPREDICTERRORXY,164,711,24,12,ES_CENTER | ES_AUTOHSCROLL
+    LTEXT           "% of field",IDC_STATPCTFIELD,190,713,28,8
     CONTROL         "Align only with tracking images, not Record images",IDC_ALIGNTRACKONLY,
-                    "Button",BS_AUTOCHECKBOX | WS_GROUP | WS_TABSTOP,10,737,163,10
+                    "Button",BS_AUTOCHECKBOX | WS_GROUP | WS_TABSTOP,10,748,163,10
     CONTROL         "Align with Preview before getting new track reference",IDC_PREVIEWBEFOREREF,
-                    "Button",BS_AUTOCHECKBOX | WS_GROUP | WS_TABSTOP,10,749,171,10
-    LTEXT           "Get new track reference if Record alignment differs by >",IDC_STATNEWTRACK,10,761,164,8
-    EDITTEXT        IDC_EDITNEWTRACKDIFF,178,759,24,12,ES_CENTER | ES_AUTOHSCROLL
-    LTEXT           "%",IDC_STATPERCENT,203,761,8,8
+                    "Button",BS_AUTOCHECKBOX | WS_GROUP | WS_TABSTOP,10,760,171,10
+    LTEXT           "Get new track reference if Record alignment differs by >",IDC_STATNEWTRACK,10,772,164,8
+    EDITTEXT        IDC_EDITNEWTRACKDIFF,178,770,24,12,ES_CENTER | ES_AUTOHSCROLL
+    LTEXT           "%",IDC_STATPERCENT,203,772,8,8
     CONTROL         "Repeat autofocus if focus differs from prediction by > ",IDC_REPEATFOCUS,
-                    "Button",BS_AUTOCHECKBOX | WS_TABSTOP,10,501,172,10
-    EDITTEXT        IDC_EDITREPEATFOCUS,182,500,24,12,ES_CENTER | ES_AUTOHSCROLL
-    LTEXT           "um",IDC_STATREPFOCUSUM,208,502,10,8
-    LTEXT           "Do autofocus when error in focus prediction exceeds ",IDC_STATDOAUTOFOC,10,516,157,8
-    EDITTEXT        IDC_EDITPREDICTERRORZ,169,514,24,12,ES_CENTER | ES_AUTOHSCROLL
-    LTEXT           "um",IDC_STATDOFOCUSUM,195,516,10,8
-    CONTROL         "Taper counts down to ",IDC_RAMPBEAM,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,10,303,77,10
-    EDITTEXT        IDC_EDITTAPERCOUNTS,95,302,25,12,ES_AUTOHSCROLL
-    LTEXT           "above +/-",IDC_STATTAPERFTA,127,304,31,8
-    EDITTEXT        IDC_EDITTAPERANGLE,163,302,25,12,ES_AUTOHSCROLL
-    LTEXT           "degrees",IDC_STATTAPERDEG,190,304,27,8
-    PUSHBUTTON      "GO",IDC_TSGO,17,790,42,14
-    PUSHBUTTON      "Single Loop",IDC_SINGLESTEP,68,790,42,14
-    DEFPUSHBUTTON   "Postpone",IDC_POSTPONE,119,790,42,14
-    PUSHBUTTON      "Cancel",IDCANCEL,170,790,42,14
-    PUSHBUTTON      "?",IDC_BUTHELP,217,794,10,10
-    LTEXT           "Total dose:",IDC_STATTOTALDOSE,12,350,198,8
+                    "Button",BS_AUTOCHECKBOX | WS_TABSTOP,10,512,172,10
+    EDITTEXT        IDC_EDITREPEATFOCUS,182,511,24,12,ES_CENTER | ES_AUTOHSCROLL
+    LTEXT           "um",IDC_STATREPFOCUSUM,208,513,10,8
+    LTEXT           "Do autofocus when error in focus prediction exceeds ",IDC_STATDOAUTOFOC,10,527,157,8
+    EDITTEXT        IDC_EDITPREDICTERRORZ,169,525,24,12,ES_CENTER | ES_AUTOHSCROLL
+    LTEXT           "um",IDC_STATDOFOCUSUM,195,527,10,8
+    CONTROL         "Taper counts down to ",IDC_RAMPBEAM,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,10,314,77,10
+    EDITTEXT        IDC_EDITTAPERCOUNTS,95,313,25,12,ES_AUTOHSCROLL
+    LTEXT           "above +/-",IDC_STATTAPERFTA,127,315,31,8
+    EDITTEXT        IDC_EDITTAPERANGLE,163,313,25,12,ES_AUTOHSCROLL
+    LTEXT           "degrees",IDC_STATTAPERDEG,190,315,27,8
+    PUSHBUTTON      "GO",IDC_TSGO,17,801,42,14
+    PUSHBUTTON      "Single Loop",IDC_SINGLESTEP,68,801,42,14
+    DEFPUSHBUTTON   "Postpone",IDC_POSTPONE,119,801,42,14
+    PUSHBUTTON      "Cancel",IDCANCEL,170,801,42,14
+    PUSHBUTTON      "?",IDC_BUTHELP,217,805,10,10
+    LTEXT           "Total dose:",IDC_STATTOTALDOSE,12,361,198,8
     CONTROL         "Use current intensity at zero tilt (increase to start series)",IDC_USEINTENSITYATZERO,
-                    "Button",BS_AUTOCHECKBOX | WS_TABSTOP,10,339,177,10
+                    "Button",BS_AUTOCHECKBOX | WS_TABSTOP,10,350,177,10
     CONTROL         "Refine the zero-loss  peak every",IDC_AUTO_REFINE_ZLP,
                     "Button",BS_AUTOCHECKBOX | WS_TABSTOP,10,205,110,10
     EDITTEXT        IDC_EDIT_ZLP_INTERVAL,123,204,24,12,ES_AUTOHSCROLL | WS_GROUP
     LTEXT           "minutes",IDC_STATMINUTES,149,206,24,8
     CONTROL         "Stop if Autoalign shifts more than ",IDC_STOPONBIGSHIFT,
-                    "Button",BS_AUTOCHECKBOX | WS_TABSTOP,10,689,110,10
-    EDITTEXT        IDC_EDITBIGSHIFT,121,688,24,12,ES_CENTER | ES_AUTOHSCROLL
-    LTEXT           "% of image size",IDC_STATPCTIMAGE,148,690,48,8
+                    "Button",BS_AUTOCHECKBOX | WS_TABSTOP,10,700,110,10
+    EDITTEXT        IDC_EDITBIGSHIFT,121,699,24,12,ES_CENTER | ES_AUTOHSCROLL
+    LTEXT           "% of image size",IDC_STATPCTIMAGE,148,701,48,8
     CONTROL         "Close column valves at end of series",IDC_CLOSE_VALVES,
-                    "Button",BS_AUTOCHECKBOX | WS_TABSTOP,10,629,125,10
+                    "Button",BS_AUTOCHECKBOX | WS_TABSTOP,10,640,125,10
     CONTROL         "Stop after aligning tracking image to allow manual adjustment",IDC_MANUAL_TRACKING,
-                    "Button",BS_AUTOCHECKBOX | WS_TABSTOP,10,726,197,10
-    PUSHBUTTON      "+",IDC_TSS_PLUS4,7,386,9,7
-    CONTROL         "",IDC_TSS_LINE4,"Static",SS_BLACKFRAME | SS_SUNKEN,7,433,216,1
+                    "Button",BS_AUTOCHECKBOX | WS_TABSTOP,10,737,197,10
+    PUSHBUTTON      "+",IDC_TSS_PLUS4,7,397,9,7
+    CONTROL         "",IDC_TSS_LINE4,"Static",SS_BLACKFRAME | SS_SUNKEN,7,444,216,1
     LTEXT           "Tilt Angle Specifications",IDC_TSS_TITLE1,25,2,135,8
     PUSHBUTTON      "-",IDC_TSS_PLUS1,7,3,9,7
     CONTROL         "",IDC_TSS_LINE1,"Static",SS_BLACKFRAME | SS_SUNKEN,7,114,216,1
     LTEXT           "Size, Image Shift, and Recentering Specifications",IDC_TSS_TITLE2,25,116,198,8
     PUSHBUTTON      "+",IDC_TSS_PLUS2,7,117,9,7
-    CONTROL         "",IDC_TSS_LINE2,"Static",SS_BLACKFRAME | SS_SUNKEN,7,218,216,1
-    PUSHBUTTON      "+",IDC_TSS_PLUS3,7,221,9,7
-    CONTROL         "",IDC_TSS_LINE3,"Static",SS_BLACKFRAME | SS_SUNKEN,7,383,216,1
-    LTEXT           "Autofocus Control",IDC_TSS_TITLE5,25,435,138,8
-    PUSHBUTTON      "+",IDC_TSS_PLUS5,7,436,9,7
-    CONTROL         "",IDC_TSS_LINE5,"Static",SS_BLACKFRAME | SS_SUNKEN,8,564,216,1
-    LTEXT           "Initial and Final Actions",IDC_TSS_TITLE6,25,566,131,8
-    PUSHBUTTON      "+",IDC_TSS_PLUS6,7,567,9,7
-    CONTROL         "",IDC_TSS_LINE6,"Static",SS_BLACKFRAME | SS_SUNKEN,8,640,216,1
-    LTEXT           "Tracking Control Parameters",IDC_TSS_TITLE7,25,642,148,8
-    PUSHBUTTON      "+",IDC_TSS_PLUS7,7,643,9,7
-    CONTROL         "",IDC_TSS_LINE7,"Static",SS_BLACKFRAME | SS_SUNKEN,7,773,216,1
-    PUSHBUTTON      "First Half",IDC_BUT_TSS_LEFT,98,777,37,10
-    PUSHBUTTON      "Second Half",IDC_BUT_TSS_RIGHT,142,777,37,10
-    CONTROL         "",IDC_TSS_VERTLINE,"Static",SS_BLACKFRAME | SS_SUNKEN,226,41,1,289
-    PUSHBUTTON      "Previous",IDC_BUT_TSS_PREV,10,777,37,10
-    PUSHBUTTON      "Next",IDC_BUT_TSS_NEXT,54,777,37,10
-    PUSHBUTTON      "Full",IDC_BUT_TSS_FULL,186,777,37,10
+    CONTROL         "",IDC_TSS_LINE2,"Static",SS_BLACKFRAME | SS_SUNKEN,7,229,216,1
+    PUSHBUTTON      "+",IDC_TSS_PLUS3,7,232,9,7
+    CONTROL         "",IDC_TSS_LINE3,"Static",SS_BLACKFRAME | SS_SUNKEN,7,394,216,1
+    LTEXT           "Autofocus Control",IDC_TSS_TITLE5,25,446,138,8
+    PUSHBUTTON      "+",IDC_TSS_PLUS5,7,447,9,7
+    CONTROL         "",IDC_TSS_LINE5,"Static",SS_BLACKFRAME | SS_SUNKEN,8,575,216,1
+    LTEXT           "Initial and Final Actions",IDC_TSS_TITLE6,25,577,131,8
+    PUSHBUTTON      "+",IDC_TSS_PLUS6,7,578,9,7
+    CONTROL         "",IDC_TSS_LINE6,"Static",SS_BLACKFRAME | SS_SUNKEN,8,651,216,1
+    LTEXT           "Tracking Control Parameters",IDC_TSS_TITLE7,25,653,148,8
+    PUSHBUTTON      "+",IDC_TSS_PLUS7,7,654,9,7
+    CONTROL         "",IDC_TSS_LINE7,"Static",SS_BLACKFRAME | SS_SUNKEN,7,784,216,1
+    PUSHBUTTON      "First Half",IDC_BUT_TSS_LEFT,98,788,37,10
+    PUSHBUTTON      "Second Half",IDC_BUT_TSS_RIGHT,142,788,37,10
+    CONTROL         "",IDC_TSS_VERTLINE,"Static",SS_BLACKFRAME | SS_SUNKEN,226,52,1,289
+    PUSHBUTTON      "Previous",IDC_BUT_TSS_PREV,10,788,37,10
+    PUSHBUTTON      "Next",IDC_BUT_TSS_NEXT,54,788,37,10
+    PUSHBUTTON      "Full",IDC_BUT_TSS_FULL,186,788,37,10
     CONTROL         "Change some settings as a function of angle",IDC_CHECK_VARY_PARAMS,
                     "Button",BS_AUTOCHECKBOX | WS_TABSTOP,10,102,147,10
     PUSHBUTTON      "Set Changes",IDC_BUT_SET_CHANGES,159,102,50,10
     CONTROL         "Change other exposures proportional to Record change",IDC_CHANGE_ALL_EXP,
-                    "Button",BS_AUTOCHECKBOX | WS_TABSTOP,10,360,182,10
+                    "Button",BS_AUTOCHECKBOX | WS_TABSTOP,10,371,182,10
     CONTROL         "Change drift settling proportional to exposure change",IDC_CHANGE_SETTLING,
-                    "Button",BS_AUTOCHECKBOX | WS_TABSTOP,10,372,172,10
+                    "Button",BS_AUTOCHECKBOX | WS_TABSTOP,10,383,172,10
     CONTROL         "Change Record exposure time instead of beam intensity",IDC_CHANGE_EXPOSURE,
-                    "Button",BS_AUTOCHECKBOX | WS_TABSTOP,10,230,182,10
+                    "Button",BS_AUTOCHECKBOX | WS_TABSTOP,10,241,182,10
     CONTROL         "Autocenter beam every",IDC_AUTOCEN_AT_INTERVAL,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,10,179,82,10
     EDITTEXT        IDC_EDIT_AC_INTERVAL,95,178,24,12,ES_AUTOHSCROLL
     LTEXT           "minutes",IDC_STAT_ACMINUTES,121,180,24,8
@@ -1945,7 +1946,7 @@ BEGIN
     LTEXT           "degrees",IDC_STAT_ACDEGREES,178,192,27,8
     PUSHBUTTON      "Swap",IDC_BUT_SWAP_ANGLES,119,14,22,12
     CONTROL         "Stop and ask before repeating Record in Low Dose mode",IDC_CONFIRM_LOWDOSE_REPEAT,
-                    "Button",BS_AUTOCHECKBOX | WS_TABSTOP,10,677,188,10
+                    "Button",BS_AUTOCHECKBOX | WS_TABSTOP,10,688,188,10
     LTEXT           "Interset shifts are not available  and so will                                               not b",IDC_STAT_INTERSET,12,168,211,8
     CONTROL         "Recenter beam from Low Dose tracking images",IDC_CENTER_FROM_TRIAL,
                     "Button",BS_AUTOCHECKBOX | WS_TABSTOP,10,167,158,10
@@ -1958,28 +1959,31 @@ BEGIN
     CONTROL         "Use View for anchor",IDC_BIDIR_USE_VIEW,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,151,63,72,10
     CTEXT           "22. um",IDC_STAT_BIDIR_FIELD_SIZE,115,64,36,8
     CONTROL         "Stop if autofocus exceeds absolute focus limits",IDC_CHECK_LIMIT_ABS_FOCUS,
-                    "Button",BS_AUTOCHECKBOX | WS_TABSTOP,10,540,154,10
+                    "Button",BS_AUTOCHECKBOX | WS_TABSTOP,10,551,154,10
     CONTROL         "Stop if autofocus change exceeds",IDC_CHECK_LIMIT_DELTA_FOCUS,
-                    "Button",BS_AUTOCHECKBOX | WS_TABSTOP,10,552,113,10
-    EDITTEXT        IDC_EDIT_FOCUS_MAX_DELTA,125,551,25,12,ES_AUTOHSCROLL
-    LTEXT           "um",IDC_STAT_DELTA_MICRONS,153,553,10,8
+                    "Button",BS_AUTOCHECKBOX | WS_TABSTOP,10,563,113,10
+    EDITTEXT        IDC_EDIT_FOCUS_MAX_DELTA,125,562,25,12,ES_AUTOHSCROLL
+    LTEXT           "um",IDC_STAT_DELTA_MICRONS,153,564,10,8
     CONTROL         "If taking frames, get initial partial sum of ",IDC_DO_EARLY_RETURN,
-                    "Button",BS_AUTOCHECKBOX | WS_TABSTOP,10,418,126,10
-    RTEXT           "99",IDC_STAT_NUM_EARLY_FRAMES,136,419,8,8
-    CONTROL         "",IDC_SPIN_EARLY_FRAMES,"msctls_updown32",UDS_ARROWKEYS,145,417,10,14
-    LTEXT           "frames",IDC_STAT_FRAME_LABEL,157,419,22,8
+                    "Button",BS_AUTOCHECKBOX | WS_TABSTOP,10,429,126,10
+    RTEXT           "99",IDC_STAT_NUM_EARLY_FRAMES,136,430,8,8
+    CONTROL         "",IDC_SPIN_EARLY_FRAMES,"msctls_updown32",UDS_ARROWKEYS,145,428,10,14
+    LTEXT           "frames",IDC_STAT_FRAME_LABEL,157,430,22,8
     CONTROL         "Use dose-symmetric scheme",IDC_USE_DOSE_SYM,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,10,76,102,10
     PUSHBUTTON      "Set Up",IDC_BUT_SETUP_DOSE_SYM,113,76,26,10
-    CONTROL         "Wait for drift to settle",IDC_TSWAITFORDRIFT,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,10,653,72,10
-    PUSHBUTTON      "Set Up",IDC_BUT_SETUP_DRIFT_WAIT,82,653,26,10
-    LTEXT           "degrees",IDC_STAT_DW_DEGREES,114,654,109,8
-    LTEXT           "Iteration threshold:",IDC_STAT_ITER_THRESH,126,462,55,8
-    LTEXT           "um",IDC_STATTHRESHMICRONS,208,462,10,8
-    EDITTEXT        IDC_EDIT_ITER_THRESH,182,460,24,12,ES_AUTOHSCROLL
+    CONTROL         "Wait for drift to settle",IDC_TSWAITFORDRIFT,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,10,664,72,10
+    PUSHBUTTON      "Set Up",IDC_BUT_SETUP_DRIFT_WAIT,82,664,26,10
+    LTEXT           "degrees",IDC_STAT_DW_DEGREES,114,665,109,8
+    LTEXT           "Iteration threshold:",IDC_STAT_ITER_THRESH,126,473,55,8
+    LTEXT           "um",IDC_STATTHRESHMICRONS,208,473,10,8
+    EDITTEXT        IDC_EDIT_ITER_THRESH,182,471,24,12,ES_AUTOHSCROLL
     CONTROL         "Change Record EDM dose percentage instead of beam intensity",IDC_CHANGE_EDMPCT,
-                    "Button",BS_AUTOCHECKBOX | WS_TABSTOP,10,242,208,10
+                    "Button",BS_AUTOCHECKBOX | WS_TABSTOP,10,253,208,10
     CONTROL         "Make range symmetric using ""Expected max tilt"" stored in Nav item",IDC_USE_ITEM_MAX_TILT,
                     "Button",BS_AUTOCHECKBOX | WS_TABSTOP,10,27,222,10
+    CONTROL         "Tune laser phase plate before Multiple Records",IDC_TUNE_LPP,
+                    "Button",BS_AUTOCHECKBOX | WS_TABSTOP,10,217,147,10
+    PUSHBUTTON      "Set Up",IDC_BUT_SETUP_LPP_TUNING,158,217,26,10
 END
 
 IDD_TSRESUME DIALOGEX 0, 0, 187, 215
@@ -2602,17 +2606,17 @@ BEGIN
     DEFPUSHBUTTON   "GO",IDOK,205,496,36,14
     PUSHBUTTON      "Cancel",IDCANCEL,317,496,36,14
     PUSHBUTTON      "?",IDC_BUTHELP,369,498,10,10
-    CONTROL         "Close column valves at end",IDC_NA_CLOSE_VALVES,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,9,356,94,10
-    CONTROL         "Send email at end",IDC_NA_SENDEMAIL,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,9,380,68,10
-    LTEXT           "Images will be saved to:",IDC_STAT_SAVING_FATE,5,210,149,8
-    LTEXT           "This open file",IDC_STAT_FILE_SAVING_INTO,5,220,149,8
-    CONTROL         "Do subset",IDC_NA_DO_SUBSET,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,9,317,41,10
-    EDITTEXT        IDC_EDIT_SUBSET_START,82,316,24,12,ES_AUTOHSCROLL
-    LTEXT           "to",IDC_STAT_SUBSET_TO,110,317,23,10
-    EDITTEXT        IDC_EDIT_SUBSET_END,119,316,26,12,ES_AUTOHSCROLL
+    CONTROL         "Close column valves at end",IDC_NA_CLOSE_VALVES,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,9,366,94,10
+    CONTROL         "Send email at end",IDC_NA_SENDEMAIL,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,9,390,68,10
+    LTEXT           "Images will be saved to:",IDC_STAT_SAVING_FATE,5,220,149,8
+    LTEXT           "This open file",IDC_STAT_FILE_SAVING_INTO,5,230,149,8
+    CONTROL         "Do subset",IDC_NA_DO_SUBSET,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,9,327,41,10
+    EDITTEXT        IDC_EDIT_SUBSET_START,82,326,24,12,ES_AUTOHSCROLL
+    LTEXT           "to",IDC_STAT_SUBSET_TO,110,327,23,10
+    EDITTEXT        IDC_EDIT_SUBSET_END,119,326,26,12,ES_AUTOHSCROLL
     CONTROL         "Skip stage move to item if possible",IDC_NA_SKIP_INITIAL_MOVE,
-                    "Button",BS_AUTOCHECKBOX | WS_TABSTOP,9,291,136,10
-    CONTROL         "Initial move && Realign",IDC_NA_SKIP_Z_MOVES,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,33,279,75,10
+                    "Button",BS_AUTOCHECKBOX | WS_TABSTOP,9,301,136,10
+    CONTROL         "Initial move && Realign",IDC_NA_SKIP_Z_MOVES,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,33,289,75,10
     PUSHBUTTON      "Postpone",IDC_BUT_POSTPONE,261,496,36,14
     EDITTEXT        IDC_EDIT_EVERY_N,220,397,24,12,ES_AUTOHSCROLL
     CONTROL         "",IDC_SPIN_EVERY_N,"msctls_updown32",UDS_ARROWKEYS,244,396,12,14
@@ -2635,9 +2639,9 @@ BEGIN
     CONTROL         "Do early return with sum of",IDC_NA_EARLY_RETURN,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,9,160,90,10
     EDITTEXT        IDC_EDIT_EARLY_FRAMES,99,159,24,12,ES_AUTOHSCROLL
     LTEXT           "frames",IDC_STAT_FRAMES,124,161,22,8
-    CONTROL         "Hide unselected options",IDC_NA_HIDE_OPTIONS,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,9,418,89,10
+    CONTROL         "Hide unselected options",IDC_NA_HIDE_OPTIONS,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,9,428,89,10
     CONTROL         "No message box when errors occur",IDC_NA_NO_MBOX_ON_ERROR,
-                    "Button",BS_AUTOCHECKBOX | WS_TABSTOP,9,344,122,10
+                    "Button",BS_AUTOCHECKBOX | WS_TABSTOP,9,354,122,10
     PUSHBUTTON      "Restore Default Order",IDC_BUT_DEFAULT_ORDER,291,480,83,12
     CONTROL         "Run after Primary Action",IDC_NA_RUN_AFTER_TASK,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,297,448,89,10
     LTEXT           "um",IDC_STAT_WHEN_MOVED,274,447,10,8,NOT WS_GROUP
@@ -2651,9 +2655,9 @@ BEGIN
     CONTROL         "Adjust beam tilt && astig for image shift",IDC_NA_ADJUST_BT_FOR_IS,
                     "Button",BS_AUTOCHECKBOX | WS_TABSTOP,23,146,139,10
     CONTROL         "Do hybrid Realign to Item/Template or Hole align",IDC_NA_APPLY_REALIGN_ERR,
-                    "Button",BS_AUTOCHECKBOX | WS_TABSTOP,9,243,153,10
+                    "Button",BS_AUTOCHECKBOX | WS_TABSTOP,9,253,153,10
     CONTROL         "Relax stage after final movement",IDC_NA_RELAX_STAGE,
-                    "Button",BS_AUTOCHECKBOX | WS_TABSTOP,9,267,119,10
+                    "Button",BS_AUTOCHECKBOX | WS_TABSTOP,9,277,119,10
     CONTROL         "Mapping",IDC_RMAPPING,"Button",BS_AUTORADIOBUTTON | BS_PUSHLIKE | WS_GROUP,52,3,46,14
     CONTROL         "Final Data",IDC_RACQUISITION,"Button",BS_AUTORADIOBUTTON | BS_PUSHLIKE,100,3,53,14
     LTEXT           "Parameters for:",IDC_STAT_PARAM_FOR,4,5,46,10
@@ -2667,55 +2671,58 @@ BEGIN
     CONTROL         "Every",IDC_RNAVACQ_AFTER_MINUTES,"Button",BS_AUTORADIOBUTTON,188,433,30,10
     CONTROL         "When moved >",IDC_RNAVACQ_WHEN_MOVED,"Button",BS_AUTORADIOBUTTON,188,446,58,10
     GROUPBOX        "How often to run task",IDC_STAT_INTERVAL_GROUP,183,386,105,73,WS_GROUP
-    LTEXT           "",IDC_STAT_SPACER3,157,411,8,8
-    CONTROL         "Record",IDC_RMAP_WITH_REC,"Button",BS_AUTORADIOBUTTON | WS_GROUP,15,195,39,10
-    CONTROL         "View",IDC_RMAP_WITH_VIEW,"Button",BS_AUTORADIOBUTTON,62,195,31,10
-    CONTROL         "Search",IDC_RMAP_WITH_SEARCH,"Button",BS_AUTORADIOBUTTON,101,195,38,10
-    GROUPBOX        "Acquire non-montage images in Low Dose with",IDC_STAT_WHICH_CONSET,8,185,150,23,WS_GROUP
-    LTEXT           "Task-related options",IDC_STAT_ACTION_OPTIONS,4,233,72,8
-    LTEXT           "General options",IDC_STAT_GEN_OPTIONS,4,307,62,8
+    LTEXT           "",IDC_STAT_SPACER3,157,421,8,8
+    CONTROL         "Record",IDC_RMAP_WITH_REC,"Button",BS_AUTORADIOBUTTON | WS_GROUP,15,205,39,10
+    CONTROL         "View",IDC_RMAP_WITH_VIEW,"Button",BS_AUTORADIOBUTTON,62,205,31,10
+    CONTROL         "Search",IDC_RMAP_WITH_SEARCH,"Button",BS_AUTORADIOBUTTON,101,205,38,10
+    GROUPBOX        "Acquire non-montage images in Low Dose with",IDC_STAT_WHICH_CONSET,8,195,150,23,WS_GROUP
+    LTEXT           "Task-related options",IDC_STAT_ACTION_OPTIONS,4,243,72,8
+    LTEXT           "General options",IDC_STAT_GEN_OPTIONS,4,317,62,8
     LTEXT           "Primary Action-related options",IDC_STAT_TASK_OPTIONS,4,108,101,8
     LTEXT           "Tasks before or after Primary Action",IDC_STAT_ACTION_GROUP,171,5,123,8
     LTEXT           "Currently selected task controls",IDC_STAT_SELECTED_GROUP,171,376,172,8
     CONTROL         "",IDC_TSS_LINE1,"Static",SS_BLACKFRAME | SS_SUNKEN,3,20,158,1
     CONTROL         "",IDC_TSS_LINE2,"Static",SS_BLACKFRAME | SS_SUNKEN,3,106,158,1
-    CONTROL         "",IDC_TSS_LINE3,"Static",SS_BLACKFRAME | SS_SUNKEN,3,231,158,1
-    CONTROL         "",IDC_TSS_LINE4,"Static",SS_BLACKFRAME | SS_SUNKEN,3,305,158,1
+    CONTROL         "",IDC_TSS_LINE3,"Static",SS_BLACKFRAME | SS_SUNKEN,3,241,158,1
+    CONTROL         "",IDC_TSS_LINE4,"Static",SS_BLACKFRAME | SS_SUNKEN,3,315,158,1
     CONTROL         "",IDC_TSS_LINE5,"Static",SS_BLACKFRAME | SS_SUNKEN,170,374,209,1
     CONTROL         "",IDC_TSS_LINE6,"Static",SS_BLACKFRAME | SS_SUNKEN,170,477,209,1
-    CONTROL         "Retract cameras at end",IDC_NA_RETRACT_CAMS,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,9,368,90,10
+    CONTROL         "Retract cameras at end",IDC_NA_RETRACT_CAMS,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,9,378,90,10
     LTEXT           "(Push button for controls)",IDC_STAT_PUSH_BUT,297,5,80,8
     CONTROL         "Hardware dark reference",IDC_RADIO_NAVACQ_SEL19,"Button",BS_AUTORADIOBUTTON | BS_PUSHLIKE,187,290,89,10
     CONTROL         "",IDC_CHECK_NAVACQ_RUN19,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,176,290,10,10
     PUSHBUTTON      "Setup",IDC_BUT_NAVACQ_SETUP19,350,290,24,10
     CONTROL         "Use map hole vectors for shifts, with adjustment",IDC_NA_USE_MAP_HOLES,
                     "Button",BS_AUTOCHECKBOX | WS_TABSTOP,9,172,151,10
-    CONTROL         "Run script at end",IDC_NA_RUN_SCRIPT_AT_END,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,9,406,60,10
-    COMBOBOX        IDC_COMBO_MACRO_AT_END,72,405,90,30,CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
-    CONTROL         "P",IDC_RREALI_PREV,"Button",BS_AUTORADIOBUTTON | WS_GROUP,100,255,15,10
-    CONTROL         "R",IDC_RREALI_REC,"Button",BS_AUTORADIOBUTTON,116,255,15,10
-    CONTROL         "V",IDC_RREALI_VIEW,"Button",BS_AUTORADIOBUTTON,132,255,15,10
-    CONTROL         "S",IDC_RREALI_SEARCH,"Button",BS_AUTORADIOBUTTON,148,255,16,10
+    CONTROL         "Run script at end",IDC_NA_RUN_SCRIPT_AT_END,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,9,416,60,10
+    COMBOBOX        IDC_COMBO_MACRO_AT_END,72,415,90,30,CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
+    CONTROL         "P",IDC_RREALI_PREV,"Button",BS_AUTORADIOBUTTON | WS_GROUP,100,265,15,10
+    CONTROL         "R",IDC_RREALI_REC,"Button",BS_AUTORADIOBUTTON,116,265,15,10
+    CONTROL         "V",IDC_RREALI_VIEW,"Button",BS_AUTORADIOBUTTON,132,265,15,10
+    CONTROL         "S",IDC_RREALI_SEARCH,"Button",BS_AUTORADIOBUTTON,148,265,16,10
     CONTROL         "Realign to scaled map with",IDC_NA_REALIGN_SCALED_MAP,
-                    "Button",BS_AUTOCHECKBOX | WS_GROUP | WS_TABSTOP,9,255,89,10
-    LTEXT           "Skip Z in:",IDC_STAT_SKIP_Z_IN,4,280,27,9
-    CONTROL         "Run at nearest",IDC_NA_RUN_AT_ITEM_Z,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,109,279,53,10
-    EDITTEXT        IDC_EDIT_SUBSET_NUM,54,316,24,12,ES_AUTOHSCROLL
-    EDITTEXT        IDC_EDIT_SUBSET_FROM,138,316,24,12,ES_AUTOHSCROLL
-    CONTROL         "items",IDC_RSUBSET_ITEMS,"Button",BS_AUTORADIOBUTTON | WS_GROUP,82,313,25,10
-    CONTROL         "shots",IDC_RSUBSET_SHOTS,"Button",BS_AUTORADIOBUTTON,82,321,25,10
-    LTEXT           "from item",IDC_STAT_SUBSET_FROM_ITEM,109,318,29,8
-    LTEXT           "from index",IDC_STAT_SUB_FROM_INDEX,50,318,31,8
+                    "Button",BS_AUTOCHECKBOX | WS_GROUP | WS_TABSTOP,9,265,89,10
+    LTEXT           "Skip Z in:",IDC_STAT_SKIP_Z_IN,4,290,27,9
+    CONTROL         "Run at nearest",IDC_NA_RUN_AT_ITEM_Z,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,109,289,53,10
+    EDITTEXT        IDC_EDIT_SUBSET_NUM,54,326,24,12,ES_AUTOHSCROLL
+    EDITTEXT        IDC_EDIT_SUBSET_FROM,138,326,24,12,ES_AUTOHSCROLL
+    CONTROL         "items",IDC_RSUBSET_ITEMS,"Button",BS_AUTORADIOBUTTON | WS_GROUP,82,323,25,10
+    CONTROL         "shots",IDC_RSUBSET_SHOTS,"Button",BS_AUTORADIOBUTTON,82,331,25,10
+    LTEXT           "from item",IDC_STAT_SUBSET_FROM_ITEM,109,328,29,8
+    LTEXT           "from index",IDC_STAT_SUB_FROM_INDEX,50,328,31,8
     COMBOBOX        IDC_COMBO_EXTRAMACRO,234,108,90,30,CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
     LTEXT           "Script to run:",IDC_STAT_EXTRAMACRO,192,109,41,8
-    CONTROL         "Run script at start",IDC_NA_RUN_SCRIPT_AT_START,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,9,393,62,10
-    COMBOBOX        IDC_COMBO_MACRO_AT_START,72,392,90,30,CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
+    CONTROL         "Run script at start",IDC_NA_RUN_SCRIPT_AT_START,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,9,403,62,10
+    COMBOBOX        IDC_COMBO_MACRO_AT_START,72,402,90,30,CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
     PUSHBUTTON      "Close",IDC_BUT_CLOSE_CONTROLS,350,376,24,9
-    CONTROL         "Sample",IDC_NA_DO_SAMPLE,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,9,332,35,10
-    EDITTEXT        IDC_EDIT_SAMPLE_ITEMS,46,331,24,12,ES_AUTOHSCROLL
-    LTEXT           "items each from",IDC_STAT_FROM_MAPS,72,333,47,8
-    EDITTEXT        IDC_EDIT_SAMPLE_MAPS,120,331,24,12,ES_AUTOHSCROLL
-    LTEXT           "maps",IDC_STAT_NA_MAPS,145,333,18,8
+    CONTROL         "Sample",IDC_NA_DO_SAMPLE,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,9,342,35,10
+    EDITTEXT        IDC_EDIT_SAMPLE_ITEMS,46,341,24,12,ES_AUTOHSCROLL
+    LTEXT           "items each from",IDC_STAT_FROM_MAPS,72,343,47,8
+    EDITTEXT        IDC_EDIT_SAMPLE_MAPS,120,341,24,12,ES_AUTOHSCROLL
+    LTEXT           "maps",IDC_STAT_NA_MAPS,145,343,18,8
+    CONTROL         "Tune laser phase plate before acquire",IDC_NA_TUNE_LPP,
+                    "Button",BS_AUTOCHECKBOX | WS_TABSTOP,9,184,124,10
+    PUSHBUTTON      "Setup",IDC_NA_SETUP_LPP_TUNE,135,184,24,10
 END
 
 IDD_NAVIMPORT DIALOGEX 0, 0, 162, 134
@@ -4900,6 +4907,37 @@ BEGIN
     LTEXT           "",IDC_STATIC_SETMACROTOOL_MINBUT,7,71,124,8
 END
 
+IDD_LPP_TUNING_DLG DIALOGEX 0, 0, 193, 144
+STYLE DS_SETFONT | DS_MODALFRAME | WS_POPUP | WS_CAPTION | WS_SYSMENU
+CAPTION "Laser Phase Plate Tuning Setup"
+FONT 8, "Microsoft Sans Serif", 400, 0, 0x0
+BEGIN
+    DEFPUSHBUTTON   "OK",IDOK,35,123,50,14
+    PUSHBUTTON      "Cancel",IDCANCEL,107,123,50,14
+    LTEXT           "Trial exposure time (0 for no change):",IDC_STATIC,8,10,110,8
+    EDITTEXT        IDC_EDIT_TRIAL_EXP,119,7,30,14,ES_AUTOHSCROLL
+    LTEXT           "sec",IDC_STATIC,152,10,11,8
+    LTEXT           "Target size for first reduced image:",IDC_STATIC,8,27,108,8
+    EDITTEXT        IDC_EDIT_TOT_REDUCTION,119,24,30,14,ES_AUTOHSCROLL
+    LTEXT           "Maximum iterations: 3",IDC_STAT_MAX_ITERATIONS,8,40,64,8
+    CONTROL         "",IDC_SPIN_MAX_ITERATIONS,"msctls_updown32",UDS_ARROWKEYS,74,37,10,14
+    LTEXT           "Threshold for changing C3 offset:",IDC_STATIC,8,70,97,8
+    EDITTEXT        IDC_EDIT_C3_THRESH,119,67,30,14,ES_AUTOHSCROLL
+    LTEXT           "um",IDC_STATIC,151,70,11,8
+    LTEXT           "Minimum frequency error for iterating:",IDC_STATIC,8,53,109,8
+    EDITTEXT        IDC_EDIT_MIN_FREQ_ERR,119,50,30,14,ES_AUTOHSCROLL
+    LTEXT           "1/um",IDC_STATIC,151,53,18,8
+    CONTROL         "Tune for every",IDC_CHECK_ALL_MULTI_REC,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,11,94,54,10
+    CONTROL         "Tune for every target in Parallel Tilt Series",IDC_CHECK_ALL_PTS_TARGET,
+                    "Button",BS_AUTOCHECKBOX | WS_TABSTOP,11,107,149,10
+    PUSHBUTTON      "?",IDC_BUTHELP,176,125,10,11
+    CONTROL         "hole",IDC_REVERY_HOLE,"Button",BS_AUTORADIOBUTTON | WS_GROUP,67,94,24,10
+    CONTROL         "image",IDC_REVERY_IMAGE,"Button",BS_AUTORADIOBUTTON,94,94,30,10
+    LTEXT           "in Multiple Records",IDC_STATIC,126,95,57,8
+    GROUPBOX        "When running from Navigator Acquire at Items",IDC_STATIC,7,84,179,35
+    LTEXT           "pixels",IDC_STATIC,151,27,18,8
+END
+
 
 /////////////////////////////////////////////////////////////////////////////
 //
@@ -5044,7 +5082,7 @@ BEGIN
         LEFTMARGIN, 7
         RIGHTMARGIN, 223
         TOPMARGIN, 3
-        BOTTOMMARGIN, 805
+        BOTTOMMARGIN, 817
         HORZGUIDE, 159
         HORZGUIDE, 226
     END
@@ -5531,6 +5569,14 @@ BEGIN
         TOPMARGIN, 7
         BOTTOMMARGIN, 124
     END
+
+    IDD_LPP_TUNING_DLG, DIALOG
+    BEGIN
+        LEFTMARGIN, 7
+        RIGHTMARGIN, 186
+        TOPMARGIN, 7
+        BOTTOMMARGIN, 137
+    END
 END
 #endif    // APSTUDIO_INVOKED
 
@@ -5908,6 +5954,11 @@ BEGIN
 END
 
 IDD_MACROTOOLSETTINGS AFX_DIALOG_LAYOUT
+BEGIN
+    0
+END
+
+IDD_LPP_TUNING_DLG AFX_DIALOG_LAYOUT
 BEGIN
     0
 END
@@ -9009,6 +9060,7 @@ BEGIN
     ID_DELETETOOLBAR_TOOLBAR20 "Delete the chosen script toolbar"
     ID_SCRIPT_SHOWINDEXESINTOOLBAR 
                             "Show the script index number in front of the script name in each toolbar button"
+    ID_TASKS_SETUPLPPTUNING "Set parameters for tuning laser phase plate"
 END
 
 #endif    // English (United States) resources

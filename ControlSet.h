@@ -543,6 +543,7 @@ struct NavAcqParams {
   int refineZlpOptions;     // 1 to retry in Low dose plus 2 to allow failures
   int sampleItemsPerMap;    // # of items per map to sample
   int numMapsToSample;      // # of maps to sample from
+  BOOL tuneLPPbeforeAcq;    // Tune LPP before image or if no within-multishot tuning
 };
 
 // Other Nav parameters

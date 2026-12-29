@@ -474,6 +474,8 @@ public:
   afx_msg void OnUpdateRealignSearchEachPiece(CCmdUI *pCmdUI);
   afx_msg void OnMiscSaveCurrentDirForTextFiles();
   afx_msg void OnUpdateMiscSaveCurrentDirForTextFiles(CCmdUI *pCmdUI);
+  afx_msg void OnTasksSetupLPPTuning();
+  afx_msg void OnUpdateTasksSetupLPPTuning(CCmdUI *pCmdUI);
 };
 
 /////////////////////////////////////////////////////////////////////////////

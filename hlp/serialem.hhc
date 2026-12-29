@@ -348,6 +348,11 @@
 			</OBJECT>
 			<A HREF="html/hidd_vpp_expose_setup.htm">Phase Plate Conditioning Setup dialog</A><BR>
 		<LI><OBJECT type="text/sitemap">
+			<param name="Name" value="Laser Phase Plate Tuning Setup dialog">
+			<param name="Local" value="html/hidd_lpp_setup_dlg.htm">
+			</OBJECT>
+			<A HREF="html/hidd_lpp_setup_dlg.htm">Laser Phase Plate Tuning Setup dialog</A><BR>
+		<LI><OBJECT type="text/sitemap">
 			<param name="Name" value="Tilt Series Range Finder dialog">
 			<param name="Local" value="html/hidd_tsrange.htm">
 			</OBJECT>

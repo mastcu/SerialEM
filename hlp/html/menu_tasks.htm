@@ -149,6 +149,10 @@
           <TD>Opens dialog to set up conditioning of a phase plate and optionally run
             conditioning</TD>
         </TR>
+        <TR VALIGN="top">#hid_tasks_setuplpptuning
+          <TD class="auto-style1">&nbsp;<A HREF="#hid_tasks_setuplpptuning">Setup LPP Tuning</A></TD>
+          <TD>Opens dialog to set parameters for tuning a laset phase plate</TD>
+        </TR>
         <TR VALIGN="top">
           <TD class="auto-style1"><A HREF="#hid_tasks_setupwaitfordrift">Setup Wait for Drift</A></TD>
           <TD>Opens dialog to set up waiting for drift to settle</TD>
@@ -512,11 +516,16 @@
         After resetting the shift, the program takes an image and aligns it to image
         taken before the reset. If image shift is still greater than this criterion, it
         will be reset again, and another image taken and aligned.</P>
-      <P><A NAME="hid_tasks_usetrialinld"></A><A NAME="hid_tasks_setupvppconditioning"></A><B>Setup VPP Conditioning command (Tasks menu)</B></P>
+      <P><A NAME="hid_tasks_setupvppconditioning"></A><B>Setup VPP Conditioning command (Tasks menu)</B></P>
       <P>Use this command to open the <A HREF="hidd_vpp_expose_setup.htm">Phase Plate Conditioning Setup
           dialog box</A> and set parameters for conditioning a Volta phase plate. The dialog allows one to
         start the conditioning operation, which can also be run with the
         ConditionPhasePlate script command.</P>
+      <P><A NAME="hid_tasks_setuplpptuning"></A><B>Setup LPP Tuning command (Tasks menu)</B></P>
+      <p>Use this command to open the
+      <a HREF="hidd_lpp_tuning_dlg.htm">Laser Phase Plate Tuning Setup dialog</a> box 
+        and set parameters taking an image and adjusting focus and X-lens tilt for the 
+        on-plane condition based on analysis of frequencies in the ronchigram.</p>
       <P><A NAME="hid_tasks_setupwaitfordrift"></A><B>Setup Wait for Drift command (Tasks menu)</B></P>
       <P>Use this command to open the <A HREF="hidd_driftwaitsetup.htm">Wait for Drift Setup
           dialog box</A> and set parameters for the Wait for Drift task, which can be

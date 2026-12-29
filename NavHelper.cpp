@@ -506,7 +506,7 @@ void CNavHelper::InitAcqActionFlags(bool opening)
         setOrClearFlags(&actions[NAACT_CHECK_DEWARS].flags, NAA_FLAG_RUN_IT, 0);
 
       // Manage Condition VPP
-      setFlag = mScope->GetScopeHasPhasePlate() <= 0;
+      setFlag = mScope->GetScopeHasPhasePlate() != 1;
       setOrClearFlags(&actions[NAACT_CONDITION_VPP].flags, NAA_FLAG_ALWAYS_HIDE,
         setFlag ? 1 : 0);
       if (setFlag)

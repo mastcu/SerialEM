@@ -526,6 +526,8 @@ FLOAT_PROP_TEST("AstigComaFocusOffset", mWinApp->mAutoTuning->, AstigComaFocusOf
 INT_PROP_TEST("CtfBasedLDareaDelay", mWinApp->mAutoTuning->, CtfBasedLDareaDelay)
 INT_PROP_TEST("AstigBTBacklashDelay", mWinApp->mAutoTuning->, BacklashDelay)
 INT_PROP_TEST("DoLPPAdjustmentsForIS", mWinApp->mAutoTuning->, DoLPPAdjustmentsForIS)
+FLOAT_PROP_TEST("C3OffsetForTuningLPP", mWinApp->mAutoTuning->, C3OffsetForTuningLPP)
+FLOAT_PROP_TEST("C3OffsetAdjustFactor", mWinApp->mAutoTuning->, C3OffsetAdjustFactor)
 INT_PROP_TEST("AdjustForISSkipBacklash", scope->, AdjustForISSkipBacklash)
 FLOAT_PROP_TEST("AddToRawIntensity", scope->, AddToRawIntensity)
 #endif

@@ -50,6 +50,7 @@
 #include "Mailer.h"
 #include "PluginManager.h"
 #include "ParallelTSDlg.h"
+#include "LPPTuningDlg.h"
 #include "Utilities\KGetOne.h"
 #include "Shared\b3dutil.h"
 #include "ScreenShotDialog.h"
@@ -567,6 +568,8 @@ ON_COMMAND(ID_REALIGN_SEARCHFOREACHPIECEOFIMPORT, OnRealignSearchEachPieceOfImpo
 ON_UPDATE_COMMAND_UI(ID_REALIGN_SEARCHFOREACHPIECEOFIMPORT, OnUpdateRealignSearchEachPiece)
 ON_COMMAND(ID_SPECIALIZEDMISC_SAVECURRENTDIRECTORYFORTEXTFILES, OnMiscSaveCurrentDirForTextFiles)
 ON_UPDATE_COMMAND_UI(ID_SPECIALIZEDMISC_SAVECURRENTDIRECTORYFORTEXTFILES, OnUpdateMiscSaveCurrentDirForTextFiles)
+ON_COMMAND(ID_TASKS_SETUPLPPTUNING, OnTasksSetupLPPTuning)
+ON_UPDATE_COMMAND_UI(ID_TASKS_SETUPLPPTUNING, OnUpdateTasksSetupLPPTuning)
 END_MESSAGE_MAP()
 
 /////////////////////////////////////////////////////////////////////////////
@@ -3192,6 +3195,17 @@ void CMenuTargets::OnTasksSetupVppConditioning()
 void CMenuTargets::OnUpdateTasksSetupVppConditioning(CCmdUI *pCmdUI)
 {
   pCmdUI->Enable(!mWinApp->mVPPConditionSetup && !mWinApp->DoingTasks());
+}
+
+void CMenuTargets::OnTasksSetupLPPTuning()
+{
+  CLPPTuningDlg dlg;
+  dlg.DoModal();
+}
+
+void CMenuTargets::OnUpdateTasksSetupLPPTuning(CCmdUI *pCmdUI)
+{
+  pCmdUI->Enable(mScope->GetScopeHasPhasePlate() > 1 && !mWinApp->DoingTasks());
 }
 
 void CMenuTargets::OnEucentricityByFocus()

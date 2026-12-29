@@ -63,8 +63,10 @@ void setRonchiPrintFunc(PrintFunc func)
    reduction1 is the amount to reduce the image for taking the FFT
    padSize is the size of a square array in which to pad the image
    filtType is the antialiasing filter type, 0-5
-   reduction2 is the added reduction of the reduced image for finding real-space peaks
+   reduction2 is the added reduction of the reduced image for finding real-space peaks;
+   with a value of 0 it will reduce to a target size of 60 in the smaller dimension
    kernelSigma is the sigma for kernel filtering of that second reduced image
+   red1Array can be NULL or can be an array big enough for the first reduced image
    debug can be 1 for printed output, or 2 for saved images
    twoDfft must be todfftc
    Outputs:
@@ -79,16 +81,17 @@ void setRonchiPrintFunc(PrintFunc func)
 */
 int analyzeLaserRonchigram(void *array, int dtype, int nx, int ny, float pixelSize,
                            int reduction1, int padSize, int filtType, int reduction2,
-                           float kernelSigma, float xfreqs[2], float yfreqs[2],
-                           float phases[2], int debug,
+                           float kernelSigma, float *red1Array, int debug, 
+                           float xfreqs[2], float yfreqs[2], float phases[2], 
                            void(*twoDfft)(float *, int, int, int))
 {
   float taperFrac = 0.03f;
-  float *padArray = NULL, *amplArray = NULL, *red1Array = NULL, *red2Array = NULL;
+  float *padArray = NULL, *amplArray = NULL, *red2Array = NULL;
   float *smoothArray = NULL, *inArray = (float *)array;
   int nxRed1, nyRed1, nxRed2, nyRed2, nxTaper, nyTaper, padXdim, amplXdim;
   int ix, iy, irl, ixp[2], iyp[2], indXnear, indYnear, ind, ipk, jnd, numTaken, minInd;
   int kernDim, pol1, pol2, outwidth1, outwidth2, err = 0;
+  int allocdRed1 = red1Array == NULL;
   const int maxPeaks = 40, kernLimit = 9;
   float xpeaks[maxPeaks], ypeaks[maxPeaks], peaks[maxPeaks], mat[kernLimit * kernLimit];
   float periodX[2], periodY[2], fx, fy, temp, best1, best2, period;
@@ -96,8 +99,8 @@ int analyzeLaserRonchigram(void *array, int dtype, int nx, int ny, float pixelSi
   float rawPhase[2][2], redPhase[2][2], nearestRaw, nearestRed, try1, try2, dist, minDist;
 
   sDebug = debug;
-  if (reduction1 < 2 || reduction2 < 2 || B3DMAX(nx, ny) / reduction1 >= padSize ||
-      padSize % 2)
+  if (reduction1 < 2 || (reduction2 && reduction2 < 2) ||
+    B3DMAX(nx, ny) / reduction1 >= padSize || padSize % 2)
     return -2;
   if (kernelSigma < 0.5 || kernelSigma > 10)
     return -3;
@@ -105,6 +108,9 @@ int analyzeLaserRonchigram(void *array, int dtype, int nx, int ny, float pixelSi
   // Get sizes, keep them even so that centering stays the same
   nxRed1 = 2 * (nx / (2 * reduction1));
   nyRed1 = 2 * (ny / (2 * reduction1));
+  if (!reduction2) {
+    reduction2 = B3DMAX(2, B3DNINT(B3DMIN(nxRed1, nyRed1) / 64.));
+  }
   nxRed2 = 2 * (nxRed1 / (2 * reduction2));
   nyRed2 = 2 * (nyRed1 / (2 * reduction2));
   if (nxRed1 < 100 || nyRed1 < 100 || nxRed2 < 50 || nyRed2 < 50)
@@ -118,10 +124,12 @@ int analyzeLaserRonchigram(void *array, int dtype, int nx, int ny, float pixelSi
   amplXdim = padSize / 2 + 2;
   padArray = B3DMALLOC(float, padXdim * padSize);
   amplArray = B3DMALLOC(float, amplXdim * padSize);
-  red1Array = B3DMALLOC(float, nxRed1 * nyRed1);
+  if (allocdRed1)
+    red1Array = B3DMALLOC(float, nxRed1 * nyRed1);
   red2Array = B3DMALLOC(float, nxRed2 * nyRed2);
   smoothArray = B3DMALLOC(float, nxRed2 * nyRed2);
-  if (!padArray || !amplArray || !red1Array || !red2Array || !smoothArray)
+  if (!padArray || !amplArray || (allocdRed1 && !red1Array) || !red2Array || 
+    !smoothArray)
     err = -1;
   if (dtype != SLICE_MODE_FLOAT) {
     inArray = B3DMALLOC(float, nx * ny);
@@ -359,7 +367,8 @@ int analyzeLaserRonchigram(void *array, int dtype, int nx, int ny, float pixelSi
   
   free(padArray);
   free(amplArray);
-  free(red1Array);
+  if (allocdRed1)
+    free(red1Array);
   free(red2Array);
   free(smoothArray);
   if (inArray != array)

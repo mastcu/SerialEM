@@ -6422,8 +6422,9 @@ int CMacCmd::AnalyzeLPPRonchigram()
     ABORT_LINE("Buffer has no pixel size information for line:\n\n");
   index = analyzeLaserRonchigram(image->getData(), image->getType(), image->getWidth(),
     image->getHeight(), pixel, mItemInt[2] > 0 ? mItemInt[2] : 32 / imBuf->mBinning,
-    mItemInt[3] > 0 ? mItemInt[3] : 2048, 3, mItemInt[4] > 0 ? mItemInt[4] : 4,
-    mItemFlt[5] > 0 ? mItemFlt[5] : 3.5f, xfreqs, yfreqs, phases, mItemInt[6], todfftc);
+    mItemInt[3] > 0 ? mItemInt[3] : 2048, 3, mItemInt[4] > 0 ? mItemInt[4] : 0,
+    mItemFlt[5] > 0 ? mItemFlt[5] : 3.5f, NULL, mItemInt[6], xfreqs, yfreqs, phases, 
+    todfftc);
   if (index) {
     SetReportedValues(0., 0., index);
     mLogRpt.Format("Error %d returned from analyzeLaserRonchigram", index);
@@ -6432,6 +6433,40 @@ int CMacCmd::AnalyzeLPPRonchigram()
     mLogRpt.Format("Frequencies (%.3f, %.3f) and (%.3f, %.3f) / um; phases %.3f  and %.3f"
       " rad\n", xfreqs[0], yfreqs[0], xfreqs[1], yfreqs[1], phases[0], phases[1]);
   }
+  return 0;
+}
+
+// TuneLaserPhasePlate
+int CMacCmd::TuneLaserPhasePlate()
+{
+  LPPTuningParams *params = mWinApp->mAutoTuning->GetLPPTuningParams();
+  if (mWinApp->mAutoTuning->TuneLaserPhasePlate(
+    mItemInt[2] > 2 ? mItemInt[2] : params->targetSize, 
+    mItemFlt[3] >= 0 ? mItemFlt[3] : params->trialExposure,
+    mItemInt[1] != 0 ? mItemInt[1] : params->maxIterations,
+    (mItemEmpty[4] || !mItemFlt[4]) ? params->C3ChangeThresh : mItemFlt[4],
+    (mItemEmpty[5] || !mItemFlt[5]) ? params->freqErrIterCrit : mItemFlt[5], mStrCopy))
+    ABORT_NOLINE("Error trying to start LPP tuning: " + mStrCopy);
+
+  return 0;
+}
+
+// RestoreXLensFromTuning
+int CMacCmd::RestoreXLensFromTuning()
+{
+  int err = mWinApp->mAutoTuning->RestoreStartingXlensSettings();
+  if (err)
+    mLogRpt.Format("Error %d returned from RestoreStartingXlensSettings", err);
+  SetReportedValues(err, 0);
+  return 0;
+}
+
+// TuneLPPinNextMultishot
+int CMacCmd::TuneLPPinNextMultishot()
+{
+  if (mScope->GetScopeHasPhasePlate() < 2)
+    ABORT_LINE("The property ScopeHasPhasePlate must be set to 2 for line:\n\n");
+  mWinApp->mParticleTasks->SetTuneLPPnextMultishot(mItemInt[1]);
   return 0;
 }
 
@@ -14904,6 +14939,56 @@ int CMacCmd::RunGatanScript(void)
   if (mCamera->RunScriptOnThread(var->value, mItemEmpty[2] ? 0 : mItemInt[2]))
     ABORT_LINE("The current camera must be a Gatan camera for line:\n\n");
   mRanGatanScript = true;
+  return 0;
+}
+
+// RunGatanContinTiltTomo
+int CMacCmd::RunGatanContinTiltTomo()
+{
+  CString str;
+  if (mFileForGatanaCTT.IsEmpty())
+    ABORT_NOLINE("SetFilenameForGatanCTT must be run before RunGatanContinTiltTomo");
+  str.Format("Number startAngle = %f\n"
+    "Number endAngle = %f\n"
+    "Number doPreTilt = %d\n"
+    "Number preTiltAngle = %f\n"
+    "Number tiltSpeedIndex = %d\n"
+    "Number doTrackingCorrection = %d\n"
+    "Number doFocusCorrection = %d\n"
+    "Number sampleExposureTime = %f\n"
+    "Number trackingBinning = %d\n"
+    "Number trackingInterval = %d\n"
+    "Number correctionInterval = %d\n"
+    "Number predictionLoopback = %d\n"
+    "String saveFileName = \"%s\"\n"
+    "String trackingFilter = \"Tomography Tracking\"\n", mItemFlt[1], mItemFlt[2],
+    mItemInt[3] ? 1 : 0, mItemFlt[4], mItemInt[5], mItemInt[6] ? 1 : 0,
+    mItemInt[7] ? 1 : 0, mItemEmpty[8] ? 0.1 : mItemFlt[8],
+    mItemEmpty[9] ? 16 : mItemInt[9], mItemEmpty[10] ? 2 : mItemInt[10],
+    mItemEmpty[11] ? 2 : mItemInt[10], mItemEmpty[12] ? 3 : mItemInt[10],
+    (LPCTSTR)mFileForGatanaCTT);
+  str += "if (CTT_StartAcquisition(startAngle, endAngle, doPreTilt, preTiltAngle, "
+    "tiltSpeedIndex, trackingFilter, sampleExposureTime, trackingBinning, "
+    "trackingInterval, correctionInterval, predictionLoopback, doTrackingCorrection, "
+    "doFocusCorrection, saveFileName))\n{\n"
+    "Number percentageDone\n"
+    "while (CTT_GetStatus(percentageDone))\n{\n"
+    "    Sleep(5)\n"
+    "    Result(\"\\tDone: \" + percentageDone + \"%\\n\")\n}\n"
+    "Result(\"Acquire continuous tilt done\\n\")\n}\n"
+    "exit 0\n";
+  if (mCamera->RunScriptOnThread(str, 0))
+    ABORT_LINE("The current camera must be a Gatan camera for line:\n\n");
+  mFileForGatanaCTT = "";
+  mRanGatanScript = true;
+
+  return 0;
+}
+
+// SetFilenameForGatanCTT
+int CMacCmd::SetFilenameForGatanCTT()
+{
+  SubstituteLineStripItems(mStrLine, 1, mFileForGatanaCTT);
   return 0;
 }
 

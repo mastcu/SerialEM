@@ -86,6 +86,7 @@ public:
   SetMember(int, ParTSOverwriteSec);
   GetMember(int, MSNumSepFiles);
   GetMember(int, MSFirstSepFile);
+  SetMember(int, TuneLPPnextMultishot);
 
 private:
   CSerialEMApp * mWinApp;
@@ -169,6 +170,9 @@ private:
   int mParTSOverwriteSec;          // Section # to overwrite, -1 not to
   int mParTSSaveFrames;            // saveFrames flag to restore after skipping PTS center
   bool mMSStartedCtfplotter;       // Flag that it started it then took next shot
+  int mTuneLPPnextMultishot;       // Flag to run tuning in each hole position of multishot
+  int mMSNeedLPPTuning;            // Runtime flag that it needs doing
+  int mMSTuningLPP;                // Flag that it started a tuning (1) or did run (-1)
 
   DriftWaitParams mWDDfltParams;   // Resident parameters
   DriftWaitParams mWDParm;         // Run-time parameters
@@ -277,7 +281,7 @@ public:
     double &startFocus, double &startDefocus, double &delFocus);
   void RestoreImageShiftAdjustments(double &BTX, double BTY, double &astigX, double astigY,
     double &XtiltX, double XtiltY, double &absFocus, bool doBacklash = false, BOOL camRestore = false);
-  int StartOneShotOfMulti(void);
+  int StartOneShotOfMulti(bool needLPPtune);
   int StoreNumForCurrentShot();
   int ProcessParallelTSImage(CString &errStr);
   void OutputDebugPositionAndCTF(int holeIndex);

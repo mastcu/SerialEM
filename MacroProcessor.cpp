@@ -1773,7 +1773,7 @@ int CMacroProcessor::TaskBusy()
     !(mUsingContinuous && mCamera->DoingContinuousAcquire()))) ||
     (mWinApp->mMontageController->DoingMontage() &&
       !mWinApp->mMontageController->GetRunningMacro()) ||
-    mWinApp->mParticleTasks->GetDVDoingDewarVac() ||
+    mWinApp->mParticleTasks->GetDVDoingDewarVac() || mWinApp->mAutoTuning->TuningLPP() ||
     mFocusManager->DoingFocus() || mWinApp->mAutoTuning->DoingAutoTune() ||
     mShiftManager->ResettingIS() || mWinApp->mCalibTiming->Calibrating() ||
     mWinApp->mFilterTasks->RefiningZLP() ||

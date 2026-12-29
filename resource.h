@@ -99,6 +99,7 @@
 #define IDD_PARALLELTILTSERIES          302
 #define IDR_STATES_MENU                 303
 #define IDD_MACROTOOLSETTINGS           304
+#define IDD_LPP_TUNING_DLG              305
 #define IDC_EDITXSIZE                   1000
 #define IDC_EDITYSIZE                   1002
 #define IDC_EDITYOVERLAP                1003
@@ -2776,7 +2777,20 @@
 #define IDC_STATIC_SETMACROTOOL_BUTWIDTH 3806
 #define IDC_BUT_SETMACROTOOL_APPLY      3807
 #define IDC_CHECK_SHOWTOOLBARINDEXES    3808
-#define IDC_STATIC_SETMACROTOOL_MINBUT 3809
+#define IDC_STATIC_SETMACROTOOL_MINBUT  3809
+#define IDC_EDIT_TOT_REDUCTION          3811
+#define IDC_STAT_MAX_ITERATIONS         3812
+#define IDC_SPIN_MAX_ITERATIONS         3813
+#define IDC_EDIT_C3_THRESH              3814
+#define IDC_EDIT_MIN_FREQ_ERR           3815
+#define IDC_CHECK_ALL_MULTI_REC         3816
+#define IDC_CHECK_ALL_PTS_TARGET        3817
+#define IDC_NA_TUNE_LPP                 3819
+#define IDC_REVERY_HOLE                 3820
+#define IDC_REVERY_IMAGE                3821
+#define IDC_TUNE_LPP                    3822
+#define IDC_BUT_SETUP_LPP_TUNING        3823
+#define IDC_NA_SETUP_LPP_TUNE           3824
 #define ID_NEW_IMAGE                    32771
 #define IDM_FILE_SAVEOTHER              32772
 #define IDM_FILE_READ                   32773
@@ -3498,15 +3512,16 @@
 #define ID_DELETETOOLBAR_TOOLBAR19      33722
 #define ID_DELETETOOLBAR_TOOLBAR20      33723
 #define ID_SCRIPT_SHOWINDEXESINTOOLBAR  33724
+#define ID_TASKS_SETUPLPPTUNING         33725
 
 // Next default values for new objects
 // 
 #ifdef APSTUDIO_INVOKED
 #ifndef APSTUDIO_READONLY_SYMBOLS
 #define _APS_3D_CONTROLS                     1
-#define _APS_NEXT_RESOURCE_VALUE        305
-#define _APS_NEXT_COMMAND_VALUE         33725
-#define _APS_NEXT_CONTROL_VALUE         3810
+#define _APS_NEXT_RESOURCE_VALUE        306
+#define _APS_NEXT_COMMAND_VALUE         33726
+#define _APS_NEXT_CONTROL_VALUE         3825
 #define _APS_NEXT_SYMED_VALUE           104
 #endif
 #endif

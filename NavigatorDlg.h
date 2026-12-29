@@ -396,6 +396,7 @@ private:
   double mSavedXtiltX;       // and Xlens tilt
   double mSavedXtiltY; 
   double mSavedAbsFocus;       // And LPP focus adjustment
+  int mTuningLPP;             // 1 if doing it, -1 if done and needs restore
   int mFrameLimitX, mFrameLimitY;         // Frame limits for montage setup
   int mSavedLimitX, mSavedLimitY;         // Saved values if return to conset
   int mConSetWithFrameLimit;              // Con Set # at which limit set

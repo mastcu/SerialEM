@@ -2420,7 +2420,9 @@ void CSerialEMDoc::PostSettingsRead()
   BOOL saveRemote = mWinApp->GetShowRemoteControl();
   MontParam *montP = mWinApp->GetMontParam();
   NavParams *navp = mWinApp->GetNavParams();
+  TiltSeriesParam *tsP = mWinApp->mTSController->GetTiltSeriesParam();
   mAbandonSettings = false;
+  tsP->tsFlags |= TSFLAG_PAR_USE_MAXTILT;
 
   if (!montP->maxBlockImShiftNonLM) {
     montP->maxBlockImShiftNonLM = navp->maxMontageIS;

@@ -8,6 +8,7 @@
 
 #include "stdafx.h"
 #include "SerialEM.h"
+#include "SerialEMDoc.h"
 #include "AutoTuning.h"
 #include "EMscope.h"
 #include "SerialEMView.h"
@@ -23,6 +24,8 @@
 #include "ComaVsISCalDlg.h"
 #include "Shared\b3dutil.h"
 #include "Shared\ctffind.h"
+#include "Shared\cfft.h"
+#include "Shared\analyzeRonchi.h"
 #include "Utilities\XCorr.h"
 #include "Utilities\KGetOne.h"
 
@@ -103,6 +106,20 @@ CAutoTuning::CAutoTuning(void)
   mDoLPPAdjustmentsForIS = -1;
   mLPPDefocusVsISCal.xpx = 0.;
   mLPPXtiltVsISCal.xpx = 0.;
+  mLPPXtiltVsPhase.xpx = 0.;
+  mC3OffsetForTuningLPP = 20.;
+  mC3OffsetAdjustFactor = 20.;
+  mTuneLPPiteration = -1;
+  mStartingC3Offset = EXTRA_NO_VALUE;
+  for (int ind = 0; ind < 6; ind++)
+    mLPPtargetFreqsPhases[ind] = 0.;
+  mLPPtuningTimeStamp = 0;
+  mLPPTuningParams.trialExposure = 0.;
+  mLPPTuningParams.targetSize = 300;
+  mLPPTuningParams.maxIterations = 3;
+  mLPPTuningParams.C3ChangeThresh = 0.1f;
+  mLPPTuningParams.freqErrIterCrit = 0.1f;
+  mLPPTuningParams.flags = 0;
 }
 
 
@@ -1910,9 +1927,10 @@ float CAutoTuning::GetBeamTiltBacklash()
 }
 
 // Set a calibration matrix for LPP corrections for image shift
-void CAutoTuning::SetLPPCalMatrix(bool focus, float xpx, float xpy, float ypx, float ypy)
+void CAutoTuning::SetLPPCalMatrix(int type, float xpx, float xpy, float ypx, float ypy)
 {
-  ScaleMat *matp = focus ? &mLPPDefocusVsISCal : &mLPPXtiltVsISCal;
+  ScaleMat *matp = B3DCHOICE(type, type > 1 ? &mLPPXtiltVsPhase : &mLPPDefocusVsISCal, 
+    &mLPPXtiltVsISCal);
   matp->xpx = xpx;
   matp->xpy = xpy;
   matp->ypx = ypx;
@@ -2620,3 +2638,250 @@ void CAutoTuning::SortComaVsISCals()
     }
   }
 }
+
+/////////////////////////////////////////////////////////////////
+// LASER PHATE PLATE TUNING
+//
+// Start the tuning procedure
+int CAutoTuning::TuneLaserPhasePlate(int targetSize, float newExposure, int maxIterations, 
+  float delC3thresh, float iterPhaseCrit, CString &errStr)
+{
+  ControlSet *conSet = mWinApp->GetConSets() + TRIAL_CONSET;
+  mSavedRecSet = *conSet;
+  mMaxLLPtuneIterations = maxIterations;
+  mLPPiterPhaseCrit = iterPhaseCrit;
+  mLPPdeltaC3Thresh = delC3thresh;
+  mTuneLPPtargetSize = targetSize;
+
+  if (!mLPPXtiltVsPhase.xpx) {
+    errStr = "There is no calibration for changing X-lens tilt for phase error";
+    return 1;
+  }
+  if (maxIterations > 0 && !mLPPtargetFreqsPhases[4] && !mLPPtargetFreqsPhases[5]) {
+    errStr = "No target frequency and phase values have been saved";
+    return 1;
+  }
+  if (mScope->GetXLensDeflector(XLENS_TILT, mStartingXtiltX, mStartingXtiltY)) {
+    errStr = "Error getting starting X-lens tilt";
+    return 1;
+  }
+  mCurXtiltX = mStartingXtiltX;
+  mCurXtiltY = mStartingXtiltY;
+  mTuneLPPiteration = 0;
+  mStartingC3Offset = mCurBaseC3Offset = mScope->GetImageDistanceOffset();
+  if (mTuneLPPiteration < 0) {
+    errStr = "Error getting starting C3 image distance offset";
+    return 1;
+  }
+  
+  if (!mScope->SetImageDistanceOffset(mStartingC3Offset + mC3OffsetForTuningLPP)) {
+    errStr.Format("Error setting C3 image distance offset to %.2f", 
+      mStartingC3Offset + mC3OffsetForTuningLPP);
+    if (mTuneLPPiteration >= 0)
+      StopLPPTuning();
+    return 1;
+  }
+  if (newExposure > 0)
+    conSet->exposure = newExposure;
+  mWinApp->mCamera->InitiateCapture(TRIAL_CONSET);
+  mWinApp->AddIdleTask(CCameraController::TaskCameraBusy, TASK_TUNE_LPP, 0, 0);
+  mWinApp->UpdateBufferWindows();
+  mWinApp->SetStatusText(MEDIUM_PANE, "TUNING LPP");
+  return 0;
+}
+
+// Convenience function to use all the dialog parameters
+int CAutoTuning::TuneLaserPhasePlate(CString &errStr)
+{
+  CString str;
+  return TuneLaserPhasePlate(mLPPTuningParams.targetSize, 
+    mLPPTuningParams.trialExposure, mLPPTuningParams.maxIterations,
+    mLPPTuningParams.C3ChangeThresh, mLPPTuningParams.freqErrIterCrit, errStr);
+}
+
+// Do the next operation, analysis and iterating
+void CAutoTuning::TuneLPPNextTask(int param)
+{
+  int err, ind, nx, ny, nxRed1, nyRed1, reduction;
+  int targetSize = mTuneLPPtargetSize > 0 ? mTuneLPPtargetSize : 300;
+  float xfreqs[2], yfreqs[2], phases[2], delPhase[2], delXfreq[2], delYfreq[2];
+  float delXtiltX, delXtiltY, avgTargNorm, alphaC3, deltaC3, maxDelFreq;
+  EMimageBuffer *imBufs = mWinApp->GetImBufs();// +mWinApp->mBufferManager->GetBufToReadInto();
+  KImage *image = imBufs->mImage;
+  float *red1Array;
+  bool iterating, changingC3;
+  float pixel = mShiftManager->GetPixelSize(imBufs);
+  CString prefix;
+  float phaseMatScale = 1.e-5f;
+  const float PI = 3.1415926f;
+
+  if (mTuneLPPiteration < 0)
+    return;
+
+  // Make sure image is good
+  if (!image) {
+    SEMAppendToLog("ERROR: No image in buffer A for LPP tuning");
+    StopLPPTuning();
+    return;
+  }
+  if (!pixel) {
+    SEMAppendToLog("ERROR: No pixel size information in image for LPP tuning");
+    StopLPPTuning();
+    return;
+  }
+
+  // Get array for showing the reduced ronchigram
+  nx = image->getWidth();
+  ny = image->getHeight();
+  reduction = B3DNINT(sqrt(nx * ny) / targetSize);
+  nxRed1 = 2 * (nx / (2 * reduction));
+  nyRed1 = 2 * (ny / (2 * reduction));
+  NewArray(red1Array, float, nxRed1 * nyRed1);
+  if (!red1Array) {
+    SEMAppendToLog("ERROR: Allocating array for reduced image for LPP tuning");
+    StopLPPTuning();
+    return;
+  }
+
+  // Analyze and report
+  err = analyzeLaserRonchigram(image->getData(), image->getType(), nx, ny, pixel, 
+    reduction, 2048, 3, 0, 3.5f, red1Array, 0, xfreqs, yfreqs, phases, todfftc);
+  if (err) {
+    PrintfToLog("ERROR: %d returned from analyzeLaserRonchigram", err);
+    delete[] red1Array;
+    StopLPPTuning();
+    return;
+  }
+
+  if (mMaxLLPtuneIterations > 0)
+    prefix.Format("(%d/%d) ", mTuneLPPiteration + 1, mMaxLLPtuneIterations);
+  PrintfToLog("%sRonchi frequencies (%.3f, %.3f) and (%.3f, %.3f) / um; "
+    "phases %.3f  and %.3f rad\n", (LPCTSTR)prefix, xfreqs[0], yfreqs[0], xfreqs[1], 
+    yfreqs[1], phases[0], phases[1]);
+  mWinApp->mProcessImage->NewProcessedImage(imBufs, (short *)red1Array, kFLOAT, nxRed1,
+    nyRed1, reduction / B3DMAX(1, imBufs->mBinning));
+
+  // If measuring targets, save them
+  if (mMaxLLPtuneIterations <= 0) {
+    SEMAppendToLog("Storing values as targets for tuning");
+    for (ind = 0; ind < 2; ind++) {
+      mLPPtargetFreqsPhases[2 * ind] = xfreqs[ind];
+      mLPPtargetFreqsPhases[2 * ind + 1] = yfreqs[ind];
+      mLPPtargetFreqsPhases[4 + ind] = phases[ind];
+    }
+    mLPPtuningTimeStamp = mWinApp->MinuteTimeStamp();
+    mWinApp->mDocWnd->SetShortTermNotSaved();
+    StopLPPTuning();
+    return;
+  }
+
+  // Get the errors in phase and frequency
+  avgTargNorm = 0.;
+  maxDelFreq = 0.;
+  for (ind = 0; ind < 2; ind++) {
+    delPhase[ind] = phases[ind] - mLPPtargetFreqsPhases[4 + ind];
+    if (delPhase[ind] < -PI)
+      delPhase[ind] += 2.f * PI;
+    if (delPhase[ind] >= PI)
+      delPhase[ind] -= 2.f * PI;
+    delXfreq[ind] = xfreqs[ind] - mLPPtargetFreqsPhases[2 * ind];
+    delYfreq[ind] = yfreqs[ind] - mLPPtargetFreqsPhases[2 * ind + 1];
+    avgTargNorm += 0.5f * sqrtf(powf(mLPPtargetFreqsPhases[2 * ind], 2.f) +
+      powf(mLPPtargetFreqsPhases[2 * ind + 1], 2.f));
+    ACCUM_MAX(maxDelFreq, sqrtf(delXfreq[ind] * delXfreq[ind] + 
+      delYfreq[ind] * delYfreq[ind]));
+  }
+
+  // Determine X tilt change
+  ApplyScaleMatrix(mLPPXtiltVsPhase, phaseMatScale * delPhase[0],
+    phaseMatScale * delPhase[1], delXtiltX, delXtiltY);
+  mCurXtiltX += delXtiltX;
+  mCurXtiltY += delXtiltY;
+  if (mScope->SetXLensDeflector(XLENS_TILT, mCurXtiltX, mCurXtiltY)) {
+    PrintfToLog("ERROR: Could not set X-lens tilt to %.4f %.4g", mCurXtiltX, mCurXtiltY);
+    StopLPPTuning();
+    return;
+  }
+  PrintfToLog("%sPhase errors %.2f (X) and %.2f (Y); change in X-lens tilt %.4g %.4g", 
+    (LPCTSTR)prefix, delPhase[0], delPhase[1], delXtiltX, delXtiltY);
+
+  // Get factor for C3 offset change and decide if iterating 
+  alphaC3 = mC3OffsetAdjustFactor / avgTargNorm;
+  deltaC3 = alphaC3 * (delXfreq[0] + delYfreq[1]) / 2.f;
+  changingC3 = fabs(deltaC3) >= mLPPdeltaC3Thresh;
+  iterating = mTuneLPPiteration < mMaxLLPtuneIterations - 1 &&
+    (changingC3 || maxDelFreq >= mLPPiterPhaseCrit);
+  PrintfToLog("%sFrequency errors (%.2f, %.2f) and (%.2f, %.2f); => delta C3 offset %.2f,"
+    " %s", (LPCTSTR)prefix, delXfreq[0], delYfreq[0], delXfreq[1], delYfreq[1], deltaC3,
+    changingC3 ? "changing C3 offset" : "below threshold, not changing it");
+
+  // set C3 offset if above threshold or if not iterating
+  if (changingC3 || !iterating) {
+    if (changingC3)
+      mCurBaseC3Offset += deltaC3;
+    if (!mScope->SetImageDistanceOffset(
+      mCurBaseC3Offset + (iterating ? mC3OffsetForTuningLPP : 0))) {
+      PrintfToLog("ERROR: Setting C3 image distance offset to %.2f",
+        mCurBaseC3Offset + (iterating ? mC3OffsetForTuningLPP : 0));
+      if (mTuneLPPiteration >= 0)
+        StopLPPTuning();
+      return;
+    }
+  }
+
+  // Iterate or finish
+  if (iterating) {
+    mTuneLPPiteration++;
+    mWinApp->mCamera->InitiateCapture(TRIAL_CONSET);
+    mWinApp->AddIdleTask(CCameraController::TaskCameraBusy, TASK_TUNE_LPP, 0, 0);
+  } else {
+    FinishLPPTuning();
+  }
+}
+
+// Stop restores settings
+void CAutoTuning::StopLPPTuning()
+{
+  if (mTuneLPPiteration < 0)
+    return;
+  RestoreStartingXlensSettings();
+  FinishLPPTuning();
+}
+
+// Finish leaves the settings as the tuning left them
+void CAutoTuning::FinishLPPTuning()
+{
+  ControlSet *conSet = mWinApp->GetConSets();
+  conSet[TRIAL_CONSET] = mSavedRecSet;
+  mTuneLPPiteration = -1;
+  mWinApp->UpdateBufferWindows();
+  mWinApp->SetStatusText(MEDIUM_PANE, "");
+}
+
+void CAutoTuning::LPPTuningCleanup(int error)
+{
+  if (error == IDLE_TIMEOUT_ERROR)
+    SEMMessageBox(_T("Timeout getting image for tuning laser phase plate"));
+  StopLPPTuning();
+  mWinApp->ErrorOccurred(error);
+}
+
+// Function for script or other callers to restore values
+int CAutoTuning::RestoreStartingXlensSettings()
+{
+  if (mStartingC3Offset < EXTRA_VALUE_TEST)
+    return -1;
+  int err = mScope->SetXLensDeflector(XLENS_TILT, mStartingXtiltX, mStartingXtiltY);
+  if (!mScope->SetImageDistanceOffset(mStartingC3Offset))
+    err++;
+  return err;
+}
+
+// This one tests and manages the commonly used tuningLPP flag for the caller
+void CAutoTuning::RestoreFromLPPTuning(int &tuningLPP)
+{
+  if (tuningLPP < 0)
+    RestoreStartingXlensSettings();
+  tuningLPP = 0;
+}
+

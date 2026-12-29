@@ -593,6 +593,9 @@
     <ClInclude Include="Shared\analyzeRonchi.h">
       <Filter>Header Files</Filter>
     </ClInclude>
+    <ClInclude Include="LPPTuningDlg.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <None Include="res\bitmap1.bmp">
@@ -950,6 +953,9 @@
       <Filter>HTML Help Topics</Filter>
     </None>
     <None Include="hlp\html\hidd_macrotoolsettings.htm">
+      <Filter>HTML Help Topics</Filter>
+    </None>
+    <None Include="hlp\html\hidd_lpp_tuning_dlg.htm">
       <Filter>HTML Help Topics</Filter>
     </None>
   </ItemGroup>
@@ -1423,6 +1429,9 @@
       <Filter>CSource Files</Filter>
     </ClCompile>
     <ClCompile Include="Shared\analyzeRonchi.cpp">
+      <Filter>CSource Files</Filter>
+    </ClCompile>
+    <ClCompile Include="LPPTuningDlg.cpp">
       <Filter>CSource Files</Filter>
     </ClCompile>
   </ItemGroup>

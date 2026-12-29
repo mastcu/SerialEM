@@ -612,6 +612,8 @@ private:
   int mWaitAfterScopeFilling;  // Seconds of extra delay after end of filling
   int mPostBidirReturnDelay;   // Seconds of delay after biderectional return
   CString mLastNoBoxMessage;   // Last message logged with no message box on error
+  int mNeedLPPTuning;          // Flag that tuning is needed: 1 to do it, -1 to tell multishot
+  int mTuningLPP;              // Flag for when tuning is running (10 or needs restoring (-1)
 
   EMimageBuffer *mParTSRefImBufs[2];  // For array of reduced references in parallel TS
   ParTargetDataArray mParTSTargetData;

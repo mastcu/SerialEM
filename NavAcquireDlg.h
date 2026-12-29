@@ -237,4 +237,7 @@ public:
   int m_iNumSampleMaps;
   CEdit m_editSampleItems;
   CEdit m_editSampleMaps;
+  CButton m_butTuneLPP;
+  BOOL m_bTuneLPP;
+  afx_msg void OnSetupLppTune();
 };
