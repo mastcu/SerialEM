@@ -241,6 +241,7 @@ CMacroProcessor::CMacroProcessor(int index)
   mGotPipedOutputOrErr = 0;
   mLoadingMap = false;
   mMakingDualMap = false;
+  mAutoContouring = false;
   mStartedOtherTask = false;
   mWaitForBkgdVarState = -2;
   mLastCompleted = false;
