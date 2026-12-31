@@ -723,6 +723,7 @@ public:
   GetSetMember(float, TruncDiamOfFFT);
   GetSetMember(int, SystemDPI);
   GetSetMember(int, LastSystemDPI);
+  GetSetMember(float, TextExtentScaling);
   GetSetMember(int, ToolExtraWidth);
   GetSetMember(int, ToolExtraHeight);
   GetSetMember(int, ToolTitleHeight);
@@ -1080,6 +1081,7 @@ private:
   int mIdleBaseCount;           // Count for letting base class finish idle tasks
   int mSystemDPI;               // DPI detected from system or passed by properties
   int mLastSystemDPI;           // DPI saved in a settings file
+  float mTextExtentScaling;     // For fixing text extents that aren't adequate
   int mToolExtraWidth;          // DPI-dependent parameters for tool panel 
   int mToolExtraHeight;
   int mToolTitleHeight;

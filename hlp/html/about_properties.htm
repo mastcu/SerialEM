@@ -420,8 +420,21 @@ X lens - 18 <br>
               Windows scaling or DPI setting, to a limited extent.&nbsp; You may find that a particular
             value gives bad results (i.e., text strings not fitting in the allowed space) while a 
             nearby value works well, so try varying the value in relatively small steps if there are
-             problems with a particular value.&nbsp; If you want to scale for 120 DPI, you will also need
-              to set &#39;DisplayIsNot120DPI 0&#39;</TD>
+             problems with a particular value.&nbsp; Even if fixed dialog strings all show 
+            up correctly , you may still need a 'TextExtentScaling' property so that dynamic 
+            strings fit into the space allotted for them.&nbsp; If you want to scale for 120 DPI, you will also need
+              to set &#39;DisplayIsNot120DPI 0&#39;.</TD>
+        </TR>
+        <TR VALIGN="top">
+          <TD>TextExtentScaling</TD>
+          <TD>Scaling factor to apply when the program estimates the display length of a 
+            text string in order to size buttons correctly (e.g., in script toolbars) or to 
+            truncate long names (e.g., in the open file combo box in the Buffer Control 
+            panel, and displayed file paths that get truncated in other places).&nbsp; Enter 
+            a value greater than 1 if strings are too long to fit in the given space, to 
+            increase the estimate of their text extents..&nbsp; Enter a value less than 1 to
+            make strings take up more of the available space.
+          </TD>
         </TR>
         <TR VALIGN="top">
           <TD>DisplayIsNot120DPI</TD>
@@ -430,7 +443,8 @@ X lens - 18 <br>
               When it is 120 DPI, it assumes that this is a Thermo/FEI scope where monitor scaling
               was set to 120 DPI even though the monitor was probably 96 DPI, and it sets the
               variable controlled by this property to 1 to prevent the scaling.&nbsp; Set this
-              property to 0 if the display really is 120 DPI (e.g., a laptop screen) and you
+              property to 0 if the display really is 120 DPI (e.g., a laptop screen, or Windows
+             scaling of 125%) and you
               want the program to scale just as for other DPIs.&nbsp; Setting to 1 will
               prevent scaling if you enter 120 for the &#39;AssumeDPI&#39;&nbsp; property.</TD>
         </TR>
