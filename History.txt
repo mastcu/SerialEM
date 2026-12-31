@@ -3,6 +3,9 @@ This is a record of changes to SerialEM since it was first publicly released.
 * marks changes or enhancements noticeable to the user, or items of particular
 significance, for the stable release version
 ============================================================================
+12/31/26: Added property TextExtentScaling for adjusting scaling used when
+truncating filenames with ... and sizing script toolbar buttons (In 4.3).
+
 12/28/26: Preliminary support added for Gatan CELTIC camera.
 
 12/28/26: Fixed 10% More button in Camera Setup setting small size when size

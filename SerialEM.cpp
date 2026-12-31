@@ -891,6 +891,7 @@ CSerialEMApp::CSerialEMApp()
   mNeedMultiChan = 0;
   mMaxChannelBuffers = 3;
   mCircleTypesInLDDefine = -2;
+  mTextExtentScaling = 1.;
   traceMutexHandle = CreateMutex(0, 0, 0);
   sStartTime = GetTickCount();
   mLastIdleScriptTime = sStartTime;
@@ -6383,5 +6384,6 @@ int CSerialEMApp::MaxSizeAndTextExtentScaling(CWnd *wnd, float fracUse, float &s
 // Text extents are logical units, invariant with DPI, so need to be scaled
 float CSerialEMApp::TextExtentScalingForDPI()
 {
-  return (float)mSystemDPI / 130.f;   // Determined with current dir in multigrid;
+  // Determined with current dir in multigrid, but still not good enough for weird DPIs
+  return (float)mSystemDPI * mTextExtentScaling / 130.f;
 }

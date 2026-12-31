@@ -229,6 +229,7 @@ FLOAT_PROP_TEST("CurrentMeterSmootherThreshold2", mWinApp->mScopeStatus., Curren
 BOOL_PROP_TEST("SmallFontsBad", mWinApp->, SmallFontsBad)
 BOOL_PROP_TEST("DisplayIsNot120DPI", mWinApp->, DisplayNotTruly120DPI)
 INT_PROP_TEST("AssumeDPI", mWinApp->, SystemDPI)
+FLOAT_PROP_TEST("TextExtentScaling", mWinApp->, TextExtentScaling)
 FLOAT_PROP_TEST("CheckAutofocusChange", focusManager->, CheckDelta)
 FLOAT_PROP_TEST("FocusPadFraction", focusManager->, PadFrac)
 FLOAT_PROP_TEST("FocusTaperFraction", focusManager->, TaperFrac)
