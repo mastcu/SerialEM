@@ -3,6 +3,9 @@ This is a record of changes to SerialEM since it was first publicly released.
 * marks changes or enhancements noticeable to the user, or items of particular
 significance, for the stable release version
 ============================================================================
+1/1/27: Fixed open file dialog failing if existing filename has forward
+slashes (In 4.3).
+
 12/31/26: Added property TextExtentScaling for adjusting scaling used when
 truncating filenames with ... and sizing script toolbar buttons (In 4.3).
 

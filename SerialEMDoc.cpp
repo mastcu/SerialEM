@@ -3089,8 +3089,11 @@ MyFileDialog::MyFileDialog(BOOL bOpenFileDialog, LPCTSTR lpszDefExt,
   mfdTD.lpszFilter = lpszFilter;
 #else
 
-  // Otherwise construct CFileDialog object
-  mFileDlg = new CFileDialog(bOpenFileDialog, lpszDefExt, lpszFileName, dwFlags,
+  // Otherwise construct CFileDialog object.  Forward slashes in filename give an
+  // invalid filename, apparently they don't matter in the directory
+  CString useString = lpszFileName;
+  useString.Replace('/', '\\');
+  mFileDlg = new CFileDialog(bOpenFileDialog, lpszDefExt, (LPCTSTR)useString, dwFlags,
     lpszFilter, pParentWnd);
 
   if (lpszTitle) {
