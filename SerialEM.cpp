@@ -6373,5 +6373,5 @@ int CSerialEMApp::MaxSizeAndTextExtentScaling(CWnd *wnd, float fracUse, float &s
 float CSerialEMApp::TextExtentScalingForDPI()
 {
   // Determined with current dir in multigrid, but still not good enough for weird DPIs
-  return (float)mSystemDPI * mTextExtentScaling / 130.f;
+  return (float)mSystemDPI * mTextExtentScaling / 126.f;
 }

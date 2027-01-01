@@ -433,7 +433,11 @@ X lens - 18 <br>
             panel, and displayed file paths that get truncated in other places).&nbsp; Enter 
             a value greater than 1 if strings are too long to fit in the given space, to 
             increase the estimate of their text extents.&nbsp; Enter a value less than 1 to
-            make strings take up more of the available space.
+            make strings take up more of the available space.&nbsp; The best way to tune this factor
+            is to open two new image files with names long enough to be truncated in the file combo box.&nbsp; 
+            In the One Line Script window, run, e.g., 'SetProperty TextExtentScaling 1.05'
+             then switch between files to see whether the names fit.&nbsp; Increase the value if a
+            truncated name is too long.
           </TD>
         </TR>
         <TR VALIGN="top">
