@@ -983,7 +983,7 @@ int CMacCmd::Throw(void)
 int CMacCmd::StartTry(void)
 {
   if (mPythonTryLevel < MAX_PY_TRY_DEPTH)
-    mNoCatchOutput[mPythonTryLevel] = mItemInt[1] != 0;
+    mNoPyTryOutput[mPythonTryLevel] = mItemInt[1] != 0;
   mPythonTryLevel++;
   return 0;
 }
